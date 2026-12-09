@@ -22,13 +22,28 @@ never changed.
 
 ![Open Video Enhancer comparing the original and the enhanced picture of an 8 mm film](docs/screenshot.jpg)
 
-## Requirements
+## Installing
 
-- macOS with [FFmpeg](https://ffmpeg.org), which does the picture and sound
-  processing: `brew install ffmpeg-full`. That build includes the stabilizer
-  the application prefers. The plain `ffmpeg` formula works too, with simpler
-  stabilization.
-- Flutter 3.50 or later and Xcode to build the application
+Download the DMG from the
+[latest release](https://github.com/spydon/open_video_enhancer/releases/latest),
+open it and drag Open Video Enhancer to the Applications folder. Everything it
+needs is inside the application, there is nothing else to install.
+
+- The application is not notarized by Apple. The first time, macOS refuses to
+  open it: open System Settings, go to "Privacy & Security" and choose "Open
+  Anyway".
+- The bundled tools are built for Apple Silicon. Motion compensated noise
+  removal needs macOS 15 or later, on older systems the application uses the
+  other noise methods.
+
+## Building from source
+
+- Flutter 3.50 or later and Xcode
+- The tools, either the bundled set with `tool/fetch_tools.sh` (it downloads
+  pinned, checksummed builds into `vendor/`, then run with
+  `OPEN_VIDEO_ENHANCER_TOOLS=$PWD/vendor/Helpers`), or only
+  [FFmpeg](https://ffmpeg.org) with `brew install ffmpeg-full`. With only
+  FFmpeg, everything works except motion compensated noise removal.
 
 ## Running
 
@@ -53,25 +68,36 @@ Each movie is measured first: black borders around the picture, interlacing and
 repeated frames (a 25 frames per second tape stored at 30 frames per second,
 for example). The settings are then applied in this order:
 
-| Step      | Settings                             | ffmpeg filters                                |
-| --------- | ------------------------------------ | --------------------------------------------- |
-| Cadence   | Deinterlace, original cadence        | `bwdif`, `decimate`                           |
-| Cleanup   | Compression blocks                   | `deblock`                                     |
-| Frame     | Black borders, trim edges            | `cropdetect`, `crop`                          |
-| Stabilize | Steadiness, moving edges             | `vidstabdetect`, `vidstabtransform`           |
-| Cleanup   | Flicker                              | `deflicker`                                   |
-| Cleanup   | Dust and scratches                   | `tmedian`, `maskedthreshold`                  |
-| Color     | Automatic white balance              | `grayworld`                                   |
-| Cleanup   | Noise, noise method, color noise     | `atadenoise`, `hqdn3d`, `nlmeans`, `chromanr` |
-| Character | Keep texture                         | `blend` with the picture before denoising     |
-| Color     | Levels, warmth, brightness, contrast | `normalize`, `colortemperature`, `eq`         |
-| Detail    | Clarity, height, sharpen             | `unsharp`, `scale` (Lanczos), `cas`           |
-| Character | Add grain                            | `noise`, `gblur`, `blend`                     |
-| Sound     | Hum, hiss, loudness                  | `highpass`, `afftdn`, `loudnorm`              |
+| Step      | Settings                             | Done by                                         |
+| --------- | ------------------------------------ | ----------------------------------------------- |
+| Cadence   | Deinterlace, original cadence        | `bwdif`, `decimate`                             |
+| Cleanup   | Compression blocks                   | `deblock`                                       |
+| Frame     | Black borders, trim edges            | `cropdetect`, `crop`                            |
+| Stabilize | Steadiness, moving edges             | `vidstabdetect`, `vidstabtransform`             |
+| Cleanup   | Flicker                              | `deflicker`                                     |
+| Cleanup   | Dust and scratches                   | `tmedian`, `maskedthreshold`                    |
+| Color     | Automatic white balance              | `grayworld`                                     |
+| Cleanup   | Noise, motion compensated            | MVTools in VapourSynth, two passes              |
+| Cleanup   | Noise, other methods, color noise    | `atadenoise`, `hqdn3d`, `nlmeans`, `chromanr`   |
+| Character | Keep texture                         | `blend` with the picture before denoising       |
+| Color     | Levels, warmth, brightness, contrast | `normalize`, `colortemperature`, `eq`           |
+| Detail    | Clarity, height, sharpen             | `unsharp`, `scale` (Lanczos), `cas`             |
+| Character | Add grain                            | `noise`, `gblur`, `blend`                       |
+| Sound     | Rumble, mains hum, line whistle      | `highpass`, `bandreject`                        |
+| Sound     | Hiss, quiet the pauses               | `afftdn` with a measured noise profile, `agate` |
+| Sound     | Loudness                             | `dynaudnorm`, two pass `loudnorm`               |
 
 The camera motion is analyzed in a first pass and smoothed in a second one.
 Stabilizing before the temporal filters also helps noise removal, because more
 of the picture stays in place from frame to frame.
+
+Motion compensated noise removal follows what moves in the picture, so it can
+average many frames without smearing people or leaving ghosts. It is what the
+film presets use, and it removes far more grain than the other methods.
+
+The sound is measured as well: the noise floor, a noise profile taken from a
+quiet stretch, whether there is 50 or 60 Hz mains hum, and the loudness. The
+cleanup is fitted to those measurements instead of using fixed values.
 
 Keeping the character of the medium is the point of the "Character" settings:
 "Keep texture" mixes some of the original grain or tape noise back in, "Add
@@ -87,7 +113,7 @@ them and gets steadier from gentle to strong.
 
 | Medium    | What the presets focus on                                               |
 | --------- | ----------------------------------------------------------------------- |
-| 8 mm film | Grain and flicker, color casts, keeps the scanned resolution            |
+| 8 mm film | Grain (motion compensated) and flicker, color casts, scanned resolution |
 | VHS       | Color noise, head switching noise at the bottom edge, tape hiss and hum |
 | DV        | Compression blocks and light noise, scaled to 1080 lines                |
 
@@ -97,9 +123,12 @@ scan, so trim it with the "Frame" settings.
 ## Tests
 
 ```sh
-flutter test                       # everything, needs ffmpeg
-flutter test --exclude-tags ffmpeg # without the tests that run ffmpeg
+flutter test                                   # everything the installed tools allow
+flutter test --exclude-tags ffmpeg             # without the tests that run ffmpeg
+flutter test --exclude-tags vapoursynth        # without the tests that run VapourSynth
 ```
+
+The VapourSynth tests are skipped when the bundled tools are not found.
 
 ## Releasing
 
@@ -151,8 +180,8 @@ packages [file_selector](https://pub.dev/packages/file_selector),
 [video_player](https://pub.dev/packages/video_player). Releases are versioned
 with [Melos](https://melos.invertase.dev).
 
-Real-ESRGAN and VapourSynth are bundled already, and the settings that use
-them are being added. Versions, licenses and the origin of every bundled
+Real-ESRGAN is bundled already, and the setting that uses it is being added.
+Versions, licenses and the origin of every bundled
 component are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with
 the license texts in [licenses](licenses).
 
