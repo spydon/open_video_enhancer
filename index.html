@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Video Enhancer, clean up any video on your Mac</title>
+  <meta name="description" content="A free, ad free and open source macOS application that cleans up the picture and the sound of any video, from 8 mm film, VHS and DV transfers to recent recordings, without removing the look of the medium they were recorded on.">
+  <meta name="theme-color" content="#17110c">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="canonical" href="https://openvideoenhancer.org/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Open Video Enhancer">
+  <meta property="og:description" content="Clean up the picture and sound of any video on your Mac. Free, ad free and open source.">
+  <meta property="og:url" content="https://openvideoenhancer.org/">
+  <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <script src="compare.js" defer></script>
+</head>
+<body>
+  <svg class="filters" aria-hidden="true" focusable="false">
+    <filter id="worn">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4"/>
+      <feGaussianBlur stdDeviation="0.6"/>
+    </filter>
+  </svg>
+
+  <header class="site-header">
+    <a class="brand" href="/">
+      <img src="icon.png" width="32" height="32" alt="">
+      <span>Open Video Enhancer</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#application">Application</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/spydon/open_video_enhancer">Source code</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="film" aria-labelledby="title">
+      <div class="film__frame">
+        <p class="kicker">00:00:00 &nbsp;What it is</p>
+
+        <div class="compare">
+          <h1 class="compare__title" id="title">
+            <span class="compare__layer compare__layer--original" aria-hidden="true">Your videos,<br> gently restored.</span>
+            <span class="compare__layer compare__layer--enhanced">Your videos,<br> gently restored.</span>
+          </h1>
+          <span class="compare__line" aria-hidden="true">
+            <span class="compare__handle">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 7 4 12l5 5zM15 7l5 5-5 5z" fill="currentColor"/></svg>
+            </span>
+          </span>
+          <input class="compare__range" type="range" min="0" max="100" value="44" aria-label="Divider between the original and the enhanced title">
+          <span class="badge badge--left" aria-hidden="true">Original</span>
+          <span class="badge badge--right" aria-hidden="true">Enhanced</span>
+        </div>
+
+        <p class="lead">
+          Open Video Enhancer is a Mac application that cleans up any video,
+          both picture and sound. It steadies the shaking, calms noise and
+          flicker, brings faded color back and removes hum and hiss from the
+          sound, while keeping the grain and the texture that make an old home
+          movie look like the year it was filmed in.
+        </p>
+
+        <div class="recorded-on">
+          <span class="recorded-on__label">Comes with presets for</span>
+          <ul class="segments">
+            <li>8 mm film</li>
+            <li>VHS</li>
+            <li>DV</li>
+          </ul>
+          <span class="recorded-on__label">and works on any other video too</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="promises" aria-label="Free, ad free and open source">
+      <div class="promise">
+        <h2>Free.</h2>
+        <p>No price, no trial, no subscription. Not now and not later.</p>
+      </div>
+      <div class="promise">
+        <h2>No ads.</h2>
+        <p>No accounts and no tracking either. Everything runs on your own Mac.</p>
+      </div>
+      <div class="promise">
+        <h2>Open source.</h2>
+        <p>Released under the MIT license. Read, change and build every line on <a href="https://github.com/spydon/open_video_enhancer">GitHub</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="application" aria-labelledby="application-title">
+      <p class="kicker">00:00:42 &nbsp;The application</p>
+      <h2 class="section__title" id="application-title">See the difference before you export</h2>
+      <p class="section__intro">
+        Drag the divider across the picture to compare the original with the
+        enhanced version, and change any setting while you watch. The original
+        file is never changed.
+      </p>
+      <figure class="screenshot">
+        <img src="screenshot.jpg" width="2880" height="1800" loading="lazy" decoding="async"
+             alt="Open Video Enhancer with a video of a gingerbread house open, transferred from 8 mm film. The left half of the picture shows the faded blue original, the right half the enhanced picture with warmer, cleaner colors. The settings for cleanup, stabilization and character are on the right.">
+      </figure>
+      <ol class="steps">
+        <li>
+          <h3>Pick the medium</h3>
+          <p>Start from a preset for film, VHS or DV, and choose how strongly to enhance the video.</p>
+        </li>
+        <li>
+          <h3>Compare as you go</h3>
+          <p>Borders, interlacing and repeated frames are found for you. Every setting for the picture and the sound can still be adjusted by hand.</p>
+        </li>
+        <li>
+          <h3>Export</h3>
+          <p>Export the whole movie, or only the part between a start and an end point.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section" id="download" aria-labelledby="download-title">
+      <p class="kicker">00:01:15 &nbsp;Download</p>
+      <h2 class="section__title" id="download-title">Download for Mac</h2>
+      <div class="download">
+        <img class="download__icon" src="icon.png" width="112" height="112" alt="">
+        <div class="download__text">
+          <p class="download__name">Open Video Enhancer <span class="download__version">coming soon</span></p>
+          <p class="download__meta">The first release is on its way.</p>
+          <p class="download__requirements">Needs macOS 15 or later on a Mac with Apple silicon. FFmpeg and every other tool it uses are included.</p>
+        </div>
+        <div class="download__actions">
+          <a class="button button--filled" href="https://github.com/spydon/open_video_enhancer/releases">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+            Go to releases
+          </a>
+          <a class="button button--outlined" href="https://github.com/spydon/open_video_enhancer/releases">All releases and changes</a>
+        </div>
+      </div>
+      <p class="install-note">
+        Open the disk image and drag the application to Applications. The
+        application is not notarized by Apple, so the first time you open it
+        macOS asks you to allow it under System Settings, Privacy and Security.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      Open Video Enhancer only arranges the work. The work itself is done by
+      FFmpeg, vid.stab, Real-ESRGAN, VapourSynth and the other open source
+      projects <a href="https://github.com/spydon/open_video_enhancer#credits">credited in the readme</a>.
+      Thank you to everyone who builds them.
+    </p>
+    <p class="site-footer__small">
+      <a href="https://github.com/spydon/open_video_enhancer/blob/main/LICENSE">MIT license</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/spydon/open_video_enhancer">Source code</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/spydon/open_video_enhancer/issues">Report a problem</a>
+    </p>
+  </footer>
+</body>
+</html>
