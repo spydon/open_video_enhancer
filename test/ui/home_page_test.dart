@@ -6,7 +6,9 @@ import 'package:open_video_enhancer/src/app.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/ui/setting_controls.dart';
+import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/split_compare.dart';
 import 'package:open_video_enhancer/src/ui/start_views.dart';
 import 'package:path/path.dart' as p;
@@ -19,13 +21,17 @@ void main() {
   late FakeDialogs dialogs;
   late AppController controller;
 
-  Future<void> pumpApp(WidgetTester tester, {bool withTools = true}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool withTools = true,
+    VideoAnalysis analysis = tapeAnalysis,
+  }) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     controller = AppController(
       workDirectory: directory,
-      analyzer: withTools ? FakeAnalyzer(tapeAnalysis) : null,
+      analyzer: withTools ? FakeAnalyzer(analysis) : null,
       runner: withTools ? runner : null,
       previewDelay: Duration.zero,
     );
@@ -48,6 +54,23 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
     await tester.pump();
+  }
+
+  /// Scrolls to the collapsed sound settings and opens them.
+  Future<void> openSound(WidgetTester tester) async {
+    final title = find.text('Sound');
+    await tester.scrollUntilVisible(
+      title,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(title);
+    await tester.pumpAndSettle();
   }
 
   setUp(() {
@@ -187,6 +210,60 @@ void main() {
       tester.widget<DropdownButton<StabilizeEdges>>(edges).onChanged,
       isNull,
     );
+  });
+
+  testWidgets('shows the sound settings with what was measured', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    await tester.pumpAndSettle();
+    await openSound(tester);
+
+    for (final label in [
+      'Rumble',
+      'Mains hum',
+      'Hiss',
+      'Line whistle',
+      'Pauses',
+      'Loudness',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text('Automatic'), findsOneWidget);
+    expect(find.text('Remove the 15625 Hz whistle'), findsOneWidget);
+    expect(find.text('Match'), findsOneWidget);
+    expect(find.text('Noise floor -41 dB, 50 Hz hum found.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Match'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Match'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Even out').last);
+    await tester.pumpAndSettle();
+    expect(controller.settings.loudness, Loudness.evenOut);
+
+    final pauses = find.descendant(
+      of: find.widgetWithText(ToggleSetting, 'Pauses'),
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(pauses);
+    await tester.pumpAndSettle();
+    await tester.tap(pauses);
+    await tester.pump();
+    expect(controller.settings.quietPauses, isTrue);
+  });
+
+  testWidgets('explains that a silent movie has no sound to clean', (
+    tester,
+  ) async {
+    await pumpApp(tester, analysis: filmAnalysis);
+    await openTape(tester);
+    await tester.pumpAndSettle();
+    await openSound(tester);
+
+    expect(find.textContaining('This movie has no sound'), findsOneWidget);
+    expect(find.text('Hiss'), findsNothing);
   });
 
   testWidgets('mentions the simpler stabilization of plain ffmpeg', (

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
+
 /// A rectangle inside a video frame, in source pixels.
 class CropRect {
   const CropRect({
@@ -86,6 +88,7 @@ class VideoInfo {
     this.fieldOrder,
     this.colorSpace,
     this.audioCodec,
+    this.audioSampleRate,
   });
 
   /// Parses the output of
@@ -122,6 +125,7 @@ class VideoInfo {
       fieldOrder: video['field_order'] as String?,
       colorSpace: colorSpace == 'unknown' ? null : colorSpace,
       audioCodec: audio?['codec_name'] as String?,
+      audioSampleRate: int.tryParse('${audio?['sample_rate']}'),
     );
   }
 
@@ -136,6 +140,7 @@ class VideoInfo {
   final String? fieldOrder;
   final String? colorSpace;
   final String? audioCodec;
+  final int? audioSampleRate;
 
   double get frameRate => frameRateNumerator / frameRateDenominator;
 
@@ -170,6 +175,7 @@ class VideoAnalysis {
     this.crop,
     this.interlaced = false,
     this.duplicateCycle,
+    this.sound,
   });
 
   final VideoInfo info;
@@ -182,4 +188,16 @@ class VideoAnalysis {
   /// Set to `n` when one frame out of every `n` is a repeat of its neighbor,
   /// which happens when 25 frames per second material is stored as 30.
   final int? duplicateCycle;
+
+  /// What was measured in the sound of the whole movie, null when the movie
+  /// has no sound or it was not measured yet.
+  final SoundAnalysis? sound;
+
+  VideoAnalysis withSound(SoundAnalysis? sound) => VideoAnalysis(
+    info: info,
+    crop: crop,
+    interlaced: interlaced,
+    duplicateCycle: duplicateCycle,
+    sound: sound,
+  );
 }

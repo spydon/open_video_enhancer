@@ -6,6 +6,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/file_dialogs.dart';
@@ -22,9 +23,17 @@ const tapeAnalysis = VideoAnalysis(
     frameRateDenominator: 1,
     colorSpace: 'bt709',
     audioCodec: 'aac',
+    audioSampleRate: 48000,
   ),
   crop: CropRect(width: 474, height: 356, x: 0, y: 0),
   duplicateCycle: 6,
+);
+
+/// The sound of [tapeAnalysis]: hiss at -41 dBFS with 50 Hz hum.
+const tapeSound = SoundAnalysis(
+  noiseFloor: -41,
+  quietStretch: (start: Duration(minutes: 8), length: Duration(seconds: 4)),
+  humFrequency: 50,
 );
 
 /// A silent film scan.
@@ -52,6 +61,13 @@ class FakeAnalyzer implements VideoAnalyzer {
   Exception? failure;
   final ranges = <TimeRange>[];
 
+  /// What [measureSound] returns for a movie with sound.
+  SoundAnalysis? sound = tapeSound;
+
+  /// When set, [measureSound] waits for it before it returns.
+  Completer<void>? soundGate;
+  var soundMeasurements = 0;
+
   @override
   FfmpegTools get tools => throw UnimplementedError();
 
@@ -59,16 +75,31 @@ class FakeAnalyzer implements VideoAnalyzer {
   Future<VideoAnalysis> analyze(
     String path, {
     TimeRange range = const TimeRange(),
+  }) async => analyzePictures(await probe(path), range: range);
+
+  @override
+  Future<VideoAnalysis> analyzePictures(
+    VideoInfo info, {
+    TimeRange range = const TimeRange(),
   }) async {
     ranges.add(range);
-    if (failure case final failure?) {
-      throw failure;
-    }
     return analysis;
   }
 
   @override
-  Future<VideoInfo> probe(String path) async => analysis.info;
+  Future<SoundAnalysis?> measureSound(VideoInfo info) async {
+    soundMeasurements++;
+    await soundGate?.future;
+    return info.hasAudio ? sound : null;
+  }
+
+  @override
+  Future<VideoInfo> probe(String path) async {
+    if (failure case final failure?) {
+      throw failure;
+    }
+    return analysis.info;
+  }
 }
 
 class FakeRun implements FfmpegRun {

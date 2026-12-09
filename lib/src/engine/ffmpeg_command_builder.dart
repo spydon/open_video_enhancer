@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
 
@@ -88,6 +89,13 @@ class FfmpegCommandBuilder {
 
   late final OutputGeometry geometry = _computeGeometry();
 
+  /// The sound filters for these settings and the measured sound.
+  late final SoundCleanup soundCleanup = SoundCleanup(
+    settings: settings,
+    info: _info,
+    sound: analysis.sound,
+  );
+
   /// The length of the exported movie.
   Duration get outputDuration => range.lengthWithin(_info.duration);
 
@@ -108,18 +116,6 @@ class FfmpegCommandBuilder {
       .replaceAllMapped(RegExp(r"[\\':]"), (match) => '\\${match[0]}')
       .replaceAllMapped(RegExp(r"[\\'\[\],;]"), (match) => '\\${match[0]}');
 
-  /// The audio filters, or null when the sound is left untouched.
-  String? get audioFilterChain {
-    final filters = <String>[
-      if (settings.removeHum) 'highpass=f=80:poles=2',
-      if (settings.audioDenoise > 0)
-        'afftdn=nr=${_number(6 + 18 * _unit(settings.audioDenoise))}'
-            ':nf=${_number(-50 + 20 * _unit(settings.audioDenoise))}:tn=1',
-      if (settings.normalizeLoudness) 'loudnorm=I=-16:TP=-1.5:LRA=11',
-    ];
-    return filters.isEmpty ? null : filters.join(',');
-  }
-
   FfmpegPlan exportPlan(String outputPath) {
     final input = _inputArguments(
       start: range.start,
@@ -128,11 +124,11 @@ class FfmpegCommandBuilder {
     return _plan(
       input: input,
       analyzedLength: outputDuration,
-      step: (motionFile) => FfmpegStep(
-        label: enhancingLabel,
-        duration: outputDuration,
-        arguments: _exportArguments(input, outputPath, motionFile),
-      ),
+      sound: (input: input, length: outputDuration),
+      label: enhancingLabel,
+      duration: outputDuration,
+      arguments: (motionFile, values) =>
+          _exportArguments(input, outputPath, motionFile, values),
     );
   }
 
@@ -140,6 +136,7 @@ class FfmpegCommandBuilder {
     List<String> input,
     String outputPath,
     String? motionFile,
+    PlanValues values,
   ) {
     return [
       ..._globalArguments,
@@ -149,7 +146,7 @@ class FfmpegCommandBuilder {
       '-map',
       '[vout]',
       ..._videoEncoderArguments,
-      ..._audioArguments(alwaysEncode: false),
+      ..._audioArguments(values, alwaysEncode: false),
       '-map_metadata',
       '0',
       '-movflags',
@@ -183,31 +180,29 @@ class FfmpegCommandBuilder {
     return _plan(
       input: input,
       analyzedLength: length,
-      step: (motionFile) => FfmpegStep(
-        label: previewLabel,
-        duration: length,
-        arguments: [
-          ..._globalArguments,
-          ...input,
-          '-an',
-          '-filter_complex',
-          '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
-              '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain()].join(',')}[before];'
-              '[pv_a]${_enhanceChain(_workingFormat, motionFile, window)}[after]',
-          for (final (label, path) in [
-            ('before', beforePath),
-            ('after', afterPath),
-          ]) ...[
-            '-map',
-            '[$label]',
-            '-update',
-            '1',
-            '-compression_level',
-            '1',
-            path,
-          ],
+      label: previewLabel,
+      duration: length,
+      arguments: (motionFile, values) => [
+        ..._globalArguments,
+        ...input,
+        '-an',
+        '-filter_complex',
+        '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
+            '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain()].join(',')}[before];'
+            '[pv_a]${_enhanceChain(_workingFormat, motionFile, window)}[after]',
+        for (final (label, path) in [
+          ('before', beforePath),
+          ('after', afterPath),
+        ]) ...[
+          '-map',
+          '[$label]',
+          '-update',
+          '1',
+          '-compression_level',
+          '1',
+          path,
         ],
-      ),
+      ],
     );
   }
 
@@ -231,16 +226,19 @@ class FfmpegCommandBuilder {
     return _plan(
       input: input,
       analyzedLength: length + leadIn,
-      step: (motionFile) => FfmpegStep(
-        label: previewLabel,
-        duration: length,
-        arguments: _previewClipArguments(
-          input: input,
-          leadIn: leadIn,
-          outputPath: outputPath,
-          disposable: disposable,
-          motionFile: motionFile,
-        ),
+      sound: (
+        input: _inputArguments(start: position, length: length),
+        length: length,
+      ),
+      label: previewLabel,
+      duration: length,
+      arguments: (motionFile, values) => _previewClipArguments(
+        input: input,
+        leadIn: leadIn,
+        outputPath: outputPath,
+        disposable: disposable,
+        motionFile: motionFile,
+        values: values,
       ),
     );
   }
@@ -251,6 +249,7 @@ class FfmpegCommandBuilder {
     required String outputPath,
     required bool disposable,
     required String? motionFile,
+    required PlanValues values,
   }) {
     final cap = geometry.height > 1080 ? ',scale=-2:1080:flags=bicubic' : '';
     return [
@@ -271,7 +270,7 @@ class FfmpegCommandBuilder {
       disposable ? '14' : '20',
       '-pix_fmt',
       _workingFormat,
-      ..._audioArguments(alwaysEncode: true),
+      ..._audioArguments(values, alwaysEncode: true),
       if (leadIn > Duration.zero) ...['-ss', _seconds(leadIn)],
       '-movflags',
       '+faststart',
@@ -294,44 +293,58 @@ class FfmpegCommandBuilder {
     return smoothing < stabilizerContext ? smoothing : stabilizerContext;
   }
 
-  /// Puts a pass that measures the camera motion in front of [step] when the
-  /// stabilizer needs one. The pass reads the same [input] and restores the
-  /// same cadence and crop, so that it sees exactly the frames [step] sees.
+  /// Makes a plan whose last step has the [arguments] made from the motion
+  /// file and the values of the steps before it.
+  ///
+  /// A pass that measures the camera motion comes first when the stabilizer
+  /// needs one. It reads the same [input] and restores the same cadence and
+  /// crop, so that it sees exactly the frames the last step sees. When the
+  /// plan writes [sound], passes that sample the noise and measure the
+  /// loudness of the cleaned sound of that part come next.
   FfmpegPlan _plan({
     required List<String> input,
     required Duration analyzedLength,
-    required FfmpegStep Function(String? motionFile) step,
+    required String label,
+    required Duration duration,
+    required List<String> Function(String? motionFile, PlanValues values)
+    arguments,
+    ({List<String> input, Duration length})? sound,
   }) {
-    if (!analyzesMotion) {
-      return FfmpegPlan.single(step(null));
-    }
-    final motionFile = p.join(
-      temporaryDirectory,
-      'motion_${pid}_${++_serial}.trf',
-    );
+    final motionFile = analyzesMotion
+        ? p.join(temporaryDirectory, 'motion_${pid}_${++_serial}.trf')
+        : null;
+    final cleanup = soundCleanup;
     return FfmpegPlan(
       [
-        FfmpegStep(
-          label: analyzingLabel,
-          duration: analyzedLength,
-          weight: 0.1,
-          arguments: [
-            ..._globalArguments,
-            ...input,
-            '-an',
-            '-filter_complex',
-            '[0:v:0]${[_timingChain(), if (geometry.crop case final crop?) 'crop=$crop', _motionDetectFilter(motionFile)].join(',')}',
-            '-f',
-            'null',
-            '-progress',
-            'pipe:1',
-            '-nostats',
-            '-',
-          ],
+        if (motionFile != null)
+          FfmpegStep(
+            label: analyzingLabel,
+            duration: analyzedLength,
+            weight: 0.1,
+            arguments: [
+              ..._globalArguments,
+              ...input,
+              '-an',
+              '-filter_complex',
+              '[0:v:0]${[_timingChain(), if (geometry.crop case final crop?) 'crop=$crop', _motionDetectFilter(motionFile)].join(',')}',
+              '-f',
+              'null',
+              '-progress',
+              'pipe:1',
+              '-nostats',
+              '-',
+            ],
+          ),
+        if (sound != null && cleanup.samplesProfile) cleanup.profileStep(),
+        if (sound != null && cleanup.measuresLoudness)
+          cleanup.loudnessStep(sound.input, sound.length),
+        FfmpegStep.dependent(
+          label: label,
+          duration: duration,
+          arguments: (values) => arguments(motionFile, values),
         ),
-        step(motionFile),
       ],
-      temporaryFiles: [motionFile],
+      temporaryFiles: [?motionFile],
     );
   }
 
@@ -412,14 +425,17 @@ class FfmpegCommandBuilder {
     ];
   }
 
-  List<String> _audioArguments({required bool alwaysEncode}) {
+  List<String> _audioArguments(
+    PlanValues values, {
+    required bool alwaysEncode,
+  }) {
     if (!_info.hasAudio) {
       return const ['-an'];
     }
-    final filters = audioFilterChain;
+    final filters = soundCleanup.chain(values);
     final canCopy =
         !alwaysEncode &&
-        filters == null &&
+        !soundCleanup.isActive &&
         _copyableAudioCodecs.contains(_info.audioCodec);
     return [
       '-map',

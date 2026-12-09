@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
+import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 
 /// What one sampled stretch of a movie looks like.
@@ -54,7 +58,8 @@ class SampleMeasurement {
 }
 
 /// Measures the properties of a movie that the enhancement pipeline adapts
-/// to: black borders, interlacing and repeated frames.
+/// to: black borders, interlacing and repeated frames, and the noise and hum
+/// in its sound.
 class VideoAnalyzer {
   const VideoAnalyzer(this.tools);
 
@@ -62,6 +67,11 @@ class VideoAnalyzer {
 
   static const _sampleCount = 6;
   static const _sampleLength = Duration(seconds: 4);
+
+  /// The sound is measured in up to this many parts at the same time, each
+  /// at least [_shortestSoundPart] long.
+  static const _soundParts = 4;
+  static const _shortestSoundPart = Duration(minutes: 1);
 
   Future<VideoInfo> probe(String path) async {
     final result = await Process.run(
@@ -89,8 +99,13 @@ class VideoAnalyzer {
   Future<VideoAnalysis> analyze(
     String path, {
     TimeRange range = const TimeRange(),
+  }) async => analyzePictures(await probe(path), range: range);
+
+  /// Samples the pictures of the movie described by [info] inside [range].
+  Future<VideoAnalysis> analyzePictures(
+    VideoInfo info, {
+    TimeRange range = const TimeRange(),
   }) async {
-    final info = await probe(path);
     final start = range.startOr(Duration.zero);
     final length = range.lengthWithin(info.duration);
     final measurements = await Future.wait([
@@ -147,6 +162,139 @@ class VideoAnalyzer {
     }
     return null;
   }
+
+  /// Measures the noise floor, the quietest stretch and the hum of the sound
+  /// of the whole movie, after removing rumble like the cleanup does. Returns null when the movie has no sound or it
+  /// could not be measured.
+  Future<SoundAnalysis?> measureSound(VideoInfo info) async {
+    if (!info.hasAudio || info.duration <= Duration.zero) {
+      return null;
+    }
+    final window = SoundAnalysis.window.inMicroseconds;
+    final parts = math.max(
+      1,
+      math.min(
+        _soundParts,
+        info.duration.inMicroseconds ~/ _shortestSoundPart.inMicroseconds,
+      ),
+    );
+    final windowsPerPart = (info.duration.inMicroseconds / parts / window)
+        .ceil();
+    final partLength = Duration(microseconds: windowsPerPart * window);
+    final outputs = await Future.wait([
+      for (var part = 0; part < parts; part++)
+        _soundLevels(info, partLength * part, partLength),
+    ]);
+    final levels = [for (final output in outputs) ...output];
+    final floor = SoundAnalysis.floorOf(levels);
+    if (floor == null) {
+      return null;
+    }
+    final quiet = SoundAnalysis.quietRun(levels, floor);
+    final stretches = await Future.wait([
+      for (final run in SoundAnalysis.humRuns(levels, floor))
+        _samples(
+          info,
+          SoundAnalysis.window * run,
+          SoundAnalysis.humWindow,
+          SoundAnalysis.humSampleRate,
+        ),
+    ]);
+    return SoundAnalysis(
+      noiseFloor: (floor * 10).round() / 10,
+      quietStretch: quiet == null
+          ? null
+          : (
+              start: SoundAnalysis.window * quiet.start,
+              length: SoundAnalysis.window * quiet.count,
+            ),
+      humFrequency: SoundAnalysis.detectHum(
+        stretches,
+        SoundAnalysis.humSampleRate,
+      ),
+    );
+  }
+
+  Future<List<double>> _soundLevels(
+    VideoInfo info,
+    Duration start,
+    Duration length,
+  ) async {
+    final rate = info.audioSampleRate ?? 48000;
+    final result = await Process.run(
+      tools.ffmpeg,
+      [
+        '-hide_banner',
+        '-nostdin',
+        '-v',
+        'error',
+        ..._seek(start, length),
+        '-i',
+        info.path,
+        '-map',
+        '0:a:0',
+        '-af',
+        '${SoundCleanup.rumbleFilter},'
+            'asetnsamples=n=${rate ~/ 4}:p=0,'
+            'astats=metadata=1:reset=1:measure_perchannel=none'
+            ':measure_overall=RMS_level,'
+            'ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-',
+        '-f',
+        'null',
+        '-',
+      ],
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    );
+    if (result.exitCode != 0) {
+      throw FormatException(
+        'Could not measure the sound. ${result.stderr}'.trim(),
+      );
+    }
+    return SoundAnalysis.parseLevels(result.stdout as String);
+  }
+
+  /// Decodes [length] of sound from [start] as mono samples at [sampleRate].
+  Future<Float32List> _samples(
+    VideoInfo info,
+    Duration start,
+    Duration length,
+    int sampleRate,
+  ) async {
+    final result = await Process.run(tools.ffmpeg, [
+      '-hide_banner',
+      '-nostdin',
+      '-v',
+      'error',
+      ..._seek(start, length),
+      '-i',
+      info.path,
+      '-map',
+      '0:a:0',
+      '-ac',
+      '1',
+      '-af',
+      'aresample=$sampleRate',
+      '-f',
+      'f32le',
+      '-',
+    ], stdoutEncoding: null);
+    final bytes = Uint8List.fromList(result.stdout as List<int>);
+    final data = ByteData.sublistView(bytes);
+    return Float32List.fromList([
+      for (var offset = 0; offset + 4 <= bytes.length; offset += 4)
+        data.getFloat32(offset, Endian.little),
+    ]);
+  }
+
+  static List<String> _seek(Duration start, Duration length) => [
+    if (start > Duration.zero) ...['-ss', _seconds(start)],
+    '-t',
+    _seconds(length),
+  ];
+
+  static String _seconds(Duration duration) =>
+      (duration.inMicroseconds / 1e6).toStringAsFixed(3);
 
   Future<SampleMeasurement> _measure(VideoInfo info, Duration position) async {
     final result = await Process.run(

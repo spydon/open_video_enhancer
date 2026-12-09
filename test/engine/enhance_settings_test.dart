@@ -25,6 +25,65 @@ void main() {
       );
     });
 
+    test('keeps the sound settings through JSON', () {
+      const settings = EnhanceSettings(
+        removeRumble: true,
+        mainsHum: MainsHum.hz60,
+        hissReduction: 45,
+        removeLineWhistle: true,
+        quietPauses: true,
+        loudness: Loudness.evenOut,
+      );
+      expect(settings.toJson(), containsPair('mainsHum', 'hz60'));
+      expect(settings.toJson(), containsPair('loudness', 'evenOut'));
+      expect(settings.toJson(), containsPair('hissReduction', 45));
+      expect(EnhanceSettings.fromJson(settings.toJson()), settings);
+      expect(
+        EnhanceSettings.fromJson({'mainsHum': 'hz55', 'loudness': 'loud'}),
+        const EnhanceSettings(),
+      );
+    });
+
+    test('tells sound settings apart', () {
+      const settings = EnhanceSettings();
+      for (final changed in [
+        settings.copyWith(removeRumble: true),
+        settings.copyWith(mainsHum: MainsHum.automatic),
+        settings.copyWith(hissReduction: 1),
+        settings.copyWith(removeLineWhistle: true),
+        settings.copyWith(quietPauses: true),
+        settings.copyWith(loudness: Loudness.match),
+      ]) {
+        expect(changed, isNot(settings));
+        expect(changed.hashCode, isNot(settings.hashCode));
+        expect(changed.copyWith(), changed);
+      }
+    });
+
+    test('presets clean the sound more as they get stronger', () {
+      for (final (medium, hiss, whistle) in [
+        (Medium.film, [20, 40, 60], false),
+        (Medium.vhs, [25, 60, 80], true),
+        (Medium.dv, [15, 35, 60], false),
+      ]) {
+        final presets = [
+          for (final strength in Strength.values)
+            EnhanceSettings.preset(medium, strength),
+        ];
+        expect([for (final preset in presets) preset.hissReduction], hiss);
+        for (final preset in presets) {
+          expect(preset.removeRumble, isTrue);
+          expect(preset.mainsHum, MainsHum.automatic);
+          expect(preset.removeLineWhistle, whistle);
+          expect(preset.loudness, Loudness.match);
+        }
+        expect(
+          [for (final preset in presets) preset.quietPauses],
+          [false, false, medium != Medium.film],
+        );
+      }
+    });
+
     test('falls back to defaults for missing and unknown values', () {
       final settings = EnhanceSettings.fromJson({
         'denoise': 42,

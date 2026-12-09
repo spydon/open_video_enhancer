@@ -232,7 +232,7 @@ void main() {
       final arguments = _builder(
         _tape,
         EnhanceSettings.preset(Medium.vhs, Strength.balanced),
-      ).exportPlan('out.mp4').steps.single.arguments;
+      ).exportPlan('out.mp4').steps.last.arguments;
       expect(_valueAfter(arguments, '-i'), 'tape.mov');
       expect(_valueAfter(arguments, '-filter_complex'), startsWith('[0:v:0]'));
       expect(_valueAfter(arguments, '-filter_complex'), endsWith('[vout]'));
@@ -240,8 +240,8 @@ void main() {
       expect(_valueAfter(arguments, '-crf'), '21');
       expect(
         _valueAfter(arguments, '-af'),
-        'highpass=f=80:poles=2,afftdn=nr=12.3:nf=-43:tn=1,'
-        'loudnorm=I=-16:TP=-1.5:LRA=11',
+        'highpass=f=80:poles=2,afftdn=nr=16.0:nf=-37.6:nt=w,'
+        'bandreject=f=15625:width_type=q:w=30',
       );
       expect(_valueAfter(arguments, '-c:a'), 'aac');
       expect(_valueAfter(arguments, '-map_metadata'), '0');
@@ -261,7 +261,7 @@ void main() {
     test('leave out sound when the movie is silent', () {
       final arguments = _builder(
         _film,
-        const EnhanceSettings(audioDenoise: 50),
+        const EnhanceSettings(hissReduction: 50, loudness: Loudness.match),
       ).exportPlan('out.mp4').steps.single.arguments;
       expect(arguments, contains('-an'));
       expect(arguments, isNot(contains('-af')));

@@ -7,6 +7,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
@@ -86,6 +87,9 @@ class AppController extends ChangeNotifier {
   String? _sourcePath;
   VideoAnalysis? _analysis;
   var _isAnalyzing = false;
+  SoundAnalysis? _sound;
+  var _isMeasuringSound = false;
+  Future<void>? _soundMeasurement;
   String? _errorMessage;
 
   var _settings = const EnhanceSettings();
@@ -121,6 +125,10 @@ class AppController extends ChangeNotifier {
   VideoAnalysis? get analysis => _analysis;
 
   bool get isAnalyzing => _isAnalyzing;
+
+  /// Whether the sound of the movie is still being measured. The movie can
+  /// be previewed meanwhile, and clips and exports wait for the measurement.
+  bool get isMeasuringSound => _isMeasuringSound;
 
   String? get errorMessage => _errorMessage;
 
@@ -182,6 +190,9 @@ class AppController extends ChangeNotifier {
     _stopPreviews();
     _sourcePath = path;
     _analysis = null;
+    _sound = null;
+    _isMeasuringSound = false;
+    _soundMeasurement = null;
     _frame = null;
     _range = const TimeRange();
     _errorMessage = null;
@@ -189,11 +200,15 @@ class AppController extends ChangeNotifier {
     _isAnalyzing = true;
     notifyListeners();
     try {
-      final analysis = await analyzer.analyze(path);
+      final info = await analyzer.probe(path);
       if (_sourcePath != path) {
         return;
       }
-      final info = analysis.info;
+      _measureSound(analyzer, info);
+      final analysis = (await analyzer.analyzePictures(info)).withSound(_sound);
+      if (_sourcePath != path) {
+        return;
+      }
       final medium = info.frameRate < 24.5 && !info.hasAudio
           ? Medium.film
           : Medium.vhs;
@@ -210,6 +225,7 @@ class AppController extends ChangeNotifier {
       }
       _sourcePath = null;
       _isAnalyzing = false;
+      _isMeasuringSound = false;
       _errorMessage = 'Could not open ${p.basename(path)}.\n$error';
       notifyListeners();
     }
@@ -227,12 +243,17 @@ class AppController extends ChangeNotifier {
     if (settings == _settings) {
       return;
     }
-    final changesPicture =
-        _withOutputOf(const EnhanceSettings(), settings) !=
-        _withOutputOf(const EnhanceSettings(), _settings);
+    EnhanceSettings picture(EnhanceSettings settings) => _withSoundOf(
+      const EnhanceSettings(),
+      _withOutputOf(const EnhanceSettings(), settings),
+    );
+    final changesPicture = picture(settings) != picture(_settings);
+    final changesSound = _withSoundOf(settings, _settings) != _settings;
     _settings = settings;
-    if (changesPicture) {
+    if (changesPicture || changesSound) {
       closeClip();
+    }
+    if (changesPicture) {
       _schedulePreview();
     }
     notifyListeners();
@@ -264,7 +285,7 @@ class AppController extends ChangeNotifier {
       if (_sourcePath != path || _range != range) {
         return;
       }
-      _analysis = analysis;
+      _analysis = analysis.withSound(_sound);
       notifyListeners();
       _schedulePreview(immediately: true);
     } on Exception catch (error) {
@@ -275,18 +296,27 @@ class AppController extends ChangeNotifier {
 
   /// Renders a few seconds from the current position as a moving preview.
   Future<void> renderClip() async {
-    final builder = this.builder;
     final runner = _runner;
-    if (builder == null || runner == null) {
+    final duration = _analysis?.info.duration;
+    if (duration == null || runner == null) {
       return;
     }
     closeClip();
     final generation = _clipGeneration;
     final path = p.join(workDirectory.path, 'clip_$generation.mp4');
-    final remaining = builder.analysis.info.duration - _position;
+    final remaining = duration - _position;
     final length = remaining < clipLength ? remaining : clipLength;
-    _clipProgress = EnhanceProgress(position: Duration.zero, total: length);
+    _clipProgress = EnhanceProgress(
+      position: Duration.zero,
+      total: length,
+      label: _isMeasuringSound ? soundMeasurementLabel : null,
+    );
     notifyListeners();
+    await _soundMeasurement;
+    final builder = this.builder;
+    if (generation != _clipGeneration || builder == null) {
+      return;
+    }
     try {
       final run = await runner.run(
         builder.previewClipPlan(
@@ -350,24 +380,32 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> exportTo(String outputPath) async {
-    final builder = this.builder;
+    final current = this.builder;
     final runner = _runner;
-    if (builder == null || runner == null || _export is ExportRunning) {
+    if (current == null || runner == null || _export is ExportRunning) {
       return;
     }
-    if (p.equals(outputPath, builder.analysis.info.path)) {
+    if (p.equals(outputPath, current.analysis.info.path)) {
       _errorMessage =
           'Choose another name. The original movie is never overwritten.';
       notifyListeners();
       return;
     }
-    final total = builder.outputDuration;
     _errorMessage = null;
     _export = ExportRunning(
       outputPath,
-      EnhanceProgress(position: Duration.zero, total: total),
+      EnhanceProgress(
+        position: Duration.zero,
+        total: current.outputDuration,
+        label: _isMeasuringSound ? soundMeasurementLabel : null,
+      ),
     );
     notifyListeners();
+    await _soundMeasurement;
+    if (_export is! ExportRunning) {
+      return;
+    }
+    final builder = this.builder ?? current;
     try {
       final run = await runner.run(builder.exportPlan(outputPath));
       _exportRun = run;
@@ -393,7 +431,17 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void cancelExport() => _exportRun?.cancel();
+  /// What a clip or an export waits for while the sound is measured.
+  static const soundMeasurementLabel = 'Measuring the sound';
+
+  void cancelExport() {
+    if (_exportRun case final run?) {
+      run.cancel();
+    } else if (_export is ExportRunning) {
+      _export = const ExportIdle();
+      notifyListeners();
+    }
+  }
 
   void dismissExport() {
     if (_export is ExportFinished) {
@@ -489,6 +537,45 @@ class AppController extends ChangeNotifier {
       _isRenderingFrame = false;
       notifyListeners();
     }
+  }
+
+  /// Measures the sound of the movie described by [info] in the background
+  /// and adds the result to the analysis when it arrives.
+  void _measureSound(VideoAnalyzer analyzer, VideoInfo info) {
+    if (!info.hasAudio) {
+      return;
+    }
+    _isMeasuringSound = true;
+    _soundMeasurement = () async {
+      SoundAnalysis? sound;
+      try {
+        sound = await analyzer.measureSound(info);
+      } on Exception {
+        sound = null;
+      }
+      if (_sourcePath != info.path) {
+        return;
+      }
+      _sound = sound;
+      _isMeasuringSound = false;
+      _analysis = _analysis?.withSound(sound);
+      notifyListeners();
+    }();
+  }
+
+  /// Returns [settings] with the sound settings taken from [current].
+  static EnhanceSettings _withSoundOf(
+    EnhanceSettings current,
+    EnhanceSettings settings,
+  ) {
+    return settings.copyWith(
+      removeRumble: current.removeRumble,
+      mainsHum: current.mainsHum,
+      hissReduction: current.hissReduction,
+      removeLineWhistle: current.removeLineWhistle,
+      quietPauses: current.quietPauses,
+      loudness: current.loudness,
+    );
   }
 
   /// Returns [settings] with the output format taken from [current].

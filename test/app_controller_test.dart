@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
 
@@ -41,7 +43,9 @@ void main() {
       await controller.openVideo('/movies/tape.mov');
       await settle();
 
-      expect(controller.analysis, tapeAnalysis);
+      expect(controller.analysis!.info, tapeAnalysis.info);
+      expect(controller.analysis!.sound, tapeSound);
+      expect(controller.isMeasuringSound, isFalse);
       expect(controller.medium, Medium.vhs);
       expect(controller.settings, EnhanceSettings.preset(.vhs, .balanced));
       expect(controller.isCustomized, isFalse);
@@ -196,7 +200,10 @@ void main() {
       await settle();
 
       expect(fallback.stabilizer, Stabilizer.deshake);
-      expect(fallback.builder!.exportPlan('out.mp4').steps, hasLength(1));
+      expect(
+        fallback.builder!.exportPlan('out.mp4').steps.map((step) => step.label),
+        isNot(contains(FfmpegCommandBuilder.analyzingLabel)),
+      );
     });
 
     test('runs the whole export as one run', () async {
@@ -205,8 +212,112 @@ void main() {
       runner.runs.clear();
       await controller.exportTo(p.join(directory.path, 'out.mp4'));
 
-      expect(runner.runs.single.plan.steps, hasLength(2));
+      expect(runner.runs.single.plan.steps.map((step) => step.label), [
+        FfmpegCommandBuilder.analyzingLabel,
+        SoundCleanup.profileLabel,
+        SoundCleanup.loudnessLabel,
+        FfmpegCommandBuilder.enhancingLabel,
+      ]);
       expect(controller.export, isA<ExportFinished>());
+    });
+  });
+
+  group('measuring the sound', () {
+    test('happens in the background after the movie opens', () async {
+      analyzer.soundGate = Completer<void>();
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+
+      expect(controller.analysis, isNotNull);
+      expect(controller.analysis!.sound, isNull);
+      expect(controller.isMeasuringSound, isTrue);
+      expect(controller.frame, isNotNull);
+
+      analyzer.soundGate!.complete();
+      await settle();
+      expect(controller.isMeasuringSound, isFalse);
+      expect(controller.analysis!.sound, tapeSound);
+      expect(controller.builder!.soundCleanup.humFrequency, 50);
+    });
+
+    test('lets an export wait for it', () async {
+      analyzer.soundGate = Completer<void>();
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      runner.runs.clear();
+
+      final exporting = controller.exportTo(p.join(directory.path, 'o.mp4'));
+      await settle();
+      expect(runner.runs, isEmpty);
+      expect(
+        (controller.export as ExportRunning).progress.label,
+        AppController.soundMeasurementLabel,
+      );
+
+      analyzer.soundGate!.complete();
+      await exporting;
+      expect(
+        runner.runs.single.plan.steps.map((step) => step.label),
+        contains(SoundCleanup.profileLabel),
+      );
+      expect(controller.export, isA<ExportFinished>());
+    });
+
+    test('lets an export be cancelled while it waits', () async {
+      analyzer.soundGate = Completer<void>();
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      runner.runs.clear();
+
+      final exporting = controller.exportTo(p.join(directory.path, 'o.mp4'));
+      await settle();
+      controller.cancelExport();
+      expect(controller.export, isA<ExportIdle>());
+
+      analyzer.soundGate!.complete();
+      await exporting;
+      expect(runner.runs, isEmpty);
+      expect(controller.export, isA<ExportIdle>());
+    });
+
+    test('is skipped for a silent movie', () async {
+      analyzer.analysis = filmAnalysis;
+      await controller.openVideo('/movies/film.mp4');
+      await settle();
+
+      expect(analyzer.soundMeasurements, 0);
+      expect(controller.isMeasuringSound, isFalse);
+      expect(controller.analysis!.sound, isNull);
+    });
+
+    test('survives a failure and is kept when a part is selected', () async {
+      analyzer.sound = null;
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      expect(controller.isMeasuringSound, isFalse);
+      expect(controller.analysis!.sound, isNull);
+
+      analyzer.sound = tapeSound;
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      await controller.setRange(const TimeRange(start: Duration(minutes: 2)));
+      expect(controller.analysis!.sound, tapeSound);
+      expect(analyzer.soundMeasurements, 2);
+    });
+
+    test('a change of sound settings closes the clip only', () async {
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      await controller.renderClip();
+      runner.runs.clear();
+
+      controller.updateSettings(
+        controller.settings.copyWith(loudness: Loudness.evenOut),
+      );
+      await settle();
+      expect(controller.clip, isNull);
+      expect(runner.runs, isEmpty);
+      expect(controller.isCustomized, isTrue);
     });
   });
 

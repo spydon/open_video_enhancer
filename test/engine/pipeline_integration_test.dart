@@ -207,9 +207,12 @@ void main() {
     'weak grain': EnhanceSettings(grain: 1),
     'full grain': EnhanceSettings(grain: 100),
     'sound cleanup': EnhanceSettings(
-      audioDenoise: 100,
-      removeHum: true,
-      normalizeLoudness: true,
+      removeRumble: true,
+      mainsHum: MainsHum.hz60,
+      hissReduction: 100,
+      removeLineWhistle: true,
+      quietPauses: true,
+      loudness: Loudness.evenOut,
     ),
     'lowest quality fast': EnhanceSettings(quality: 0, speed: EncodeSpeed.fast),
     'highest quality slow': EnhanceSettings(

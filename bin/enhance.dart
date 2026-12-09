@@ -76,7 +76,13 @@ Future<void> main(List<String> arguments) async {
     end: _duration(options.option('end')),
   );
   final settings = _settings(options);
-  final analysis = await VideoAnalyzer(tools).analyze(input, range: range);
+  final analyzer = VideoAnalyzer(tools);
+  final info = await analyzer.probe(input);
+  final (pictures, sound) = await (
+    analyzer.analyzePictures(info, range: range),
+    analyzer.measureSound(info),
+  ).wait;
+  final analysis = pictures.withSound(sound);
   final builder = FfmpegCommandBuilder(
     analysis: analysis,
     settings: settings,
@@ -84,7 +90,6 @@ Future<void> main(List<String> arguments) async {
     stabilizer: Stabilizer.available(tools.filters),
   );
   final geometry = builder.geometry;
-  final info = analysis.info;
 
   stdout
     ..writeln(
@@ -102,7 +107,8 @@ Future<void> main(List<String> arguments) async {
       'Output: ${geometry.width}x${geometry.height}, '
       '${geometry.frameRate.toStringAsFixed(2)} frames per second',
     )
-    ..writeln('Stabilizer: ${builder.stabilizer.name}');
+    ..writeln('Stabilizer: ${builder.stabilizer.name}')
+    ..writeln('Sound: ${_describeSound(analysis)}');
 
   final compare = options.flag('compare');
   final output =
@@ -122,6 +128,12 @@ Future<void> main(List<String> arguments) async {
       : builder.exportPlan(output);
 
   if (options.flag('print-command')) {
+    if (plan.steps.any((step) => step.capture != null)) {
+      stdout.writeln(
+        '# Later steps use values that earlier steps measure. '
+        'They are shown without them.',
+      );
+    }
     for (final step in plan.steps) {
       stdout.writeln([tools.ffmpeg, ...step.arguments].map(_quote).join(' '));
     }
@@ -146,6 +158,32 @@ Future<void> main(List<String> arguments) async {
     await printer.cancel();
   }
 }
+
+String _describeSound(VideoAnalysis analysis) {
+  final sound = analysis.sound;
+  if (!analysis.info.hasAudio) {
+    return 'none';
+  }
+  if (sound == null) {
+    return 'could not be measured';
+  }
+  final quiet = sound.quietStretch;
+  return [
+    'noise floor ${sound.noiseFloor.toStringAsFixed(1)} dBFS',
+    if (quiet == null)
+      'no quiet stretch'
+    else
+      'quietest stretch at ${_secondsOf(quiet.start)} seconds for '
+          '${_secondsOf(quiet.length)} seconds',
+    switch (sound.humFrequency) {
+      final frequency? => '$frequency Hz hum',
+      null => 'no hum',
+    },
+  ].join(', ');
+}
+
+String _secondsOf(Duration duration) =>
+    (duration.inMilliseconds / 1000).toStringAsFixed(2);
 
 EnhanceSettings _settings(ArgResults options) {
   final medium = options.option('medium');

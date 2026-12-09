@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/ui/setting_controls.dart';
 
 /// The column with every enhancement setting.
@@ -290,32 +291,7 @@ class SettingsPanel extends StatelessWidget {
             ),
           ],
         ),
-        SettingsSection(
-          title: 'Sound',
-          icon: Icons.graphic_eq,
-          initiallyExpanded: false,
-          children: [
-            AmountSetting(
-              label: 'Hiss',
-              help: 'Reduces steady background hiss.',
-              value: settings.audioDenoise.toDouble(),
-              onChanged: (v) =>
-                  update(settings.copyWith(audioDenoise: v.round())),
-            ),
-            ToggleSetting(
-              label: 'Hum',
-              detail: 'Remove low rumble',
-              value: settings.removeHum,
-              onChanged: (v) => update(settings.copyWith(removeHum: v)),
-            ),
-            ToggleSetting(
-              label: 'Loudness',
-              detail: 'Even out the volume',
-              value: settings.normalizeLoudness,
-              onChanged: (v) => update(settings.copyWith(normalizeLoudness: v)),
-            ),
-          ],
-        ),
+        SoundSection(controller: controller),
         SettingsSection(
           title: 'Export format',
           icon: Icons.save_alt,
@@ -343,6 +319,102 @@ class SettingsPanel extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// The settings that clean the sound, with what was measured in it.
+class SoundSection extends StatelessWidget {
+  const SoundSection({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = controller.settings;
+    final update = controller.updateSettings;
+    final analysis = controller.analysis;
+    final sound = analysis?.sound;
+    final hum = sound?.humFrequency;
+    final whistle = controller.builder?.soundCleanup.whistleFrequency;
+    return SettingsSection(
+      title: 'Sound',
+      icon: Icons.graphic_eq,
+      initiallyExpanded: false,
+      children: [
+        if (analysis != null && !analysis.info.hasAudio)
+          const SettingNote(
+            'This movie has no sound, so there is nothing to clean.',
+          )
+        else ...[
+          ToggleSetting(
+            label: 'Rumble',
+            help: 'Removes deep rumble from wind, handling and motors.',
+            detail: 'Remove rumble',
+            value: settings.removeRumble,
+            onChanged: (v) => update(settings.copyWith(removeRumble: v)),
+          ),
+          ChoiceSetting(
+            label: 'Mains hum',
+            help:
+                'Removes the hum of the power grid and its overtones. '
+                'Automatic listens for 50 Hz or 60 Hz hum in the pauses.',
+            value: settings.mainsHum,
+            values: MainsHum.values,
+            labelOf: (choice) => choice.label,
+            onChanged: (v) => update(settings.copyWith(mainsHum: v)),
+          ),
+          AmountSetting(
+            label: 'Hiss',
+            help:
+                'Reduces the steady hiss of the tape, as heard in its '
+                'quietest stretch. High amounts can make voices sound thin.',
+            value: settings.hissReduction.toDouble(),
+            onChanged: (v) =>
+                update(settings.copyWith(hissReduction: v.round())),
+          ),
+          ToggleSetting(
+            label: 'Line whistle',
+            help:
+                'Removes the high whistle that the picture lines of a video '
+                'camera or television leak into the sound.',
+            detail: whistle == null
+                ? 'Remove the whistle'
+                : 'Remove the $whistle Hz whistle',
+            value: settings.removeLineWhistle,
+            onChanged: (v) => update(settings.copyWith(removeLineWhistle: v)),
+          ),
+          ToggleSetting(
+            label: 'Pauses',
+            help: 'Lowers the noise that remains between words and sounds.',
+            detail: 'Quiet the pauses',
+            value: settings.quietPauses,
+            onChanged: (v) => update(settings.copyWith(quietPauses: v)),
+          ),
+          ChoiceSetting(
+            label: 'Loudness',
+            help:
+                'Match brings the movie to a common volume with one fixed '
+                'gain and keeps the difference between quiet and loud parts. '
+                'Even out also lifts quiet parts and lowers loud ones.',
+            value: settings.loudness,
+            values: Loudness.values,
+            labelOf: (loudness) => loudness.label,
+            onChanged: (v) => update(settings.copyWith(loudness: v)),
+          ),
+          if (analysis != null)
+            SettingNote(switch ((controller.isMeasuringSound, sound)) {
+              (true, _) => 'Measuring the noise and hum of the sound.',
+              (false, final sound?) =>
+                'Noise floor ${sound.noiseFloor.round()} dB, '
+                    '${hum == null ? 'no hum found' : '$hum Hz hum found'}.',
+              (false, null) =>
+                'The sound could not be measured, so hiss reduction '
+                    'assumes a noise floor of '
+                    '${SoundCleanup.assumedNoiseFloor.round()} dB.',
+            }),
+        ],
       ],
     );
   }

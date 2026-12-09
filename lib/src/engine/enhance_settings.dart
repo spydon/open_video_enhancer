@@ -51,6 +51,32 @@ enum StabilizeEdges {
   final String label;
 }
 
+/// Which notches remove the hum of the power grid and its overtones.
+enum MainsHum {
+  off('Off', null),
+  automatic('Automatic', null),
+  hz50('50 Hz', 50),
+  hz60('60 Hz', 60);
+
+  const MainsHum(this.label, this.frequency);
+
+  final String label;
+
+  /// The frequency of the grid, null when it is not chosen by hand.
+  final int? frequency;
+}
+
+/// How the volume of the sound is adjusted.
+enum Loudness {
+  off('Off'),
+  match('Match'),
+  evenOut('Even out');
+
+  const Loudness(this.label);
+
+  final String label;
+}
+
 enum OutputHeight {
   original('Original', null),
   h720('720p', 720),
@@ -120,9 +146,12 @@ class EnhanceSettings {
     this.clarity = 0,
     this.keepTexture = 0,
     this.grain = 0,
-    this.audioDenoise = 0,
-    this.removeHum = false,
-    this.normalizeLoudness = false,
+    this.removeRumble = false,
+    this.mainsHum = MainsHum.off,
+    this.hissReduction = 0,
+    this.removeLineWhistle = false,
+    this.quietPauses = false,
+    this.loudness = Loudness.off,
     this.codec = VideoCodec.h264,
     this.quality = 50,
     this.speed = EncodeSpeed.balanced,
@@ -132,8 +161,26 @@ class EnhanceSettings {
   ///
   /// The presets clean up what the medium added by accident (noise, chroma
   /// smear, compression blocks) and keep what makes it recognizable (grain,
-  /// frame rate, softness, color palette).
+  /// frame rate, softness, color palette). For the sound they remove rumble,
+  /// hum and hiss and match the loudness, and the strong presets also quiet
+  /// the pauses.
   factory EnhanceSettings.preset(Medium medium, Strength strength) {
+    final picture = _picturePreset(medium, strength);
+    return picture.copyWith(
+      removeRumble: true,
+      mainsHum: MainsHum.automatic,
+      hissReduction: switch (medium) {
+        .film => [20, 40, 60],
+        .vhs => [25, 60, 80],
+        .dv => [15, 35, 60],
+      }[strength.index],
+      removeLineWhistle: medium == .vhs,
+      quietPauses: medium != .film && strength == .strong,
+      loudness: Loudness.match,
+    );
+  }
+
+  static EnhanceSettings _picturePreset(Medium medium, Strength strength) {
     return switch (medium) {
       .film => switch (strength) {
         .gentle => const EnhanceSettings(
@@ -178,8 +225,6 @@ class EnhanceSettings {
           deblock: 20,
           keepTexture: 30,
           autoLevels: 10,
-          audioDenoise: 20,
-          removeHum: true,
           outputHeight: OutputHeight.h720,
           sharpen: 10,
         ),
@@ -192,9 +237,6 @@ class EnhanceSettings {
           keepTexture: 15,
           autoLevels: 20,
           saturation: 5,
-          audioDenoise: 35,
-          removeHum: true,
-          normalizeLoudness: true,
           outputHeight: OutputHeight.h1080,
           clarity: 10,
           sharpen: 25,
@@ -211,9 +253,6 @@ class EnhanceSettings {
           autoWhiteBalance: 15,
           autoLevels: 35,
           saturation: 8,
-          audioDenoise: 55,
-          removeHum: true,
-          normalizeLoudness: true,
           outputHeight: OutputHeight.h1080,
           clarity: 25,
           sharpen: 40,
@@ -236,7 +275,6 @@ class EnhanceSettings {
           deblock: 35,
           keepTexture: 15,
           autoLevels: 10,
-          audioDenoise: 15,
           outputHeight: OutputHeight.h1080,
           clarity: 10,
           sharpen: 25,
@@ -250,8 +288,6 @@ class EnhanceSettings {
           deblock: 55,
           keepTexture: 5,
           autoLevels: 25,
-          audioDenoise: 30,
-          normalizeLoudness: true,
           outputHeight: OutputHeight.h1080,
           clarity: 20,
           sharpen: 40,
@@ -321,9 +357,12 @@ class EnhanceSettings {
       clarity: integer('clarity', defaults.clarity),
       keepTexture: integer('keepTexture', defaults.keepTexture),
       grain: integer('grain', defaults.grain),
-      audioDenoise: integer('audioDenoise', defaults.audioDenoise),
-      removeHum: flag('removeHum', defaults.removeHum),
-      normalizeLoudness: flag('normalizeLoudness', defaults.normalizeLoudness),
+      removeRumble: flag('removeRumble', defaults.removeRumble),
+      mainsHum: pick('mainsHum', MainsHum.values, defaults.mainsHum),
+      hissReduction: integer('hissReduction', defaults.hissReduction),
+      removeLineWhistle: flag('removeLineWhistle', defaults.removeLineWhistle),
+      quietPauses: flag('quietPauses', defaults.quietPauses),
+      loudness: pick('loudness', Loudness.values, defaults.loudness),
       codec: pick('codec', VideoCodec.values, defaults.codec),
       quality: integer('quality', defaults.quality),
       speed: pick('speed', EncodeSpeed.values, defaults.speed),
@@ -362,9 +401,12 @@ class EnhanceSettings {
   final int keepTexture;
   final int grain;
 
-  final int audioDenoise;
-  final bool removeHum;
-  final bool normalizeLoudness;
+  final bool removeRumble;
+  final MainsHum mainsHum;
+  final int hissReduction;
+  final bool removeLineWhistle;
+  final bool quietPauses;
+  final Loudness loudness;
 
   final VideoCodec codec;
   final int quality;
@@ -398,9 +440,12 @@ class EnhanceSettings {
     int? clarity,
     int? keepTexture,
     int? grain,
-    int? audioDenoise,
-    bool? removeHum,
-    bool? normalizeLoudness,
+    bool? removeRumble,
+    MainsHum? mainsHum,
+    int? hissReduction,
+    bool? removeLineWhistle,
+    bool? quietPauses,
+    Loudness? loudness,
     VideoCodec? codec,
     int? quality,
     EncodeSpeed? speed,
@@ -434,9 +479,12 @@ class EnhanceSettings {
       clarity: clarity ?? this.clarity,
       keepTexture: keepTexture ?? this.keepTexture,
       grain: grain ?? this.grain,
-      audioDenoise: audioDenoise ?? this.audioDenoise,
-      removeHum: removeHum ?? this.removeHum,
-      normalizeLoudness: normalizeLoudness ?? this.normalizeLoudness,
+      removeRumble: removeRumble ?? this.removeRumble,
+      mainsHum: mainsHum ?? this.mainsHum,
+      hissReduction: hissReduction ?? this.hissReduction,
+      removeLineWhistle: removeLineWhistle ?? this.removeLineWhistle,
+      quietPauses: quietPauses ?? this.quietPauses,
+      loudness: loudness ?? this.loudness,
       codec: codec ?? this.codec,
       quality: quality ?? this.quality,
       speed: speed ?? this.speed,
@@ -471,9 +519,12 @@ class EnhanceSettings {
     'clarity': clarity,
     'keepTexture': keepTexture,
     'grain': grain,
-    'audioDenoise': audioDenoise,
-    'removeHum': removeHum,
-    'normalizeLoudness': normalizeLoudness,
+    'removeRumble': removeRumble,
+    'mainsHum': mainsHum.name,
+    'hissReduction': hissReduction,
+    'removeLineWhistle': removeLineWhistle,
+    'quietPauses': quietPauses,
+    'loudness': loudness.name,
     'codec': codec.name,
     'quality': quality,
     'speed': speed.name,

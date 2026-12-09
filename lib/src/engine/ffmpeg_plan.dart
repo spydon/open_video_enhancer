@@ -1,18 +1,38 @@
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 
+/// Values that steps of a plan measured, by name, for the steps after them.
+typedef PlanValues = Map<String, String>;
+
 /// One ffmpeg run inside an [FfmpegPlan].
 class FfmpegStep {
   const FfmpegStep({
     required this.label,
-    required this.arguments,
+    required List<String> this._arguments,
     required this.duration,
     this.weight = 1,
-  });
+    this.capture,
+  }) : _dependentArguments = null;
+
+  /// A step whose arguments are made from the [PlanValues] that the steps
+  /// before it captured.
+  const FfmpegStep.dependent({
+    required this.label,
+    required List<String> Function(PlanValues values) arguments,
+    required this.duration,
+    this.weight = 1,
+    this.capture,
+  }) : _arguments = null,
+       _dependentArguments = arguments;
 
   /// What the step does, in a few words for the interface.
   final String label;
 
-  final List<String> arguments;
+  final List<String>? _arguments;
+  final List<String> Function(PlanValues values)? _dependentArguments;
+
+  /// Reads values from everything ffmpeg printed to its error output during
+  /// this step. They are added to the values that later steps are made from.
+  final PlanValues Function(String log)? capture;
 
   /// The length of the movie the step processes, which its progress is
   /// measured against.
@@ -21,6 +41,13 @@ class FfmpegStep {
   /// How long the step takes compared to the other steps of its plan, per
   /// second of movie.
   final double weight;
+
+  /// The arguments of the step when the steps before it captured [values].
+  List<String> argumentsWith(PlanValues values) =>
+      _arguments ?? _dependentArguments!(values);
+
+  /// The arguments of the step when no values were captured.
+  List<String> get arguments => argumentsWith(const {});
 }
 
 /// The ffmpeg runs that together produce one result, in the order they have
@@ -37,7 +64,8 @@ class FfmpegPlan {
   /// has finished, failed or was cancelled.
   final List<String> temporaryFiles;
 
-  /// The arguments of every step, one after the other.
+  /// The arguments of every step without captured values, one after the
+  /// other.
   Iterable<String> get arguments => steps.expand((step) => step.arguments);
 
   /// The length of the result, which is what the last step processes.

@@ -52,13 +52,20 @@ class FfmpegRunner {
   Future<FfmpegRun> start(
     List<String> arguments, {
     Duration total = Duration.zero,
+  }) => _start(arguments, total: total);
+
+  Future<_ProcessRun> _start(
+    List<String> arguments, {
+    Duration total = Duration.zero,
+    bool keepsLog = false,
   }) async {
     final process = await Process.start(tools.ffmpeg, arguments);
-    return _ProcessRun(process, total);
+    return _ProcessRun(process, total, keepsLog: keepsLog);
   }
 
   /// Runs the steps of [plan] one after the other as a single run, whose
-  /// progress covers the whole plan.
+  /// progress covers the whole plan. Values that a step captures are handed
+  /// to the steps after it.
   Future<FfmpegRun> run(FfmpegPlan plan) async => _PlanRun(this, plan);
 }
 
@@ -81,11 +88,17 @@ class _PlanRun implements FfmpegRun {
 
   Future<void> _runSteps() async {
     try {
+      final values = <String, String>{};
       for (final (index, step) in _plan.steps.indexed) {
         if (_cancelled) {
           throw const FfmpegCancelledException();
         }
-        final run = await _runner.start(step.arguments, total: step.duration);
+        final capture = step.capture;
+        final run = await _runner._start(
+          step.argumentsWith(values),
+          total: step.duration,
+          keepsLog: capture != null,
+        );
         _current = run;
         if (_cancelled) {
           run.cancel();
@@ -97,6 +110,9 @@ class _PlanRun implements FfmpegRun {
           await run.done;
         } finally {
           await updates.cancel();
+        }
+        if (capture != null) {
+          values.addAll(capture(run.fullLog));
         }
       }
     } finally {
@@ -119,7 +135,7 @@ class _PlanRun implements FfmpegRun {
 }
 
 class _ProcessRun implements FfmpegRun {
-  _ProcessRun(this._process, Duration total) {
+  _ProcessRun(this._process, Duration total, {required bool keepsLog}) {
     final parser = FfmpegProgressParser(total);
     final output = _process.stdout
         .transform(utf8.decoder)
@@ -132,6 +148,9 @@ class _ProcessRun implements FfmpegRun {
         .transform(const Utf8Decoder(allowMalformed: true))
         .transform(const LineSplitter())
         .forEach((line) {
+          if (keepsLog) {
+            _fullLog.writeln(line);
+          }
           _log.addLast(line);
           if (_log.length > _logLines) {
             _log.removeFirst();
@@ -156,7 +175,11 @@ class _ProcessRun implements FfmpegRun {
   // controller ffmpeg would stall on a full pipe when nobody listens.
   final _progress = StreamController<EnhanceProgress>.broadcast();
   final _log = Queue<String>();
+  final _fullLog = StringBuffer();
   var _cancelled = false;
+
+  /// Every line ffmpeg printed to its error output, when the run keeps them.
+  String get fullLog => _fullLog.toString();
 
   @override
   late final Future<void> done;

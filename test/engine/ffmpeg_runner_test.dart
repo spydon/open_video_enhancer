@@ -105,6 +105,54 @@ void main() {
     expect(File(motionFile).existsSync(), isFalse);
   });
 
+  group('captured values', () {
+    late String result;
+
+    setUp(() => result = p.join(directory.path, 'result'));
+
+    FfmpegPlan measureThenUse(String measured) => FfmpegPlan([
+      FfmpegStep(
+        label: 'Measuring',
+        arguments: ['-c', 'echo "$measured" >&2; $finished'],
+        duration: const Duration(seconds: 10),
+        capture: (log) => {
+          if (RegExp(r'level is (\S+)').firstMatch(log) case final match?)
+            'level': match[1]!,
+        },
+      ),
+      FfmpegStep.dependent(
+        label: 'Using',
+        arguments: (values) => [
+          '-c',
+          'printf "%s" "\$1" > "\$0"; $finished',
+          result,
+          values['level'] ?? 'unknown',
+        ],
+        duration: const Duration(seconds: 10),
+      ),
+    ]);
+
+    test('are handed to the steps after the one that captured them', () async {
+      final run = await runner.run(measureThenUse('noise level is -41'));
+      final progress = run.progress.toList();
+      await run.done;
+
+      expect(File(result).readAsStringSync(), '-41');
+      expect((await progress).last.fraction, 1);
+    });
+
+    test('leave later steps to their fallback when missing', () async {
+      final run = await runner.run(measureThenUse('nothing measured'));
+      await run.done;
+
+      expect(File(result).readAsStringSync(), 'unknown');
+    });
+
+    test('are left out of the arguments of a plan that has not run', () {
+      expect(measureThenUse('').arguments.last, 'unknown');
+    });
+  });
+
   group('FfmpegPlan', () {
     const plan = FfmpegPlan([
       FfmpegStep(
