@@ -117,9 +117,9 @@ and publishes a GitHub release with the changelog and the DMG attached.
 [openvideoenhancer.org](https://openvideoenhancer.org) is plain HTML, CSS and
 JavaScript in [website](website). `website/build.sh` fills in the download link
 of the latest release and writes the site to `website/dist`. The "Website"
-workflow builds it on every change and after every release, and force pushes
-the result as a single commit to the `website` branch. Cloudflare Pages serves
-that branch as it is, without a build command.
+workflow builds it on every change and after every release, and commits the
+result to the `website` branch. Cloudflare Pages serves that branch as it is,
+without a build command.
 
 ## Credits
 
