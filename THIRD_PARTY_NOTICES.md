@@ -1,14 +1,17 @@
 # Third party notices
 
-Open Video Enhancer itself is MIT licensed (see `LICENSE`). The macOS
-application bundle also contains the third party programs listed below. They
+Open Video Enhancer itself is MIT licensed (see `LICENSE`). The macOS, Linux
+and Windows downloads also contain the third party programs listed below. They
 are separate programs that Open Video Enhancer starts as child processes, and
 each one keeps its own license. The full license texts are in the `licenses/`
-directory of the repository and in `Contents/Resources/licenses/` inside the
-application.
+directory of the repository, in `Contents/Resources/licenses/` inside the macOS
+application and in `resources/licenses/` next to the Linux and Windows
+executables.
 
-The bundled programs are built for Apple Silicon (arm64). `realesrgan-ncnn-vulkan`
-is a universal binary, the others contain only an arm64 slice.
+The tables below describe the macOS application, whose programs are built for
+Apple Silicon (arm64). `realesrgan-ncnn-vulkan` is a universal binary, the
+others contain only an arm64 slice. The Linux and Windows builds are described
+[further down](#linux-and-windows).
 
 ## Bundled components
 
@@ -32,6 +35,26 @@ Because FFmpeg is built with GPL 3.0 components, the `ffmpeg` and `ffprobe`
 programs as distributed are covered by the GNU General Public License version 3
 (`licenses/GPL-3.0.txt`, with the FFmpeg specific notes in `licenses/FFmpeg.md`).
 The same applies to `libbestsource.dylib`.
+
+## Linux and Windows
+
+The Linux (x86_64) and Windows (x64) downloads contain the same components at
+the same versions, built for those platforms, except for FFmpeg on Windows.
+`Contents/Helpers/` and `Contents/Resources/` of the macOS application become
+`helpers/` and `resources/` next to the executable, and on Windows the
+`site-packages` directory is `resources/python/Lib/site-packages/`.
+
+| Component                    | Linux                                                                                                                                         | Windows                                                                                                                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FFmpeg (`ffmpeg`, `ffprobe`) | The same git snapshot, static build by Martin Riedl from https://ffmpeg.martin-riedl.de/download/linux/amd64/1796396920_N-129481-gfd77d02270/ | FFmpeg 9.1, the static "full" build by Gyan Doshi from https://github.com/GyanD/codexffmpeg/releases/tag/9.1, GPL 3.0 or later. Source: `ffmpeg-n9.1.tar.gz`, attached to each release |
+| Real-ESRGAN ncnn Vulkan      | `realesrgan-ncnn-vulkan-20220424-ubuntu.zip` of release v0.2.5.0                                                                              | `realesrgan-ncnn-vulkan-20220424-windows.zip` of release v0.2.5.0, with the Microsoft OpenMP runtime `vcomp140.dll` it ships with                                                      |
+| CPython                      | `x86_64-unknown-linux-gnu` build of the same python-build-standalone release                                                                  | `x86_64-pc-windows-msvc` build of the same python-build-standalone release, with the Microsoft C runtime it ships with                                                                 |
+| VapourSynth and plugins      | The `manylinux_2_28_x86_64` wheels of the same versions                                                                                       | The `win_amd64` wheels of the same versions                                                                                                                                            |
+
+The library versions inside each FFmpeg build ship as
+`resources/licenses/ffmpeg-build-versions.txt`. For Linux this is the
+`versions.txt` of the build, for Windows the `README.txt` of the build, which
+also lists its configuration.
 
 ## Libraries inside the components
 
@@ -112,23 +135,27 @@ Open Font License 1.1), see the VapourSynth source archive.
 ## Corresponding source
 
 For the components under the GPL or the LGPL, the release workflow attaches
-these files to every GitHub release of Open Video Enhancer, next to the DMG:
+these files to every GitHub release of Open Video Enhancer, next to the
+downloads:
 
-| File                                                     | Contents                                                       |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| `ffmpeg-fd77d0227048e6da85c8879be93917460d19d8b4.tar.gz` | FFmpeg source of the bundled `ffmpeg` and `ffprobe`            |
-| `ffmpeg-28fda48e0bf6d9b47d450250f769a58998f0491f.tar.gz` | FFmpeg source of the libraries inside BestSource               |
-| `vapoursynth-82.tar.gz`                                  | VapourSynth source                                             |
-| `vapoursynth_mvtools-29.tar.gz`                          | MVTools source                                                 |
-| `vapoursynth_bestsource-23.tar.gz`                       | BestSource source                                              |
-| `fftw-3.3.11.tar.gz`                                     | FFTW source                                                    |
-| `ffmpeg-build-versions.txt`                              | Configuration and library versions of the bundled FFmpeg build |
-| `THIRD_PARTY_NOTICES.md`                                 | This file                                                      |
+| File                                                     | Contents                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------ |
+| `ffmpeg-fd77d0227048e6da85c8879be93917460d19d8b4.tar.gz` | FFmpeg source of `ffmpeg` and `ffprobe` on macOS and Linux   |
+| `ffmpeg-n9.1.tar.gz`                                     | FFmpeg source of `ffmpeg` and `ffprobe` on Windows           |
+| `ffmpeg-28fda48e0bf6d9b47d450250f769a58998f0491f.tar.gz` | FFmpeg source of the libraries inside BestSource             |
+| `vapoursynth-82.tar.gz`                                  | VapourSynth source                                           |
+| `vapoursynth_mvtools-29.tar.gz`                          | MVTools source                                               |
+| `vapoursynth_bestsource-23.tar.gz`                       | BestSource source                                            |
+| `fftw-3.3.11.tar.gz`                                     | FFTW source                                                  |
+| `ffmpeg-build-versions-macos.txt`                        | Configuration and library versions of the macOS FFmpeg build |
+| `ffmpeg-build-versions-linux.txt`                        | Configuration and library versions of the Linux FFmpeg build |
+| `THIRD_PARTY_NOTICES.md`                                 | This file                                                    |
 
 The sources of the libraries that are statically linked into the FFmpeg build
 are not attached. They are available from the upstream projects linked above,
-at the versions listed, and the scripts that build them are published by Martin
-Riedl at https://git.martin-riedl.de/ffmpeg/build-script. Open Video Enhancer
+at the versions listed. The scripts that build them are published by Martin
+Riedl at https://git.martin-riedl.de/ffmpeg/build-script, and for the Windows
+build by Gyan Doshi at https://www.gyan.dev/ffmpeg/builds/. Open Video Enhancer
 does not modify any of the bundled components.
 
 The exact download addresses and SHA-256 checksums of every bundled file are

@@ -9,18 +9,30 @@ case "$python_home" in
     exit 1
     ;;
 esac
-library=$(echo "$python_home"/lib/libpython3.*.dylib)
+if [ "$(uname -s)" = Darwin ]; then
+  suffix=.dylib
+  library=$(echo "$python_home"/lib/libpython3.*.dylib)
+else
+  suffix=.so
+  library=$(echo "$python_home"/lib/libpython3.*.so.1.0)
+fi
 version=${library##*/libpython}
+version=${version%%.so*}
 version=${version%.dylib}
 python="$python_home/bin/python$version"
 package="$python_home/lib/python$version/site-packages/vapoursynth"
+if [ "$suffix" = .dylib ]; then
+  modified=$(stat -f %m "$python")
+else
+  modified=$(stat -c %Y "$python")
+fi
 
 digest=$(printf '%s' "$python_home" | cksum | cut -d ' ' -f 1)
 config_home="${TMPDIR:-/tmp}/open-video-enhancer-vapoursynth-$(id -u)-$digest"
 mkdir -p "$config_home/vapoursynth"
 config="$config_home/vapoursynth/vapoursynth.toml"
 printf '"%s" = ["%s","%s","%s"]\n' \
-  "$package/libvsscript.dylib" "$python" "$library" "$(stat -f %m "$python")" > "$config.$$"
+  "$package/libvsscript$suffix" "$python" "$library" "$modified" > "$config.$$"
 mv -f "$config.$$" "$config"
 
 unset PYTHONHOME PYTHONPATH VAPOURSYNTH_EXTRA_PLUGIN_PATH

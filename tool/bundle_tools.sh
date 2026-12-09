@@ -6,12 +6,24 @@ fail() {
   exit 1
 }
 
-[[ $# -eq 1 ]] || fail "usage: tool/bundle_tools.sh <path to .app>"
+[[ $# -eq 1 ]] || fail "usage: tool/bundle_tools.sh <path to .app or to a Linux or Windows bundle directory>"
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 vendor=${OPEN_VIDEO_ENHANCER_VENDOR:-$root/vendor}
 app=$(cd "$1" && pwd -P)
 contents="$app/Contents"
+
+[[ -d "$vendor/Helpers" ]] || fail "$vendor is missing, run tool/fetch_tools.sh first"
+
+if [[ ! -d "$contents" ]]; then
+  for section in Helpers Resources; do
+    target="$app/$(tr '[:upper:]' '[:lower:]' <<<"$section")"
+    rm -rf "$target"
+    cp -R "$vendor/$section" "$target"
+  done
+  echo "Copied the tools into $app"
+  exit 0
+fi
 
 [[ -f "$contents/Info.plist" ]] || fail "$app is not an application bundle"
 [[ -x "$vendor/Helpers/ffmpeg" ]] || fail "$vendor is missing, run tool/fetch_tools.sh first"

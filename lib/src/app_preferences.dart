@@ -7,20 +7,36 @@ import 'package:path/path.dart' as p;
 class AppPreferences {
   AppPreferences(this._file);
 
-  /// The preferences in the application support directory of the user.
-  factory AppPreferences.standard() {
-    final home = Platform.environment['HOME'] ?? Directory.systemTemp.path;
-    return AppPreferences(
-      File(
-        p.join(
-          home,
-          'Library',
-          'Application Support',
-          'Open Video Enhancer',
-          'preferences.json',
-        ),
+  /// The preferences in the settings directory of the user.
+  factory AppPreferences.standard() =>
+      AppPreferences(File(p.join(directoryFor(), 'preferences.json')));
+
+  /// The directory the preferences are kept in on [operatingSystem]: the
+  /// application support directory on macOS, the roaming application data
+  /// on Windows and the XDG configuration directory elsewhere.
+  static String directoryFor({
+    String? operatingSystem,
+    Map<String, String>? environment,
+  }) {
+    final variables = environment ?? Platform.environment;
+    final fallback = Directory.systemTemp.path;
+    String home() => variables['HOME'] ?? fallback;
+    return switch (operatingSystem ?? Platform.operatingSystem) {
+      'macos' => p.join(
+        home(),
+        'Library',
+        'Application Support',
+        'Open Video Enhancer',
       ),
-    );
+      'windows' => p.windows.join(
+        variables['APPDATA'] ?? fallback,
+        'Open Video Enhancer',
+      ),
+      _ => p.join(switch (variables['XDG_CONFIG_HOME']) {
+        final String config when config.isNotEmpty => config,
+        _ => p.join(home(), '.config'),
+      }, 'open-video-enhancer'),
+    };
   }
 
   static const _ffmpegDirectoryKey = 'ffmpegDirectory';

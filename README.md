@@ -4,7 +4,8 @@
 
 # Open Video Enhancer
 
-A macOS application that cleans up the picture and the sound of any video
+An application for macOS, Windows and Linux that cleans up the picture and the
+sound of any video
 without removing the look of the medium it was recorded on. It steadies shaking,
 removes noise, flicker, dust and color casts, and takes hum and hiss out of the
 sound and evens out its loudness. It has presets for old home movies
@@ -24,31 +25,46 @@ never changed.
 
 ## Installing
 
-Download the DMG from the
-[latest release](https://github.com/spydon/open_video_enhancer/releases/latest),
-open it and drag Open Video Enhancer to the Applications folder. Everything it
-needs is inside the application, there is nothing else to install.
+Download the file for your platform from the
+[latest release](https://github.com/spydon/open_video_enhancer/releases/latest).
+Everything it needs is inside the application, there is nothing else to
+install.
 
-- The application is not notarized by Apple. The first time, macOS refuses to
+| Platform | Download                       | Runs on                                   |
+| -------- | ------------------------------ | ----------------------------------------- |
+| macOS    | `...-macos.dmg` disk image     | macOS on Apple silicon                    |
+| Windows  | `...-windows-x64.zip` archive  | Windows 10 or 11, 64 bit                  |
+| Linux    | `...-linux-x64.tar.gz` archive | x86_64 with GTK 3 and glibc 2.28 or later |
+
+- macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
+  The application is not notarized by Apple. The first time, macOS refuses to
   open it: open System Settings, go to "Privacy & Security" and choose "Open
-  Anyway".
-- The bundled tools are built for Apple Silicon. Motion compensated noise
-  removal needs macOS 15 or later, on older systems the application uses the
-  other noise methods.
+  Anyway". Motion compensated noise removal needs macOS 15 or later, on older
+  systems the application uses the other noise methods.
+- Windows: extract the archive and start `open_video_enhancer.exe`. The
+  application is not signed, so Windows may warn about it the first time:
+  choose "More info" and then "Run anyway".
+- Linux: extract the archive and start
+  `open-video-enhancer/open_video_enhancer`. The moving preview plays without
+  sound, the exported movie has it.
 
 ## Building from source
 
-- Flutter 3.50 or later and Xcode
+- Flutter 3.50 or later, with Xcode on macOS, Visual Studio with the "Desktop
+  development with C++" workload on Windows, and the
+  [Linux build dependencies](https://docs.flutter.dev/platform-integration/linux/setup)
+  of Flutter on Linux
 - The tools, either the bundled set with `tool/fetch_tools.sh` (it downloads
-  pinned, checksummed builds into `vendor/`, then run with
-  `OPEN_VIDEO_ENHANCER_TOOLS=$PWD/vendor/Helpers`), or only
-  [FFmpeg](https://ffmpeg.org) with `brew install ffmpeg-full`. With only
-  FFmpeg, everything works except motion compensated noise removal.
+  pinned, checksummed builds for the platform it runs on into `vendor/`, then
+  run with `OPEN_VIDEO_ENHANCER_TOOLS=$PWD/vendor/Helpers`), or only
+  [FFmpeg](https://ffmpeg.org) with libvidstab, on macOS with
+  `brew install ffmpeg-full`. With only FFmpeg, everything works except motion
+  compensated noise removal.
 
 ## Running
 
 ```sh
-flutter run -d macos
+flutter run -d macos   # or -d windows, -d linux
 ```
 
 The same engine is available from the terminal:
@@ -138,14 +154,17 @@ start with a type such as `feat:` or `fix:`. To make a release, run the
 "Prepare release" workflow from the Actions tab. It works out the next version
 from the commits since the last release, updates `pubspec.yaml` and
 `CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
-workflow tags the release, builds the macOS application, packages it as a DMG
-and publishes a GitHub release with the changelog and the DMG attached.
+workflow tags the release, builds the application for macOS, Windows and Linux,
+packages it as a DMG, a zip archive and a tar archive, and publishes a GitHub
+release with the changelog and all three attached. The "CI" workflow builds
+and verifies all three on every pull request.
 
 ## Website
 
 [openvideoenhancer.org](https://openvideoenhancer.org) is plain HTML, CSS and
-JavaScript in [website](website). `website/build.sh` fills in the download link
-of the latest release and writes the site to `website/dist`. The "Website"
+JavaScript in [website](website). `website/build.sh` fills in the macOS,
+Windows and Linux download links of the latest release and writes the site to
+`website/dist`. The "Website"
 workflow builds it on every change and after every release, and commits the
 result to the `website` branch. Cloudflare Pages serves that branch as it is,
 without a build command.
@@ -159,7 +178,8 @@ everyone who builds them.
 | Project                                                                         | By                                 | Used for                                           |
 | ------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
 | [FFmpeg](https://ffmpeg.org)                                                    | The FFmpeg developers              | Analysis, every picture and sound filter, encoding |
-| [FFmpeg static builds](https://ffmpeg.martin-riedl.de)                          | Martin Riedl                       | The FFmpeg build that is bundled                   |
+| [FFmpeg static builds](https://ffmpeg.martin-riedl.de)                          | Martin Riedl                       | The FFmpeg build bundled on macOS and Linux        |
+| [FFmpeg Windows builds](https://www.gyan.dev/ffmpeg/builds/)                    | Gyan Doshi                         | The FFmpeg build bundled on Windows                |
 | [vid.stab](https://github.com/georgmartius/vid.stab)                            | Georg Martius                      | Two pass stabilization inside FFmpeg               |
 | [x264](https://www.videolan.org/developers/x264.html)                           | VideoLAN and the x264 developers   | H.264 encoding                                     |
 | [x265](https://www.x265.org)                                                    | MulticoreWare and contributors     | HEVC encoding                                      |

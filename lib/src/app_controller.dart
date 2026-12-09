@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
@@ -23,12 +24,23 @@ class PreviewFrame {
 /// A short clip that holds the untouched picture in its left half and the
 /// enhanced picture in its right half.
 class PreviewClip {
-  const PreviewClip({required this.path, required this.aspectRatio});
+  const PreviewClip({
+    required this.path,
+    required this.aspectRatio,
+    this.frames = const [],
+  });
+
+  /// How many [frames] are shown per second.
+  static const frameRate = 25;
 
   final String path;
 
   /// The aspect ratio of one half of the clip.
   final double aspectRatio;
+
+  /// The pictures of the clip in order, played instead of [path] where no
+  /// video player is available. Empty when [path] is played.
+  final List<String> frames;
 }
 
 /// The state of an export.
@@ -60,7 +72,8 @@ class AppController extends ChangeNotifier {
     this._analyzer,
     this._runner,
     this.previewDelay = const Duration(milliseconds: 350),
-  }) {
+    bool? playsClipsAsFrames,
+  }) : playsClipsAsFrames = playsClipsAsFrames ?? Platform.isLinux {
     if (_runner case final runner?) {
       _checkMotionCompensation(runner.tools);
     }
@@ -84,6 +97,10 @@ class AppController extends ChangeNotifier {
   /// How long the settings have to stay unchanged before a new preview is
   /// rendered.
   final Duration previewDelay;
+
+  /// Whether preview clips are turned into pictures, for platforms where no
+  /// video player is available.
+  final bool playsClipsAsFrames;
 
   VideoAnalyzer? _analyzer;
   FfmpegRunner? _runner;
@@ -355,13 +372,26 @@ class AppController extends ChangeNotifier {
     if (generation != _clipGeneration || builder == null) {
       return;
     }
+    final framesDirectory = p.join(
+      workDirectory.path,
+      'clip_${generation}_frames',
+    );
     try {
+      final plan = builder.previewClipPlan(
+        position: _position,
+        length: length,
+        outputPath: path,
+      );
+      if (playsClipsAsFrames) {
+        Directory(framesDirectory).createSync(recursive: true);
+      }
       final run = await runner.run(
-        builder.previewClipPlan(
-          position: _position,
-          length: length,
-          outputPath: path,
-        ),
+        playsClipsAsFrames
+            ? FfmpegPlan([
+                ...plan.steps,
+                _framesStep(path, framesDirectory, length),
+              ], temporaryFiles: plan.temporaryFiles)
+            : plan,
       );
       if (generation == _clipGeneration) {
         _clipRun = run;
@@ -380,16 +410,20 @@ class AppController extends ChangeNotifier {
         await updates.cancel();
       }
       if (generation != _clipGeneration) {
+        _deleteDirectory(framesDirectory);
         return;
       }
       final geometry = builder.geometry;
       _clip = PreviewClip(
         path: path,
         aspectRatio: geometry.width / geometry.height,
+        frames: playsClipsAsFrames ? _framesIn(framesDirectory) : const [],
       );
     } on FfmpegCancelledException {
+      _deleteDirectory(framesDirectory);
       return;
     } on Exception catch (error) {
+      _deleteDirectory(framesDirectory);
       if (generation == _clipGeneration) {
         _errorMessage = 'Could not render the preview clip.\n$error';
       }
@@ -413,8 +447,46 @@ class AppController extends ChangeNotifier {
     _clipProgress = null;
     if (clip != null) {
       _delete(clip.path);
+      if (clip.frames.firstOrNull case final frame?) {
+        _deleteDirectory(p.dirname(frame));
+      }
     }
     notifyListeners();
+  }
+
+  static FfmpegStep _framesStep(
+    String clipPath,
+    String directory,
+    Duration length,
+  ) => FfmpegStep(
+    label: 'Preparing the clip',
+    duration: length,
+    weight: 0.1,
+    arguments: [
+      '-hide_banner',
+      '-y',
+      '-i',
+      clipPath,
+      '-vf',
+      'fps=${PreviewClip.frameRate}',
+      '-q:v',
+      '3',
+      '-progress',
+      'pipe:1',
+      '-nostats',
+      p.join(directory, '%05d.jpg'),
+    ],
+  );
+
+  static List<String> _framesIn(String directory) {
+    final folder = Directory(directory);
+    if (!folder.existsSync()) {
+      return const [];
+    }
+    return [
+      for (final entry in folder.listSync())
+        if (entry is File && entry.path.endsWith('.jpg')) entry.path,
+    ]..sort();
   }
 
   Future<void> exportTo(String outputPath) async {
@@ -626,6 +698,13 @@ class AppController extends ChangeNotifier {
       quality: current.quality,
       speed: current.speed,
     );
+  }
+
+  static void _deleteDirectory(String path) {
+    final directory = Directory(path);
+    if (directory.existsSync()) {
+      directory.deleteSync(recursive: true);
+    }
   }
 
   static void _delete(String path) {

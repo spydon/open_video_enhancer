@@ -30,6 +30,17 @@ class FileDialogs {
 
   Future<String?> pickDirectory() => getDirectoryPath();
 
-  /// Shows [path] in Finder.
-  Future<void> reveal(String path) => Process.run('open', ['-R', path]);
+  /// The label of the action that calls [reveal].
+  static String get revealLabel => switch (Platform.operatingSystem) {
+    'macos' => 'Show in Finder',
+    'windows' => 'Show in Explorer',
+    _ => 'Show in folder',
+  };
+
+  /// Shows [path] in the file manager.
+  Future<void> reveal(String path) => switch (Platform.operatingSystem) {
+    'macos' => Process.run('open', ['-R', path]),
+    'windows' => Process.run('explorer.exe', ['/select,', path]),
+    _ => Process.run('xdg-open', [File(path).parent.path]),
+  };
 }

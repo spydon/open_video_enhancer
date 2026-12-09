@@ -379,6 +379,7 @@ Filters:
             'PATH': '/custom/bin:/usr/bin',
           },
           executable: '/Applications/Enhancer.app/Contents/MacOS/Enhancer',
+          operatingSystem: 'macos',
         ),
         [
           '/chosen',
@@ -396,19 +397,45 @@ Filters:
       );
     });
 
-    test('finds the bundled tools only inside an application bundle', () {
+    test('searches the helpers next to the executable on Linux', () {
       expect(
-        FfmpegTools.bundledDirectory(
+        FfmpegTools.searchDirectories(
+          environment: const {'PATH': '/custom/bin:/usr/bin'},
+          executable: '/opt/enhancer/open_video_enhancer',
+          operatingSystem: 'linux',
+        ),
+        [
+          '/opt/enhancer/helpers',
+          '/usr/local/bin',
+          '/usr/bin',
+          '/custom/bin',
+          '/usr/bin',
+        ],
+      );
+    });
+
+    test('searches the helpers next to the executable on Windows', () {
+      expect(
+        FfmpegTools.searchDirectories(
+          environment: const {'Path': r'C:\ffmpeg\bin;C:\Windows'},
+          executable: r'C:\Enhancer\open_video_enhancer.exe',
+          operatingSystem: 'windows',
+        ),
+        [r'C:\Enhancer\helpers', r'C:\ffmpeg\bin', r'C:\Windows'],
+      );
+    });
+
+    test('finds the bundled tools only inside an application bundle', () {
+      String? bundled(String executable) =>
+          FfmpegTools.bundledDirectory(executable, operatingSystem: 'macos');
+      expect(
+        bundled(
           '/Applications/Open Video Enhancer.app/Contents/MacOS/open_video',
         ),
         '/Applications/Open Video Enhancer.app/Contents/Helpers',
       );
-      expect(FfmpegTools.bundledDirectory('/opt/homebrew/bin/dart'), isNull);
-      expect(
-        FfmpegTools.bundledDirectory('/tmp/Contents/MacOS/flutter_tester'),
-        isNull,
-      );
-      expect(FfmpegTools.bundledDirectory(Platform.resolvedExecutable), isNull);
+      expect(bundled('/opt/homebrew/bin/dart'), isNull);
+      expect(bundled('/tmp/Contents/MacOS/flutter_tester'), isNull);
     });
 
     group('locate', () {
@@ -449,6 +476,7 @@ Filters:
         final tools = FfmpegTools.locate(
           environment: {FfmpegTools.environmentVariable: fetched},
           executable: p.join(bundled, 'MacOS', 'Enhancer'),
+          operatingSystem: 'macos',
           runs: (ffmpeg) {
             tried.add(ffmpeg);
             return !ffmpeg.startsWith(fetched);
@@ -478,6 +506,20 @@ Filters:
       expect(
         FfmpegTools.vspipeNextTo('/repository/vendor/Helpers'),
         '/repository/vendor/Resources/vapoursynth/vspipe',
+      );
+      expect(
+        FfmpegTools.vspipeNextTo(
+          '/opt/enhancer/helpers',
+          operatingSystem: 'linux',
+        ),
+        '/opt/enhancer/resources/vapoursynth/vspipe',
+      );
+      expect(
+        FfmpegTools.vspipeNextTo(
+          r'C:\Enhancer\helpers',
+          operatingSystem: 'windows',
+        ),
+        r'C:\Enhancer\resources\python\Lib\site-packages\vapoursynth\vspipe.exe',
       );
     });
 

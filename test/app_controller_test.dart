@@ -411,6 +411,34 @@ void main() {
       expect(File(path).existsSync(), isFalse);
     });
 
+    test('is turned into pictures where no video player exists', () async {
+      final framePlayer = AppController(
+        workDirectory: directory,
+        analyzer: analyzer,
+        runner: runner,
+        previewDelay: const Duration(milliseconds: 10),
+        playsClipsAsFrames: true,
+      );
+      addTearDown(framePlayer.dispose);
+      await framePlayer.openVideo('/movies/tape.mov');
+      await settle();
+      runner.runs.clear();
+
+      await framePlayer.renderClip();
+      final clip = framePlayer.clip!;
+      final framesStep = runner.runs.single.plan.steps.last.arguments;
+      expect(
+        framesStep,
+        containsAllInOrder(['-i', clip.path, '-vf', 'fps=25']),
+      );
+      expect(clip.frames, isNotEmpty);
+      final frames = Directory(p.dirname(clip.frames.first));
+      expect(frames.existsSync(), isTrue);
+
+      framePlayer.closeClip();
+      expect(frames.existsSync(), isFalse);
+    });
+
     test('can be abandoned while it renders', () async {
       runner.completesRuns = false;
       final rendering = controller.renderClip();

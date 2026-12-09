@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/ui/split_compare.dart';
@@ -25,6 +26,8 @@ class PreviewPane extends StatelessWidget {
         children: [
           if (controller.isAnalyzing)
             const _BusyMessage('Measuring the movie')
+          else if (clip != null && clip.frames.isNotEmpty)
+            FrameClipPreview(key: ValueKey(clip.path), clip: clip)
           else if (clip != null)
             ClipPreview(key: ValueKey(clip.path), clip: clip)
           else if (frame != null && geometry != null)
@@ -96,17 +99,12 @@ class _ClipPreviewState extends State<ClipPreview> {
           children: [
             SplitCompare(
               aspectRatio: widget.clip.aspectRatio,
-              before: _ClipHalf(_player, Alignment.centerLeft),
-              after: _ClipHalf(_player, Alignment.centerRight),
+              before: _ClipHalf(Alignment.centerLeft, VideoPlayer(_player)),
+              after: _ClipHalf(Alignment.centerRight, VideoPlayer(_player)),
             ),
-            Positioned(
-              top: 12,
-              left: 12,
-              child: IconButton.filledTonal(
-                tooltip: value.isPlaying ? 'Pause' : 'Play',
-                onPressed: value.isPlaying ? _player.pause : _player.play,
-                icon: Icon(value.isPlaying ? Icons.pause : Icons.play_arrow),
-              ),
+            _PlayButton(
+              isPlaying: value.isPlaying,
+              onPressed: value.isPlaying ? _player.pause : _player.play,
             ),
           ],
         );
@@ -115,13 +113,117 @@ class _ClipPreviewState extends State<ClipPreview> {
   }
 }
 
+/// Plays the pictures of a [PreviewClip] in a loop behind a [SplitCompare],
+/// without sound, where no video player is available.
+class FrameClipPreview extends StatefulWidget {
+  const FrameClipPreview({required this.clip, super.key});
+
+  final PreviewClip clip;
+
+  @override
+  State<FrameClipPreview> createState() => _FrameClipPreviewState();
+}
+
+class _FrameClipPreviewState extends State<FrameClipPreview>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker = createTicker(_tick);
+  var _index = 0;
+  var _played = Duration.zero;
+  var _elapsed = Duration.zero;
+  var _precached = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker.start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_precached) {
+      _precached = true;
+      for (final frame in widget.clip.frames) {
+        precacheImage(FileImage(File(frame)), context);
+      }
+    }
+  }
+
+  void _tick(Duration elapsed) {
+    _elapsed = elapsed;
+    final frames = widget.clip.frames.length;
+    final index =
+        ((_played + elapsed).inMicroseconds *
+            PreviewClip.frameRate ~/
+            Duration.microsecondsPerSecond) %
+        frames;
+    if (index != _index) {
+      setState(() => _index = index);
+    }
+  }
+
+  void _toggle() {
+    setState(() {
+      if (_ticker.isActive) {
+        _ticker.stop();
+        _played += _elapsed;
+        _elapsed = Duration.zero;
+      } else {
+        _ticker.start();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = _FramePicture(widget.clip.frames[_index]);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SplitCompare(
+          aspectRatio: widget.clip.aspectRatio,
+          before: _ClipHalf(Alignment.centerLeft, frame),
+          after: _ClipHalf(Alignment.centerRight, frame),
+        ),
+        _PlayButton(isPlaying: _ticker.isActive, onPressed: _toggle),
+      ],
+    );
+  }
+}
+
+class _PlayButton extends StatelessWidget {
+  const _PlayButton({required this.isPlaying, required this.onPressed});
+
+  final bool isPlaying;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: 12,
+      left: 12,
+      child: IconButton.filledTonal(
+        tooltip: isPlaying ? 'Pause' : 'Play',
+        onPressed: onPressed,
+        icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+      ),
+    );
+  }
+}
+
 /// Shows the left or the right half of a side by side clip, stretched over
 /// the whole available area.
 class _ClipHalf extends StatelessWidget {
-  const _ClipHalf(this.player, this.alignment);
+  const _ClipHalf(this.alignment, this.child);
 
-  final VideoPlayerController player;
   final Alignment alignment;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +237,7 @@ class _ClipHalf extends StatelessWidget {
             maxWidth: size.width * 2,
             minHeight: size.height,
             maxHeight: size.height,
-            child: VideoPlayer(player),
+            child: child,
           ),
         );
       },

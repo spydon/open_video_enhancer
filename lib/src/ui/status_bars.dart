@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
+import 'package:open_video_enhancer/src/file_dialogs.dart';
 import 'package:open_video_enhancer/src/ui/format.dart';
 import 'package:path/path.dart' as p;
 
@@ -73,7 +74,7 @@ class ExportBar extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => onReveal(outputPath),
-                child: const Text('Show in Finder'),
+                child: Text(FileDialogs.revealLabel),
               ),
               IconButton(
                 tooltip: 'Close',

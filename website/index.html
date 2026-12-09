@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Open Video Enhancer, clean up any video on your Mac</title>
-  <meta name="description" content="A free, ad free and open source macOS application that cleans up the picture and the sound of any video, from 8 mm film, VHS and DV transfers to recent recordings, without removing the look of the medium they were recorded on.">
+  <title>Open Video Enhancer, clean up any video on your computer</title>
+  <meta name="description" content="A free, ad free and open source application for macOS, Windows and Linux that cleans up the picture and the sound of any video, from 8 mm film, VHS and DV transfers to recent recordings, without removing the look of the medium they were recorded on.">
   <meta name="theme-color" content="#17110c">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="canonical" href="https://openvideoenhancer.org/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Open Video Enhancer">
-  <meta property="og:description" content="Clean up the picture and sound of any video on your Mac. Free, ad free and open source.">
+  <meta property="og:description" content="Clean up the picture and sound of any video on macOS, Windows and Linux. Free, ad free and open source.">
   <meta property="og:url" content="https://openvideoenhancer.org/">
   <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -60,7 +60,8 @@
         </div>
 
         <p class="lead">
-          Open Video Enhancer is a Mac application that cleans up any video,
+          Open Video Enhancer is an application for macOS, Windows and Linux
+          that cleans up any video,
           both picture and sound. It steadies the shaking, calms noise and
           flicker, brings faded color back and removes hum and hiss from the
           sound, while keeping the grain and the texture that make an old home
@@ -86,7 +87,7 @@
       </div>
       <div class="promise">
         <h2>No ads.</h2>
-        <p>No accounts and no tracking either. Everything runs on your own Mac.</p>
+        <p>No accounts and no tracking either. Everything runs on your own computer.</p>
       </div>
       <div class="promise">
         <h2>Open source.</h2>
@@ -124,27 +125,53 @@
 
     <section class="section" id="download" aria-labelledby="download-title">
       <p class="kicker">00:01:15 &nbsp;Download</p>
-      <h2 class="section__title" id="download-title">Download for Mac</h2>
+      <h2 class="section__title" id="download-title">Download for macOS, Windows and Linux</h2>
       <div class="download">
         <img class="download__icon" src="icon.png" width="112" height="112" alt="">
         <div class="download__text">
           <p class="download__name">Open Video Enhancer <span class="download__version">{{version}}</span></p>
           <p class="download__meta">{{details}}</p>
-          <p class="download__requirements">Needs macOS 15 or later on a Mac with Apple silicon. FFmpeg and every other tool it uses are included.</p>
+          <ul class="download__requirements">
+            <li><strong>macOS</strong> 15 or later on a Mac with Apple silicon.</li>
+            <li><strong>Windows</strong> 10 or 11, 64 bit.</li>
+            <li><strong>Linux</strong> on x86_64 with GTK 3 and glibc 2.28 or later.</li>
+          </ul>
+          <p class="download__requirements">FFmpeg and every other tool it uses are included.</p>
         </div>
         <div class="download__actions">
-          <a class="button button--filled" href="{{download_url}}">
+          <a class="button button--filled" href="{{macos_url}}">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
-            {{download_label}}
+            macOS <span class="button__size">{{macos_size}}</span>
+          </a>
+          <a class="button button--filled" href="{{windows_url}}">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+            Windows <span class="button__size">{{windows_size}}</span>
+          </a>
+          <a class="button button--filled" href="{{linux_url}}">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+            Linux <span class="button__size">{{linux_size}}</span>
           </a>
           <a class="button button--outlined" href="https://github.com/{{repository}}/releases">All releases and changes</a>
         </div>
       </div>
-      <p class="install-note">
-        Open the disk image and drag the application to Applications. The
-        application is not notarized by Apple, so the first time you open it
-        macOS asks you to allow it under System Settings, Privacy and Security.
-      </p>
+      <ul class="install-note">
+        <li>
+          <strong>macOS:</strong> open the disk image and drag the application
+          to Applications. The application is not notarized by Apple, so the
+          first time you open it macOS asks you to allow it under System
+          Settings, Privacy and Security.
+        </li>
+        <li>
+          <strong>Windows:</strong> extract the zip file and start
+          <code>open_video_enhancer.exe</code>. The application is not signed,
+          so Windows may warn about it the first time. Choose "More info" and
+          then "Run anyway".
+        </li>
+        <li>
+          <strong>Linux:</strong> extract the archive and start
+          <code>open-video-enhancer/open_video_enhancer</code>.
+        </li>
+      </ul>
     </section>
   </main>
 

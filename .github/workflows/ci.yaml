@@ -30,7 +30,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .tools-cache
-          key: bundled-tools-${{ hashFiles('tool/fetch_tools.sh') }}
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
       - name: Fetch the bundled tools
         run: |
           tool/fetch_tools.sh
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .tools-cache
-          key: bundled-tools-${{ hashFiles('tool/fetch_tools.sh') }}
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
       - name: Fetch the bundled tools
         run: tool/fetch_tools.sh
       - name: Build
@@ -78,3 +78,72 @@ jobs:
           codesign --display --verbose=2 "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
           du -sh "$APP" "$APP/Contents/Helpers" "$APP/Contents/Resources"
+
+  build-linux:
+    name: Build Linux application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUNDLE: build/linux/x64/release/bundle
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(yq '.environment.flutter' pubspec.yaml | tr -d '>= ')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - name: Install the Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libvulkan1
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
+      - name: Build
+        run: flutter build linux --release
+      - name: Bundle the tools
+        run: tool/bundle_tools.sh "$BUNDLE"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$BUNDLE"
+      - name: Inspect the bundle
+        run: du -sh "$BUNDLE" "$BUNDLE/helpers" "$BUNDLE/resources"
+
+  build-windows:
+    name: Build Windows application
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUNDLE: build/windows/x64/runner/Release
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(grep -m 1 -E '^  flutter:' pubspec.yaml | tr -dc '0-9.')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
+      - name: Build
+        run: flutter build windows --release
+      - name: Bundle the tools
+        run: tool/bundle_tools.sh "$BUNDLE"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$BUNDLE"
+      - name: Inspect the bundle
+        run: du -sh "$BUNDLE" "$BUNDLE/helpers" "$BUNDLE/resources"

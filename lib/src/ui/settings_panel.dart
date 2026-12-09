@@ -113,8 +113,9 @@ class SettingsPanel extends StatelessWidget {
             if (controller.hasTools &&
                 controller.stabilizer == Stabilizer.deshake)
               const SettingNote(
-                'Simpler stabilization is in use. Install ffmpeg-full with '
-                'Homebrew for the steadier two pass method.',
+                'Simpler stabilization is in use. Use an ffmpeg with '
+                'libvidstab, such as ffmpeg-full from Homebrew, for the '
+                'steadier two pass method.',
               ),
           ],
         ),

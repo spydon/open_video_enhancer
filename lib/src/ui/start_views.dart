@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 /// Shown until a movie is opened.
@@ -66,33 +68,43 @@ class MissingToolsView extends StatelessWidget {
               color: theme.colorScheme.primary,
             ),
             Text('ffmpeg is needed', style: theme.textTheme.headlineSmall),
-            const Text(
-              'Open Video Enhancer does its work with ffmpeg, a free and '
-              'open source video tool. Install the full version with '
-              'Homebrew by running this in Terminal:',
-              textAlign: TextAlign.center,
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+            if (!Platform.isMacOS)
+              const Text(
+                'Open Video Enhancer does its work with ffmpeg, a free and '
+                'open source video tool. Install a build that includes '
+                'libvidstab, for example from ffmpeg.org, and choose the '
+                'folder it is in.',
+                textAlign: TextAlign.center,
+              )
+            else ...[
+              const Text(
+                'Open Video Enhancer does its work with ffmpeg, a free and '
+                'open source video tool. Install the full version with '
+                'Homebrew by running this in Terminal:',
+                textAlign: TextAlign.center,
               ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: SelectableText(
-                  'brew install ffmpeg-full',
-                  style: TextStyle(fontFamily: 'Menlo'),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: SelectableText(
+                    'brew install ffmpeg-full',
+                    style: TextStyle(fontFamily: 'Menlo'),
+                  ),
                 ),
               ),
-            ),
-            Text(
-              'The plain ffmpeg formula works too, with a simpler '
-              'stabilization.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              Text(
+                'The plain ffmpeg formula works too, with a simpler '
+                'stabilization.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
+            ],
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 12,

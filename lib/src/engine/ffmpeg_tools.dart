@@ -35,19 +35,24 @@ class FfmpegTools {
   /// ffprobe, as set up by `tool/fetch_tools.sh`.
   static const environmentVariable = 'OPEN_VIDEO_ENHANCER_TOOLS';
 
-  /// The directories that are searched after the application bundle and
-  /// before `PATH`. Applications started from Finder do not inherit the
-  /// `PATH` of the shell, so the usual Homebrew and MacPorts locations are
-  /// listed explicitly. The `ffmpeg-full` formula comes first because it
-  /// includes optional filters such as the two pass stabilizer.
-  static const commonDirectories = [
-    '/opt/homebrew/opt/ffmpeg-full/bin',
-    '/usr/local/opt/ffmpeg-full/bin',
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    '/opt/local/bin',
-    '/usr/bin',
-  ];
+  /// The directories that are searched after the bundled tools and before
+  /// `PATH` on [operatingSystem]. Applications started from Finder do not
+  /// inherit the `PATH` of the shell, so the usual Homebrew and MacPorts
+  /// locations are listed explicitly. The `ffmpeg-full` formula comes first
+  /// because it includes optional filters such as the two pass stabilizer.
+  static List<String> commonDirectories(String operatingSystem) =>
+      switch (operatingSystem) {
+        'macos' => const [
+          '/opt/homebrew/opt/ffmpeg-full/bin',
+          '/usr/local/opt/ffmpeg-full/bin',
+          '/opt/homebrew/bin',
+          '/usr/local/bin',
+          '/opt/local/bin',
+          '/usr/bin',
+        ],
+        'windows' => const [],
+        _ => const ['/usr/local/bin', '/usr/bin'],
+      };
 
   /// The names of the filters this ffmpeg was built with, asked from ffmpeg
   /// the first time they are needed.
@@ -57,7 +62,7 @@ class FfmpegTools {
 
   /// Whether [vspipe] starts and has the plugins for motion compensated
   /// noise removal, asked from VapourSynth the first time it is needed.
-  /// The plugins need macOS 15 or newer on Apple Silicon.
+  /// On macOS the plugins need macOS 15 or newer on Apple Silicon.
   Future<bool> get motionCompensation async {
     if (knownMotionCompensation case final known?) {
       return known;
@@ -67,24 +72,61 @@ class FfmpegTools {
         vspipe == null ? Future.value(false) : probeVapourSynth(vspipe));
   }
 
-  /// Where the bundled `vspipe` wrapper lies relative to the directory of
-  /// ffmpeg: `Contents/Resources` next to `Contents/Helpers` in the
-  /// application bundle, and `vendor/Resources` next to `vendor/Helpers`.
-  static String vspipeNextTo(String toolsDirectory) => p.normalize(
-    p.join(toolsDirectory, '..', 'Resources', 'vapoursynth', 'vspipe'),
-  );
+  static p.Context _pathContext(String operatingSystem) =>
+      operatingSystem == 'windows' ? p.windows : p.posix;
 
-  /// The `Contents/Helpers` directory of the application bundle that
-  /// [executable] belongs to, or null when it is not inside a bundle.
-  static String? bundledDirectory(String executable) {
-    final macOS = p.dirname(executable);
-    final contents = p.dirname(macOS);
-    if (p.basename(macOS) != 'MacOS' ||
-        p.basename(contents) != 'Contents' ||
-        !p.basename(p.dirname(contents)).endsWith('.app')) {
+  /// Where the bundled `vspipe` lies relative to the directory of ffmpeg:
+  /// `Contents/Resources` next to `Contents/Helpers` in the macOS
+  /// application bundle, `resources` next to `helpers` in the Linux and
+  /// Windows bundles, and `vendor/Resources` next to `vendor/Helpers`. On
+  /// Windows `vspipe` finds the bundled Python by itself and is started
+  /// directly, elsewhere through the wrapper that tells it where Python is.
+  static String vspipeNextTo(String toolsDirectory, {String? operatingSystem}) {
+    final system = operatingSystem ?? Platform.operatingSystem;
+    final path = _pathContext(system);
+    final resources = path.basename(toolsDirectory) == 'helpers'
+        ? 'resources'
+        : 'Resources';
+    return path.normalize(
+      path.joinAll([
+        toolsDirectory,
+        '..',
+        resources,
+        if (system == 'windows') ...[
+          'python',
+          'Lib',
+          'site-packages',
+          'vapoursynth',
+          'vspipe.exe',
+        ] else ...[
+          'vapoursynth',
+          'vspipe',
+        ],
+      ]),
+    );
+  }
+
+  /// The directory with the tools that are bundled with [executable]. On
+  /// macOS that is `Contents/Helpers` of the application bundle, or null
+  /// outside a bundle. On Linux and Windows it is the `helpers` directory
+  /// next to the executable.
+  static String? bundledDirectory(
+    String executable, {
+    String? operatingSystem,
+  }) {
+    final system = operatingSystem ?? Platform.operatingSystem;
+    final path = _pathContext(system);
+    if (system != 'macos') {
+      return path.join(path.dirname(executable), 'helpers');
+    }
+    final macOS = path.dirname(executable);
+    final contents = path.dirname(macOS);
+    if (path.basename(macOS) != 'MacOS' ||
+        path.basename(contents) != 'Contents' ||
+        !path.basename(path.dirname(contents)).endsWith('.app')) {
       return null;
     }
-    return p.join(contents, 'Helpers');
+    return path.join(contents, 'Helpers');
   }
 
   /// The directories [locate] searches, in order.
@@ -92,15 +134,22 @@ class FfmpegTools {
     String? preferredDirectory,
     Map<String, String>? environment,
     String? executable,
+    String? operatingSystem,
   }) {
+    final system = operatingSystem ?? Platform.operatingSystem;
     final variables = environment ?? Platform.environment;
-    final path = variables['PATH'] ?? '';
+    final path = variables['PATH'] ?? variables['Path'] ?? '';
     return [
       ?preferredDirectory,
       ?variables[environmentVariable],
-      ?bundledDirectory(executable ?? Platform.resolvedExecutable),
-      ...commonDirectories,
-      ...path.split(':').where((directory) => directory.isNotEmpty),
+      ?bundledDirectory(
+        executable ?? Platform.resolvedExecutable,
+        operatingSystem: system,
+      ),
+      ...commonDirectories(system),
+      ...path
+          .split(system == 'windows' ? ';' : ':')
+          .where((directory) => directory.isNotEmpty),
     ];
   }
 
@@ -111,20 +160,25 @@ class FfmpegTools {
     String? preferredDirectory,
     Map<String, String>? environment,
     String? executable,
+    String? operatingSystem,
     bool Function(String ffmpeg) runs = _runs,
   }) {
+    final system = operatingSystem ?? Platform.operatingSystem;
+    final path = _pathContext(system);
+    final extension = system == 'windows' ? '.exe' : '';
     final directories = searchDirectories(
       preferredDirectory: preferredDirectory,
       environment: environment,
       executable: executable,
+      operatingSystem: system,
     );
     for (final directory in directories) {
-      final ffmpeg = p.join(directory, 'ffmpeg');
-      final ffprobe = p.join(directory, 'ffprobe');
+      final ffmpeg = path.join(directory, 'ffmpeg$extension');
+      final ffprobe = path.join(directory, 'ffprobe$extension');
       if (File(ffmpeg).existsSync() &&
           File(ffprobe).existsSync() &&
           runs(ffmpeg)) {
-        final vspipe = vspipeNextTo(directory);
+        final vspipe = vspipeNextTo(directory, operatingSystem: system);
         return FfmpegTools(
           ffmpeg: ffmpeg,
           ffprobe: ffprobe,
