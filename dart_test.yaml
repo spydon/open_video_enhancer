@@ -1,0 +1,3 @@
+tags:
+  ffmpeg:
+    description: Runs the real ffmpeg, which has to be installed.

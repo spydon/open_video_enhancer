@@ -1,0 +1,44 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Version as a prerelease
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: release-prepare
+  cancel-in-progress: false
+
+jobs:
+  prepare-release:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(yq '.environment.flutter' pubspec.yaml | tr -d '>= ')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-versioning: ${{ !inputs.prerelease }}
+          run-versioning-prerelease: ${{ inputs.prerelease }}
+          include-private: true
+          create-pr: true
+          pr-body: Prepares the next release of Open Video Enhancer. Merging this pull request tags the release, builds the DMG and publishes the GitHub release.

@@ -1,0 +1,355 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_video_enhancer/src/app_controller.dart';
+import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:path/path.dart' as p;
+
+import 'fakes.dart';
+
+void main() {
+  late Directory directory;
+  late FakeAnalyzer analyzer;
+  late FakeRunner runner;
+  late AppController controller;
+
+  /// Lets timers and the futures that follow them run.
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 40));
+
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('controller_test');
+    analyzer = FakeAnalyzer(tapeAnalysis);
+    runner = FakeRunner();
+    controller = AppController(
+      workDirectory: directory,
+      analyzer: analyzer,
+      runner: runner,
+      previewDelay: const Duration(milliseconds: 10),
+    );
+  });
+
+  tearDown(() {
+    controller.dispose();
+    directory.deleteSync(recursive: true);
+  });
+
+  group('opening a movie', () {
+    test('measures it, applies a preset and renders a preview', () async {
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+
+      expect(controller.analysis, tapeAnalysis);
+      expect(controller.medium, Medium.vhs);
+      expect(controller.settings, EnhanceSettings.preset(.vhs, .balanced));
+      expect(controller.isCustomized, isFalse);
+      expect(controller.position, const Duration(minutes: 1));
+      expect(runner.runs, hasLength(1));
+      expect(File(controller.frame!.beforePath).existsSync(), isTrue);
+      expect(File(controller.frame!.afterPath).existsSync(), isTrue);
+      expect(controller.isRenderingFrame, isFalse);
+    });
+
+    test('suggests the film preset for silent, slow footage', () async {
+      analyzer.analysis = filmAnalysis;
+      await controller.openVideo('/movies/film.mp4');
+      expect(controller.medium, Medium.film);
+    });
+
+    test('reports files that cannot be read', () async {
+      analyzer.failure = const FormatException('The file has no video stream.');
+      await controller.openVideo('/movies/song.mp3');
+
+      expect(controller.sourcePath, isNull);
+      expect(controller.errorMessage, contains('song.mp3'));
+      expect(controller.errorMessage, contains('no video stream'));
+
+      controller.dismissError();
+      expect(controller.errorMessage, isNull);
+    });
+
+    test('does nothing without ffmpeg', () async {
+      final bare = AppController(workDirectory: directory);
+      await bare.openVideo('/movies/tape.mov');
+      expect(bare.hasTools, isFalse);
+      expect(bare.sourcePath, isNull);
+      bare.dispose();
+    });
+  });
+
+  group('changing settings', () {
+    setUp(() async {
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      runner.runs.clear();
+    });
+
+    test('renders one preview for a burst of changes', () async {
+      for (final amount in [10, 20, 30]) {
+        controller.updateSettings(controller.settings.copyWith(grain: amount));
+      }
+      await settle();
+
+      expect(runner.runs, hasLength(1));
+      expect(runner.runs.single.arguments.join(' '), contains('noise=c0s=21'));
+      expect(controller.isCustomized, isTrue);
+    });
+
+    test('replaces the pictures of the previous preview', () async {
+      final first = controller.frame!;
+      controller.updateSettings(controller.settings.copyWith(grain: 50));
+      await settle();
+
+      expect(controller.frame!.afterPath, isNot(first.afterPath));
+      expect(File(first.afterPath).existsSync(), isFalse);
+      expect(File(controller.frame!.afterPath).existsSync(), isTrue);
+    });
+
+    test('abandons a preview that is out of date', () async {
+      runner.completesRuns = false;
+      controller.updateSettings(controller.settings.copyWith(grain: 10));
+      await settle();
+      controller.updateSettings(controller.settings.copyWith(grain: 20));
+      await settle();
+
+      expect(runner.runs, hasLength(2));
+      expect(runner.runs.first.isCancelled, isTrue);
+      expect(runner.runs.last.isCancelled, isFalse);
+      expect(controller.isRenderingFrame, isTrue);
+
+      final before = controller.frame;
+      runner.runs.last.complete();
+      await settle();
+      expect(controller.frame, isNot(before));
+      expect(controller.isRenderingFrame, isFalse);
+    });
+
+    test('does not render again when only the export format changes', () async {
+      controller.updateSettings(
+        controller.settings.copyWith(codec: VideoCodec.hevc, quality: 80),
+      );
+      await settle();
+
+      expect(runner.runs, isEmpty);
+      expect(controller.isCustomized, isFalse);
+    });
+
+    test('presets keep the export format', () async {
+      controller
+        ..updateSettings(controller.settings.copyWith(codec: VideoCodec.proRes))
+        ..selectPreset(Medium.dv, Strength.strong);
+
+      expect(controller.medium, Medium.dv);
+      expect(controller.strength, Strength.strong);
+      expect(
+        controller.settings,
+        EnhanceSettings.preset(.dv, .strong).copyWith(codec: VideoCodec.proRes),
+      );
+      expect(controller.isCustomized, isFalse);
+    });
+
+    test('seeking renders the new position', () async {
+      controller.seek(const Duration(seconds: 200));
+      await settle();
+
+      final arguments = runner.runs.single.arguments;
+      expect(arguments[arguments.indexOf('-ss') + 1], '199.125');
+    });
+
+    test('reports a preview that fails', () async {
+      runner.completesRuns = false;
+      controller.updateSettings(controller.settings.copyWith(grain: 10));
+      await settle();
+      runner.runs.single.fail('No such filter');
+      await settle();
+
+      expect(controller.errorMessage, contains('No such filter'));
+      expect(controller.isRenderingFrame, isFalse);
+    });
+  });
+
+  group('stabilizing', () {
+    test('measures the camera motion first when ffmpeg can', () async {
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+
+      expect(controller.stabilizer, Stabilizer.vidStab);
+      final plan = runner.runs.single.plan;
+      expect(plan.steps.map((step) => step.label), [
+        FfmpegCommandBuilder.analyzingLabel,
+        FfmpegCommandBuilder.previewLabel,
+      ]);
+      expect(p.dirname(plan.temporaryFiles.single), directory.path);
+    });
+
+    test('falls back to a single pass without libvidstab', () async {
+      final fallback = AppController(
+        workDirectory: directory,
+        analyzer: analyzer,
+        runner: FakeRunner(filters: const {'deshake'}),
+        previewDelay: Duration.zero,
+      );
+      addTearDown(fallback.dispose);
+      await fallback.openVideo('/movies/tape.mov');
+      await settle();
+
+      expect(fallback.stabilizer, Stabilizer.deshake);
+      expect(fallback.builder!.exportPlan('out.mp4').steps, hasLength(1));
+    });
+
+    test('runs the whole export as one run', () async {
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      runner.runs.clear();
+      await controller.exportTo(p.join(directory.path, 'out.mp4'));
+
+      expect(runner.runs.single.plan.steps, hasLength(2));
+      expect(controller.export, isA<ExportFinished>());
+    });
+  });
+
+  group('selecting a part', () {
+    test('measures the picture again inside it', () async {
+      await controller.openVideo('/movies/tape.mov');
+      const range = TimeRange(start: Duration(minutes: 2));
+      analyzer.analysis = const VideoAnalysis(
+        info: VideoInfo(
+          path: '/movies/tape.mov',
+          duration: Duration(minutes: 10),
+          width: 852,
+          height: 480,
+          frameRateNumerator: 30,
+          frameRateDenominator: 1,
+        ),
+        crop: CropRect(width: 640, height: 480, x: 0, y: 0),
+      );
+      await controller.setRange(range);
+
+      expect(analyzer.ranges, [const TimeRange(), range]);
+      expect(controller.builder!.geometry.crop!.width, 640);
+      expect(controller.builder!.outputDuration, const Duration(minutes: 8));
+    });
+  });
+
+  group('the preview clip', () {
+    setUp(() async {
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      runner.runs.clear();
+    });
+
+    test('is rendered from the current position', () async {
+      runner.completesRuns = false;
+      final rendering = controller.renderClip();
+      await settle();
+      final run = runner.runs.single..report(0.5);
+      await settle();
+      expect(controller.clipProgress!.fraction, 0.5);
+      expect(controller.clip, isNull);
+
+      run.complete();
+      await rendering;
+      expect(controller.clipProgress, isNull);
+      expect(controller.clip!.aspectRatio, closeTo(1524 / 1080, 0.001));
+      expect(
+        run.arguments,
+        containsAllInOrder(['-ss', '59.125', '-t', '5.875', '-ss', '0.875']),
+      );
+    });
+
+    test('is closed when the settings change', () async {
+      await controller.renderClip();
+      final path = controller.clip!.path;
+      expect(File(path).existsSync(), isTrue);
+
+      controller.updateSettings(controller.settings.copyWith(sharpen: 80));
+      expect(controller.clip, isNull);
+      expect(File(path).existsSync(), isFalse);
+    });
+
+    test('can be abandoned while it renders', () async {
+      runner.completesRuns = false;
+      final rendering = controller.renderClip();
+      await settle();
+      controller.closeClip();
+      await rendering;
+
+      expect(runner.runs.single.isCancelled, isTrue);
+      expect(controller.clip, isNull);
+      expect(controller.clipProgress, isNull);
+    });
+  });
+
+  group('exporting', () {
+    late String output;
+
+    setUp(() async {
+      output = p.join(directory.path, 'tape enhanced.mp4');
+      await controller.openVideo('/movies/tape.mov');
+      await settle();
+      runner.runs.clear();
+      runner.completesRuns = false;
+    });
+
+    test('reports progress and the finished file', () async {
+      final exporting = controller.exportTo(output);
+      await settle();
+      final run = runner.runs.single..report(0.25);
+      await settle();
+
+      final running = controller.export as ExportRunning;
+      expect(running.outputPath, output);
+      expect(running.progress.fraction, 0.25);
+      expect(run.arguments.last, output);
+
+      run.complete();
+      await exporting;
+      expect((controller.export as ExportFinished).outputPath, output);
+
+      controller.dismissExport();
+      expect(controller.export, isA<ExportIdle>());
+    });
+
+    test('removes the partial file when cancelled', () async {
+      final exporting = controller.exportTo(output);
+      await settle();
+      File(output).writeAsStringSync('partial');
+      controller.cancelExport();
+      await exporting;
+
+      expect(controller.export, isA<ExportIdle>());
+      expect(controller.errorMessage, isNull);
+      expect(File(output).existsSync(), isFalse);
+    });
+
+    test('reports a failure with the ffmpeg log', () async {
+      final exporting = controller.exportTo(output);
+      await settle();
+      runner.runs.single.fail('Disk full');
+      await exporting;
+
+      expect(controller.export, isA<ExportIdle>());
+      expect(controller.errorMessage, contains('Disk full'));
+    });
+
+    test('never overwrites the original', () async {
+      await controller.exportTo('/movies/tape.mov');
+
+      expect(runner.runs, isEmpty);
+      expect(controller.export, isA<ExportIdle>());
+      expect(controller.errorMessage, contains('never overwritten'));
+    });
+
+    test('runs one export at a time', () async {
+      final first = controller.exportTo(output);
+      await settle();
+      await controller.exportTo(p.join(directory.path, 'second.mp4'));
+      expect(runner.runs, hasLength(1));
+
+      runner.runs.single.complete();
+      await first;
+    });
+  });
+}

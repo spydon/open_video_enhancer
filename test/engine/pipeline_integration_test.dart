@@ -1,0 +1,436 @@
+@Tags(['ffmpeg'])
+@Timeout(Duration(minutes: 3))
+library;
+
+import 'dart:io';
+
+import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+
+/// Runs the real ffmpeg on small synthetic movies, so that every filter and
+/// encoder option the builder can produce is known to be accepted.
+void main() {
+  final tools = FfmpegTools.locate();
+  if (tools == null) {
+    test('needs ffmpeg', () {}, skip: 'ffmpeg is not installed');
+    return;
+  }
+
+  final analyzer = VideoAnalyzer(tools);
+  final runner = FfmpegRunner(tools);
+  final stabilizer = Stabilizer.available(tools.filters);
+  late Directory directory;
+  late String tape;
+  late VideoAnalysis tapeAnalysis;
+
+  Future<void> ffmpeg(List<String> arguments) async {
+    final result = await Process.run(tools.ffmpeg, [
+      '-hide_banner',
+      '-y',
+      '-v',
+      'error',
+      ...arguments,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stderr}');
+  }
+
+  Future<VideoInfo> export(
+    VideoAnalysis analysis,
+    EnhanceSettings settings, {
+    TimeRange range = const TimeRange(),
+    Stabilizer? stabilizer,
+    String? temporaryDirectory,
+  }) async {
+    final builder = FfmpegCommandBuilder(
+      analysis: analysis,
+      settings: settings,
+      range: range,
+      stabilizer: stabilizer ?? Stabilizer.available(tools.filters),
+      temporaryDirectory: temporaryDirectory ?? directory.path,
+    );
+    final output = p.join(
+      directory.path,
+      'out.${settings.codec.fileExtension}',
+    );
+    final plan = builder.exportPlan(output);
+    final run = await runner.run(plan);
+    final progress = run.progress.toList();
+    await run.done;
+    expect((await progress).last.fraction, 1);
+    for (final path in plan.temporaryFiles) {
+      expect(File(path).existsSync(), isFalse);
+    }
+    final info = await analyzer.probe(output);
+    expect(
+      (info.width, info.height),
+      (builder.geometry.width, builder.geometry.height),
+    );
+    expect(info.frameRate, closeTo(builder.geometry.frameRate, 0.01));
+    return info;
+  }
+
+  setUpAll(() async {
+    directory = Directory.systemTemp.createTempSync('enhancer_test');
+    tape = p.join(directory.path, 'tape.mp4');
+    // A noisy 320 x 240 picture in the corner of a black 480 x 300 frame,
+    // recorded at 25 and stored at 30 frames per second, like a tape transfer.
+    await ffmpeg([
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=320x240:rate=25:duration=4',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=440:duration=4',
+      '-vf',
+      'noise=alls=12:allf=t,pad=480:300:0:0:black,fps=30',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-crf',
+      '10',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      tape,
+    ]);
+    tapeAnalysis = await analyzer.analyze(tape);
+  });
+
+  tearDownAll(() => directory.deleteSync(recursive: true));
+
+  test('measures borders and repeated frames', () {
+    expect(
+      tapeAnalysis.crop,
+      const CropRect(width: 320, height: 240, x: 0, y: 0),
+    );
+    expect(tapeAnalysis.duplicateCycle, 6);
+    expect(tapeAnalysis.interlaced, isFalse);
+    expect(tapeAnalysis.info.hasAudio, isTrue);
+  });
+
+  test('measures interlacing', () async {
+    final interlaced = p.join(directory.path, 'interlaced.mp4');
+    await ffmpeg([
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=320x240:rate=50:duration=4',
+      '-vf',
+      'interlace',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-flags',
+      '+ildct+ilme',
+      '-pix_fmt',
+      'yuv420p',
+      interlaced,
+    ]);
+    final analysis = await analyzer.analyze(interlaced);
+    expect(analysis.interlaced, isTrue);
+    final info = await export(analysis, const EnhanceSettings());
+    expect(info.frameRate, closeTo(50, 0.01));
+  });
+
+  for (final medium in Medium.values) {
+    for (final strength in Strength.values) {
+      test('exports the ${strength.name} ${medium.name} preset', () async {
+        final info = await export(tapeAnalysis, .preset(medium, strength));
+        expect(info.duration.inMilliseconds, closeTo(4000, 200));
+        expect(info.hasAudio, isTrue);
+      });
+    }
+  }
+
+  const single = <String, EnhanceSettings>{
+    'neutral settings': EnhanceSettings(),
+    'no cropping and no cadence change': EnhanceSettings(
+      autoCrop: false,
+      removeDuplicateFrames: false,
+    ),
+    'trims on every side': EnhanceSettings(
+      trimLeft: 5,
+      trimTop: 2.5,
+      trimRight: 5,
+      trimBottom: 10,
+    ),
+    'forced deinterlacing': EnhanceSettings(deinterlace: DeinterlaceMode.on),
+    'fast denoising': EnhanceSettings(
+      denoise: 100,
+      denoiseQuality: DenoiseQuality.fast,
+    ),
+    'balanced denoising': EnhanceSettings(denoise: 1),
+    'best denoising': EnhanceSettings(
+      denoise: 100,
+      denoiseQuality: DenoiseQuality.best,
+    ),
+    'denoising with all texture kept': EnhanceSettings(
+      denoise: 50,
+      keepTexture: 100,
+    ),
+    'weak color denoising': EnhanceSettings(chromaDenoise: 1),
+    'full color denoising': EnhanceSettings(chromaDenoise: 100),
+    'weak deblocking': EnhanceSettings(deblock: 1),
+    'full deblocking': EnhanceSettings(deblock: 100),
+    'weak dust removal': EnhanceSettings(dustRemoval: 1),
+    'full dust removal': EnhanceSettings(dustRemoval: 100),
+    'deflicker': EnhanceSettings(deflicker: true),
+    'white balance': EnhanceSettings(autoWhiteBalance: 100),
+    'levels': EnhanceSettings(autoLevels: 100),
+    'warm': EnhanceSettings(warmth: 100),
+    'cool': EnhanceSettings(warmth: -100),
+    'low manual color': EnhanceSettings(
+      brightness: -100,
+      contrast: -100,
+      saturation: -100,
+      midtones: -100,
+    ),
+    'high manual color': EnhanceSettings(
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      midtones: 100,
+    ),
+    'clarity': EnhanceSettings(clarity: 100),
+    'sharpening': EnhanceSettings(sharpen: 100),
+    'weak grain': EnhanceSettings(grain: 1),
+    'full grain': EnhanceSettings(grain: 100),
+    'sound cleanup': EnhanceSettings(
+      audioDenoise: 100,
+      removeHum: true,
+      normalizeLoudness: true,
+    ),
+    'lowest quality fast': EnhanceSettings(quality: 0, speed: EncodeSpeed.fast),
+    'highest quality slow': EnhanceSettings(
+      quality: 100,
+      speed: EncodeSpeed.slow,
+    ),
+  };
+  for (final MapEntry(key: name, value: settings) in single.entries) {
+    test('exports with $name', () => export(tapeAnalysis, settings));
+  }
+
+  for (final backEnd in {stabilizer, Stabilizer.deshake}) {
+    for (final edges in StabilizeEdges.values) {
+      for (final amount in [1, 100]) {
+        test(
+          'stabilizes with ${backEnd.name}, edges ${edges.name} '
+          'and amount $amount',
+          () => export(
+            tapeAnalysis,
+            EnhanceSettings(stabilize: amount, stabilizeEdges: edges),
+            stabilizer: backEnd,
+          ),
+        );
+      }
+    }
+  }
+
+  test('falls back to the single pass stabilizer', () async {
+    final builder = FfmpegCommandBuilder(
+      analysis: tapeAnalysis,
+      settings: const EnhanceSettings(stabilize: 50),
+    );
+    expect(builder.exportPlan('out.mp4').steps, hasLength(1));
+    await export(tapeAnalysis, const EnhanceSettings(stabilize: 50));
+  });
+
+  test(
+    'finds the camera motion in a directory with an awkward name',
+    () async {
+      final awkward = Directory(p.join(directory.path, "work dir: it's"))
+        ..createSync();
+      await export(
+        tapeAnalysis,
+        const EnhanceSettings(stabilize: 50),
+        stabilizer: Stabilizer.vidStab,
+        temporaryDirectory: awkward.path,
+      );
+      expect(awkward.listSync(), isEmpty);
+    },
+    skip: stabilizer == Stabilizer.vidStab ? false : 'ffmpeg has no libvidstab',
+  );
+
+  for (final height in OutputHeight.values) {
+    test('exports at ${height.label}', () async {
+      await export(
+        tapeAnalysis,
+        EnhanceSettings(outputHeight: height, grain: 10),
+      );
+    });
+  }
+
+  for (final codec in VideoCodec.values) {
+    test('exports ${codec.label}', () async {
+      await export(tapeAnalysis, EnhanceSettings(codec: codec, grain: 10));
+    });
+  }
+
+  test('dust removal repairs a speck on the frame it is on', () async {
+    // Ten frames that brighten step by step, with a flash on the sixth.
+    final speck = p.join(directory.path, 'speck.mp4');
+    await ffmpeg([
+      '-f',
+      'lavfi',
+      '-i',
+      'color=black:size=64x64:rate=20:duration=0.5,format=yuv420p,'
+          "geq=lum='if(eq(N,5),220,40+N*6)':cb=128:cr=128",
+      '-c:v',
+      'libx264',
+      '-qp',
+      '0',
+      speck,
+    ]);
+    final output = p.join(directory.path, 'speck_out.mp4');
+    final run = await runner.run(
+      FfmpegCommandBuilder(
+        analysis: VideoAnalysis(info: await analyzer.probe(speck)),
+        settings: const EnhanceSettings(dustRemoval: 50, quality: 100),
+      ).exportPlan(output),
+    );
+    await run.done;
+
+    final result = await Process.run(tools.ffmpeg, [
+      '-v',
+      'error',
+      '-i',
+      output,
+      '-vf',
+      'signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-',
+      '-f',
+      'null',
+      '-',
+    ]);
+    final brightness = [
+      for (final match in RegExp(
+        r'YAVG=([\d.]+)',
+      ).allMatches('${result.stdout}'))
+        double.parse(match[1]!),
+    ];
+    expect(brightness, hasLength(10));
+    for (final (frame, level) in brightness.indexed) {
+      expect(level, closeTo(frame == 5 ? 76 : 40 + frame * 6, 3));
+    }
+  });
+
+  test('exports only the selected range', () async {
+    final info = await export(
+      tapeAnalysis,
+      EnhanceSettings.preset(Medium.vhs, Strength.gentle),
+      range: const TimeRange(
+        start: Duration(seconds: 1),
+        end: Duration(seconds: 3),
+      ),
+    );
+    expect(info.duration.inMilliseconds, closeTo(2000, 200));
+  });
+
+  test('renders a still preview as two pictures of the same size', () async {
+    final before = p.join(directory.path, 'before.png');
+    final after = p.join(directory.path, 'after.png');
+    final builder = FfmpegCommandBuilder(
+      analysis: tapeAnalysis,
+      settings: .preset(Medium.film, Strength.strong),
+      stabilizer: stabilizer,
+      temporaryDirectory: directory.path,
+    );
+    final run = await runner.run(
+      builder.previewFramePlan(
+        position: const Duration(seconds: 2),
+        beforePath: before,
+        afterPath: after,
+      ),
+    );
+    await run.done;
+    for (final path in [before, after]) {
+      final info = await analyzer.probe(path);
+      expect(
+        (info.width, info.height),
+        (builder.geometry.width, builder.geometry.height),
+      );
+    }
+  });
+
+  test('renders a still preview at the very start of the movie', () async {
+    final before = p.join(directory.path, 'before.png');
+    final after = p.join(directory.path, 'after.png');
+    final run = await runner.run(
+      FfmpegCommandBuilder(
+        analysis: tapeAnalysis,
+        settings: .preset(Medium.vhs, Strength.balanced),
+        stabilizer: stabilizer,
+        temporaryDirectory: directory.path,
+      ).previewFramePlan(
+        position: Duration.zero,
+        beforePath: before,
+        afterPath: after,
+      ),
+    );
+    await run.done;
+    expect(File(after).existsSync(), isTrue);
+  });
+
+  test('renders a side by side preview clip with sound', () async {
+    final clip = p.join(directory.path, 'clip.mp4');
+    final builder = FfmpegCommandBuilder(
+      analysis: tapeAnalysis,
+      settings: .preset(Medium.vhs, Strength.strong),
+      stabilizer: stabilizer,
+      temporaryDirectory: directory.path,
+    );
+    final run = await runner.run(
+      builder.previewClipPlan(
+        position: const Duration(seconds: 1),
+        length: const Duration(seconds: 2),
+        outputPath: clip,
+      ),
+    );
+    await run.done;
+    final info = await analyzer.probe(clip);
+    expect(info.duration.inMilliseconds, closeTo(2000, 150));
+    expect(
+      (info.width, info.height),
+      (builder.geometry.width * 2, builder.geometry.height),
+    );
+    expect(info.hasAudio, isTrue);
+  });
+
+  test('reports the ffmpeg log when a run fails', () async {
+    final run = await runner.start(['-i', 'missing.mp4', '-f', 'null', '-']);
+    await expectLater(
+      run.done,
+      throwsA(
+        isA<FfmpegException>().having(
+          (error) => error.log,
+          'log',
+          contains('missing.mp4'),
+        ),
+      ),
+    );
+  });
+
+  test('can be cancelled', () async {
+    final run = await runner.start([
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=1920x1080:rate=30',
+      '-f',
+      'null',
+      '-',
+    ]);
+    run.cancel();
+    await expectLater(run.done, throwsA(isA<FfmpegCancelledException>()));
+  });
+}

@@ -1,0 +1,288 @@
+import 'dart:io';
+
+import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+
+/// Runs plans with the shell standing in for ffmpeg, so that every step is a
+/// small script.
+void main() {
+  final runner = FfmpegRunner(
+    FfmpegTools(ffmpeg: '/bin/sh', ffprobe: '/bin/sh', filters: const {}),
+  );
+  late Directory directory;
+  late String motionFile;
+  late String secondStarted;
+
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('runner_test');
+    motionFile = p.join(directory.path, 'motion.trf');
+    secondStarted = p.join(directory.path, 'second');
+  });
+
+  tearDown(() => directory.deleteSync(recursive: true));
+
+  FfmpegStep step(String script, {String argument = '', double weight = 1}) =>
+      FfmpegStep(
+        label: 'Step with weight $weight',
+        arguments: ['-c', script, argument],
+        duration: const Duration(seconds: 10),
+        weight: weight,
+      );
+
+  const halfway = r'printf "out_time_us=5000000\nprogress=continue\n"; ';
+  const finished = r'printf "out_time_us=10000000\nprogress=end\n"';
+
+  FfmpegPlan plan(String first, String second) => FfmpegPlan(
+    [
+      step('touch "\$0"; $first', argument: motionFile, weight: 0.5),
+      step('touch "\$0"; $second', argument: secondStarted),
+    ],
+    temporaryFiles: [motionFile],
+  );
+
+  Future<void> waitFor(String path) async {
+    while (!File(path).existsSync()) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+  }
+
+  test('runs every step and reports the progress of the whole plan', () async {
+    final run = await runner.run(
+      plan('$halfway$finished', '$halfway$finished'),
+    );
+    final updates = run.progress.toList();
+    await run.done;
+    final progress = await updates;
+
+    expect(
+      [for (final update in progress) update.fraction],
+      [
+        closeTo(0.25 / 1.5, 0.001),
+        closeTo(0.5 / 1.5, 0.001),
+        closeTo(1 / 1.5, 0.001),
+        1,
+      ],
+    );
+    expect(progress.first.label, 'Step with weight 0.5');
+    expect(progress.last.label, 'Step with weight 1.0');
+    expect(File(secondStarted).existsSync(), isTrue);
+    expect(File(motionFile).existsSync(), isFalse);
+  });
+
+  test('stops at a failing step and still cleans up', () async {
+    final run = await runner.run(
+      plan(finished, 'echo "Disk full" >&2; exit 3'),
+    );
+    await expectLater(
+      run.done,
+      throwsA(
+        isA<FfmpegException>()
+            .having((error) => error.exitCode, 'exitCode', 3)
+            .having((error) => error.log, 'log', contains('Disk full')),
+      ),
+    );
+    expect(File(motionFile).existsSync(), isFalse);
+  });
+
+  test('can be cancelled during the first step', () async {
+    final run = await runner.run(plan('exec sleep 30', finished));
+    await waitFor(motionFile);
+    run.cancel();
+    await expectLater(run.done, throwsA(isA<FfmpegCancelledException>()));
+    expect(File(secondStarted).existsSync(), isFalse);
+    expect(File(motionFile).existsSync(), isFalse);
+  });
+
+  test('can be cancelled during the second step', () async {
+    final run = await runner.run(plan(finished, 'exec sleep 30'));
+    await waitFor(secondStarted);
+    run.cancel();
+    await expectLater(run.done, throwsA(isA<FfmpegCancelledException>()));
+    expect(File(motionFile).existsSync(), isFalse);
+  });
+
+  group('FfmpegPlan', () {
+    const plan = FfmpegPlan([
+      FfmpegStep(
+        label: 'Analyzing',
+        arguments: ['a'],
+        duration: Duration(seconds: 10),
+        weight: 0.4,
+      ),
+      FfmpegStep(
+        label: 'Enhancing',
+        arguments: ['b'],
+        duration: Duration(seconds: 8),
+      ),
+    ]);
+
+    test('weighs every step by its duration and weight', () {
+      final first = plan.overallProgress(
+        0,
+        const EnhanceProgress(
+          position: Duration(seconds: 5),
+          total: Duration(seconds: 10),
+          speed: 4,
+        ),
+      );
+      expect(first.fraction, closeTo(2 / 12, 0.001));
+      expect(first.total, const Duration(seconds: 8));
+      expect(first.label, 'Analyzing');
+      expect(first.remaining!.inMilliseconds, closeTo(6250, 1));
+
+      final second = plan.overallProgress(
+        1,
+        const EnhanceProgress(
+          position: Duration(seconds: 4),
+          total: Duration(seconds: 8),
+          speed: 2,
+        ),
+      );
+      expect(second.fraction, closeTo(8 / 12, 0.001));
+      expect(second.remaining!.inMilliseconds, closeTo(2000, 1));
+      expect(plan.arguments, ['a', 'b']);
+    });
+  });
+
+  group('FfmpegTools', () {
+    test('reads the filter names from the filter list', () {
+      const output = '''
+Filters:
+  T.. = Timeline support
+  .S. = Slice threading
+  | = Source or sink filter
+  ------
+ TS aap               AA->A      Apply Affine Projection algorithm.
+ .. vidstabdetect     V->V       Extract relative transformations.
+ .. nullsrc           |->V       Null video source.
+''';
+      expect(FfmpegTools.parseFilterList(output), {
+        'aap',
+        'vidstabdetect',
+        'nullsrc',
+      });
+    });
+
+    test('searches the chosen, the configured and the bundled tools first', () {
+      expect(
+        FfmpegTools.searchDirectories(
+          preferredDirectory: '/chosen',
+          environment: const {
+            FfmpegTools.environmentVariable: '/fetched',
+            'PATH': '/custom/bin:/usr/bin',
+          },
+          executable: '/Applications/Enhancer.app/Contents/MacOS/Enhancer',
+        ),
+        [
+          '/chosen',
+          '/fetched',
+          '/Applications/Enhancer.app/Contents/Helpers',
+          '/opt/homebrew/opt/ffmpeg-full/bin',
+          '/usr/local/opt/ffmpeg-full/bin',
+          '/opt/homebrew/bin',
+          '/usr/local/bin',
+          '/opt/local/bin',
+          '/usr/bin',
+          '/custom/bin',
+          '/usr/bin',
+        ],
+      );
+    });
+
+    test('finds the bundled tools only inside an application bundle', () {
+      expect(
+        FfmpegTools.bundledDirectory(
+          '/Applications/Open Video Enhancer.app/Contents/MacOS/open_video',
+        ),
+        '/Applications/Open Video Enhancer.app/Contents/Helpers',
+      );
+      expect(FfmpegTools.bundledDirectory('/opt/homebrew/bin/dart'), isNull);
+      expect(
+        FfmpegTools.bundledDirectory('/tmp/Contents/MacOS/flutter_tester'),
+        isNull,
+      );
+      expect(FfmpegTools.bundledDirectory(Platform.resolvedExecutable), isNull);
+    });
+
+    group('locate', () {
+      late Directory root;
+
+      String toolsIn(String name) {
+        final directory = Directory(p.join(root.path, name))..createSync();
+        for (final tool in ['ffmpeg', 'ffprobe']) {
+          File(p.join(directory.path, tool)).writeAsStringSync('');
+        }
+        return directory.path;
+      }
+
+      setUp(() => root = Directory.systemTemp.createTempSync('tools_test'));
+
+      tearDown(() => root.deleteSync(recursive: true));
+
+      test('prefers the chosen directory over every other', () {
+        final chosen = toolsIn('chosen');
+        final fetched = toolsIn('fetched');
+        final tools = FfmpegTools.locate(
+          preferredDirectory: chosen,
+          environment: {FfmpegTools.environmentVariable: fetched},
+          runs: (_) => true,
+        );
+        expect(tools!.ffmpeg, p.join(chosen, 'ffmpeg'));
+      });
+
+      test('skips tools that do not run on this computer', () {
+        final bundled = p.join(root.path, 'Enhancer.app', 'Contents');
+        Directory(p.join(bundled, 'MacOS')).createSync(recursive: true);
+        final helpers = Directory(p.join(bundled, 'Helpers'))..createSync();
+        for (final tool in ['ffmpeg', 'ffprobe']) {
+          File(p.join(helpers.path, tool)).writeAsStringSync('');
+        }
+        final fetched = toolsIn('fetched');
+        final tried = <String>[];
+        final tools = FfmpegTools.locate(
+          environment: {FfmpegTools.environmentVariable: fetched},
+          executable: p.join(bundled, 'MacOS', 'Enhancer'),
+          runs: (ffmpeg) {
+            tried.add(ffmpeg);
+            return !ffmpeg.startsWith(fetched);
+          },
+        );
+        expect(tried.first, p.join(fetched, 'ffmpeg'));
+        expect(tools!.ffmpeg, p.join(helpers.path, 'ffmpeg'));
+      });
+
+      test('finds nothing when no ffmpeg runs', () {
+        expect(
+          FfmpegTools.locate(
+            preferredDirectory: toolsIn('chosen'),
+            environment: const {},
+            runs: (_) => false,
+          ),
+          isNull,
+        );
+      });
+    });
+
+    test('uses injected filters without asking ffmpeg', () {
+      final tools = FfmpegTools(
+        ffmpeg: '/missing/ffmpeg',
+        ffprobe: '/missing/ffprobe',
+        filters: const {'deshake'},
+      );
+      expect(tools.hasFilters(['deshake']), isTrue);
+      expect(tools.hasFilters(['vidstabdetect']), isFalse);
+    });
+
+    test('knows no filters when ffmpeg cannot be run', () {
+      final tools = FfmpegTools(
+        ffmpeg: '/missing/ffmpeg',
+        ffprobe: '/missing/ffprobe',
+      );
+      expect(tools.filters, isEmpty);
+    });
+  });
+}

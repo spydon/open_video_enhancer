@@ -1,0 +1,185 @@
+import 'dart:math' as math;
+
+/// A rectangle inside a video frame, in source pixels.
+class CropRect {
+  const CropRect({
+    required this.width,
+    required this.height,
+    required this.x,
+    required this.y,
+  });
+
+  final int width;
+  final int height;
+  final int x;
+  final int y;
+
+  int get right => x + width;
+
+  int get bottom => y + height;
+
+  /// The smallest rectangle that contains both this and [other].
+  CropRect union(CropRect other) {
+    final left = math.min(x, other.x);
+    final top = math.min(y, other.y);
+    return CropRect(
+      x: left,
+      y: top,
+      width: math.max(right, other.right) - left,
+      height: math.max(bottom, other.bottom) - top,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CropRect &&
+      other.width == width &&
+      other.height == height &&
+      other.x == x &&
+      other.y == y;
+
+  @override
+  int get hashCode => Object.hash(width, height, x, y);
+
+  @override
+  String toString() => '$width:$height:$x:$y';
+}
+
+/// The part of a movie to process. A null bound means the start or the end of
+/// the file.
+class TimeRange {
+  const TimeRange({this.start, this.end});
+
+  final Duration? start;
+  final Duration? end;
+
+  bool get isEmpty => start == null && end == null;
+
+  Duration startOr(Duration fallback) => start ?? fallback;
+
+  /// The length of the range inside a movie that lasts [total].
+  Duration lengthWithin(Duration total) {
+    final from = start ?? Duration.zero;
+    final to = end ?? total;
+    return to > from ? to - from : Duration.zero;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is TimeRange && other.start == start && other.end == end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
+}
+
+/// What ffprobe reports about a movie file.
+class VideoInfo {
+  const VideoInfo({
+    required this.path,
+    required this.duration,
+    required this.width,
+    required this.height,
+    required this.frameRateNumerator,
+    required this.frameRateDenominator,
+    this.sampleAspectRatio = 1,
+    this.videoCodec = 'unknown',
+    this.fieldOrder,
+    this.colorSpace,
+    this.audioCodec,
+  });
+
+  /// Parses the output of
+  /// `ffprobe -print_format json -show_format -show_streams`.
+  factory VideoInfo.fromProbeJson(String path, Map<String, Object?> json) {
+    final streams = (json['streams'] as List? ?? const [])
+        .cast<Map<String, Object?>>();
+    final video = streams
+        .where((s) => s['codec_type'] == 'video')
+        .where((s) => (s['disposition'] as Map?)?['attached_pic'] != 1)
+        .firstOrNull;
+    if (video == null) {
+      throw const FormatException('The file has no video stream.');
+    }
+    final audio = streams.where((s) => s['codec_type'] == 'audio').firstOrNull;
+    final format = json['format'] as Map<String, Object?>? ?? const {};
+    final seconds =
+        double.tryParse('${format['duration'] ?? video['duration']}') ?? 0;
+    final (numerator, denominator) =
+        _parseRatio(video['avg_frame_rate']) ??
+        _parseRatio(video['r_frame_rate']) ??
+        (25, 1);
+    final aspect = _parseRatio(video['sample_aspect_ratio'], separator: ':');
+    final colorSpace = video['color_space'] as String?;
+    return VideoInfo(
+      path: path,
+      duration: Duration(microseconds: (seconds * 1e6).round()),
+      width: video['width']! as int,
+      height: video['height']! as int,
+      frameRateNumerator: numerator,
+      frameRateDenominator: denominator,
+      sampleAspectRatio: aspect == null ? 1 : aspect.$1 / aspect.$2,
+      videoCodec: video['codec_name'] as String? ?? 'unknown',
+      fieldOrder: video['field_order'] as String?,
+      colorSpace: colorSpace == 'unknown' ? null : colorSpace,
+      audioCodec: audio?['codec_name'] as String?,
+    );
+  }
+
+  final String path;
+  final Duration duration;
+  final int width;
+  final int height;
+  final int frameRateNumerator;
+  final int frameRateDenominator;
+  final double sampleAspectRatio;
+  final String videoCodec;
+  final String? fieldOrder;
+  final String? colorSpace;
+  final String? audioCodec;
+
+  double get frameRate => frameRateNumerator / frameRateDenominator;
+
+  bool get hasAudio => audioCodec != null;
+
+  CropRect get fullFrame => CropRect(width: width, height: height, x: 0, y: 0);
+
+  static (int, int)? _parseRatio(Object? value, {String separator = '/'}) {
+    if (value is! String) {
+      return null;
+    }
+    final parts = value.split(separator);
+    if (parts.length != 2) {
+      return null;
+    }
+    final numerator = int.tryParse(parts[0]);
+    final denominator = int.tryParse(parts[1]);
+    if (numerator == null ||
+        denominator == null ||
+        numerator <= 0 ||
+        denominator <= 0) {
+      return null;
+    }
+    return (numerator, denominator);
+  }
+}
+
+/// A [VideoInfo] plus what was measured by looking at the actual pictures.
+class VideoAnalysis {
+  const VideoAnalysis({
+    required this.info,
+    this.crop,
+    this.interlaced = false,
+    this.duplicateCycle,
+  });
+
+  final VideoInfo info;
+
+  /// The area that holds the picture when the file has black borders.
+  final CropRect? crop;
+
+  final bool interlaced;
+
+  /// Set to `n` when one frame out of every `n` is a repeat of its neighbor,
+  /// which happens when 25 frames per second material is stored as 30.
+  final int? duplicateCycle;
+}

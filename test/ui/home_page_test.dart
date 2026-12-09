@@ -1,0 +1,257 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:open_video_enhancer/src/app.dart';
+import 'package:open_video_enhancer/src/app_controller.dart';
+import 'package:open_video_enhancer/src/app_preferences.dart';
+import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/ui/setting_controls.dart';
+import 'package:open_video_enhancer/src/ui/split_compare.dart';
+import 'package:open_video_enhancer/src/ui/start_views.dart';
+import 'package:path/path.dart' as p;
+
+import '../fakes.dart';
+
+void main() {
+  late Directory directory;
+  late FakeRunner runner;
+  late FakeDialogs dialogs;
+  late AppController controller;
+
+  Future<void> pumpApp(WidgetTester tester, {bool withTools = true}) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    controller = AppController(
+      workDirectory: directory,
+      analyzer: withTools ? FakeAnalyzer(tapeAnalysis) : null,
+      runner: withTools ? runner : null,
+      previewDelay: Duration.zero,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      OpenVideoEnhancerApp(
+        controller: controller,
+        dialogs: dialogs,
+        preferences: AppPreferences(
+          File(p.join(directory.path, 'preferences.json')),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the tape through the file dialog and waits for the first preview.
+  Future<void> openTape(WidgetTester tester) async {
+    dialogs.movie = '/movies/tape.mov';
+    await tester.tap(find.text('Open movie').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+  }
+
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('home_page_test');
+    runner = FakeRunner();
+    dialogs = FakeDialogs();
+  });
+
+  tearDown(() => directory.deleteSync(recursive: true));
+
+  testWidgets('explains how to get ffmpeg when it is missing', (tester) async {
+    await pumpApp(tester, withTools: false);
+
+    expect(find.byType(MissingToolsView), findsOneWidget);
+    expect(find.text('brew install ffmpeg-full'), findsOneWidget);
+    expect(
+      tester.widget<OutlinedButton>(find.byType(OutlinedButton).first).enabled,
+      isFalse,
+    );
+  });
+
+  testWidgets('invites to open a movie', (tester) async {
+    await pumpApp(tester);
+
+    expect(find.byType(WelcomeView), findsOneWidget);
+    expect(find.text('Drop an old movie here'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Export enhanced movie'),
+          )
+          .enabled,
+      isFalse,
+    );
+  });
+
+  testWidgets('shows the movie, what was measured and the preview', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    expect(find.text('tape.mov'), findsOneWidget);
+    expect(
+      find.textContaining('852 x 480, 30 frames per second, 10:00'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('1524 x 1080, 25 frames per second'),
+      findsOneWidget,
+    );
+    expect(find.text('One in 6 frames is a repeat'), findsOneWidget);
+    expect(find.byType(SplitCompare), findsOneWidget);
+    expect(find.text('Original'), findsOneWidget);
+    expect(find.text('Enhanced'), findsOneWidget);
+    expect(find.text('Exporting the whole movie'), findsOneWidget);
+  });
+
+  testWidgets('applies the preset of another medium', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    await tester.tap(find.text('DV'));
+    await tester.pump();
+    expect(controller.settings, EnhanceSettings.preset(.dv, .balanced));
+
+    await tester.tap(find.text('Strong'));
+    await tester.pump();
+    expect(controller.settings, EnhanceSettings.preset(.dv, .strong));
+  });
+
+  testWidgets('marks settings that were adjusted by hand', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    expect(find.text('Adjusted by hand'), findsNothing);
+
+    final noise = find.descendant(
+      of: find.widgetWithText(AmountSetting, 'Noise'),
+      matching: find.byType(Slider),
+    );
+    await tester.drag(noise, const Offset(60, 0));
+    await tester.pump();
+
+    expect(controller.settings.denoise, greaterThan(30));
+    expect(find.text('Adjusted by hand'), findsOneWidget);
+
+    await tester.tap(find.text('Back to preset'));
+    await tester.pump();
+    expect(controller.settings, EnhanceSettings.preset(.vhs, .balanced));
+    expect(find.text('Adjusted by hand'), findsNothing);
+  });
+
+  testWidgets('offers stabilization right after cleanup', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    final titles = [
+      for (final section in tester.widgetList<SettingsSection>(
+        find.byType(SettingsSection),
+      ))
+        section.title,
+    ];
+    expect(titles.indexOf('Stabilize'), titles.indexOf('Cleanup') + 1);
+    expect(find.textContaining('Simpler stabilization'), findsNothing);
+
+    final steadiness = find.descendant(
+      of: find.widgetWithText(AmountSetting, 'Steadiness'),
+      matching: find.byType(Slider),
+    );
+    await tester.drag(steadiness, const Offset(60, 0));
+    await tester.pump();
+    expect(
+      controller.settings.stabilize,
+      greaterThan(EnhanceSettings.preset(.vhs, .balanced).stabilize),
+    );
+
+    await tester.tap(find.text('Zoom in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave black').last);
+    await tester.pumpAndSettle();
+    expect(controller.settings.stabilizeEdges, StabilizeEdges.black);
+  });
+
+  testWidgets('disables the edge handling without stabilization', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    controller.updateSettings(controller.settings.copyWith(stabilize: 0));
+    await tester.pump();
+
+    final edges = find.descendant(
+      of: find.widgetWithText(ChoiceSetting<StabilizeEdges>, 'Moving edges'),
+      matching: find.byType(DropdownButton<StabilizeEdges>),
+    );
+    expect(
+      tester.widget<DropdownButton<StabilizeEdges>>(edges).onChanged,
+      isNull,
+    );
+  });
+
+  testWidgets('mentions the simpler stabilization of plain ffmpeg', (
+    tester,
+  ) async {
+    runner = FakeRunner(filters: const {'deshake'});
+    await pumpApp(tester);
+    await openTape(tester);
+
+    expect(find.textContaining('Simpler stabilization'), findsOneWidget);
+  });
+
+  testWidgets('limits the export to a part of the movie', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    await tester.tap(find.text('Start here'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Exporting 1:00 to 10:00'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Export the whole movie'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Exporting the whole movie'), findsOneWidget);
+  });
+
+  testWidgets('exports to the chosen location', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    runner.completesRuns = false;
+    dialogs.saveLocation = p.join(directory.path, 'result');
+
+    await tester.tap(find.text('Export enhanced movie'));
+    await tester.pump();
+    await tester.pump();
+    expect(dialogs.suggestedName, 'tape enhanced.mp4');
+    expect(find.text('Exporting result.mp4'), findsOneWidget);
+
+    runner.runs.last.report(0.5);
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text('50.0 %, 50 frames per second, 0:25 left'),
+      findsOneWidget,
+    );
+
+    await tester.runAsync(() async => runner.runs.last.complete());
+    await tester.pump();
+    expect(find.textContaining('Saved '), findsOneWidget);
+
+    await tester.tap(find.text('Show in Finder'));
+    expect(dialogs.revealed, [p.join(directory.path, 'result.mp4')]);
+  });
+
+  testWidgets('shows problems until they are dismissed', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    await tester.runAsync(() => controller.exportTo('/movies/tape.mov'));
+    await tester.pump();
+    expect(find.textContaining('never overwritten'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    expect(find.textContaining('never overwritten'), findsNothing);
+  });
+}

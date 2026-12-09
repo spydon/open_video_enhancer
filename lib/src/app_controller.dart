@@ -1,0 +1,512 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:path/path.dart' as p;
+
+/// The same frame of a movie, untouched and enhanced.
+class PreviewFrame {
+  const PreviewFrame({required this.beforePath, required this.afterPath});
+
+  final String beforePath;
+  final String afterPath;
+}
+
+/// A short clip that holds the untouched picture in its left half and the
+/// enhanced picture in its right half.
+class PreviewClip {
+  const PreviewClip({required this.path, required this.aspectRatio});
+
+  final String path;
+
+  /// The aspect ratio of one half of the clip.
+  final double aspectRatio;
+}
+
+/// The state of an export.
+sealed class ExportState {
+  const ExportState();
+}
+
+class ExportIdle extends ExportState {
+  const ExportIdle();
+}
+
+class ExportRunning extends ExportState {
+  const ExportRunning(this.outputPath, this.progress);
+
+  final String outputPath;
+  final EnhanceProgress progress;
+}
+
+class ExportFinished extends ExportState {
+  const ExportFinished(this.outputPath);
+
+  final String outputPath;
+}
+
+/// Holds the state of the application and talks to ffmpeg.
+class AppController extends ChangeNotifier {
+  AppController({
+    required this.workDirectory,
+    this._analyzer,
+    this._runner,
+    this.previewDelay = const Duration(milliseconds: 350),
+  });
+
+  /// Creates a controller that uses the ffmpeg installation in [tools], or
+  /// one that waits for [useTools] when no installation was found.
+  factory AppController.withTools(FfmpegTools? tools, Directory workDirectory) {
+    return AppController(
+      workDirectory: workDirectory,
+      analyzer: tools == null ? null : VideoAnalyzer(tools),
+      runner: tools == null ? null : FfmpegRunner(tools),
+    );
+  }
+
+  static const clipLength = Duration(seconds: 5);
+
+  /// Where preview pictures and clips are written.
+  final Directory workDirectory;
+
+  /// How long the settings have to stay unchanged before a new preview is
+  /// rendered.
+  final Duration previewDelay;
+
+  VideoAnalyzer? _analyzer;
+  FfmpegRunner? _runner;
+
+  String? _sourcePath;
+  VideoAnalysis? _analysis;
+  var _isAnalyzing = false;
+  String? _errorMessage;
+
+  var _settings = const EnhanceSettings();
+  Medium? _medium;
+  var _strength = Strength.balanced;
+  var _range = const TimeRange();
+  var _position = Duration.zero;
+
+  PreviewFrame? _frame;
+  var _isRenderingFrame = false;
+  var _frameGeneration = 0;
+  FfmpegRun? _frameRun;
+  Timer? _previewTimer;
+
+  PreviewClip? _clip;
+  EnhanceProgress? _clipProgress;
+  var _clipGeneration = 0;
+  FfmpegRun? _clipRun;
+
+  ExportState _export = const ExportIdle();
+  FfmpegRun? _exportRun;
+
+  bool get hasTools => _analyzer != null && _runner != null;
+
+  /// The stabilizer the installed ffmpeg offers.
+  Stabilizer get stabilizer => switch (_runner) {
+    final runner? => Stabilizer.available(runner.tools.filters),
+    null => Stabilizer.deshake,
+  };
+
+  String? get sourcePath => _sourcePath;
+
+  VideoAnalysis? get analysis => _analysis;
+
+  bool get isAnalyzing => _isAnalyzing;
+
+  String? get errorMessage => _errorMessage;
+
+  EnhanceSettings get settings => _settings;
+
+  /// The medium whose preset was applied last.
+  Medium? get medium => _medium;
+
+  Strength get strength => _strength;
+
+  /// Whether the settings were changed after a preset was applied.
+  bool get isCustomized {
+    final medium = _medium;
+    return medium == null ||
+        _settings != _withOutputOf(_settings, .preset(medium, _strength));
+  }
+
+  TimeRange get range => _range;
+
+  Duration get position => _position;
+
+  PreviewFrame? get frame => _frame;
+
+  bool get isRenderingFrame => _isRenderingFrame;
+
+  PreviewClip? get clip => _clip;
+
+  /// The progress of the clip that is being rendered, null when none is.
+  EnhanceProgress? get clipProgress => _clipProgress;
+
+  ExportState get export => _export;
+
+  /// The command builder for the current movie and settings.
+  FfmpegCommandBuilder? get builder {
+    final analysis = _analysis;
+    if (analysis == null) {
+      return null;
+    }
+    return FfmpegCommandBuilder(
+      analysis: analysis,
+      settings: _settings,
+      range: _range,
+      stabilizer: stabilizer,
+      temporaryDirectory: workDirectory.path,
+    );
+  }
+
+  void useTools(FfmpegTools tools) {
+    _analyzer = VideoAnalyzer(tools);
+    _runner = FfmpegRunner(tools);
+    notifyListeners();
+  }
+
+  Future<void> openVideo(String path) async {
+    final analyzer = _analyzer;
+    if (analyzer == null) {
+      return;
+    }
+    _stopPreviews();
+    _sourcePath = path;
+    _analysis = null;
+    _frame = null;
+    _range = const TimeRange();
+    _errorMessage = null;
+    _export = const ExportIdle();
+    _isAnalyzing = true;
+    notifyListeners();
+    try {
+      final analysis = await analyzer.analyze(path);
+      if (_sourcePath != path) {
+        return;
+      }
+      final info = analysis.info;
+      final medium = info.frameRate < 24.5 && !info.hasAudio
+          ? Medium.film
+          : Medium.vhs;
+      _analysis = analysis;
+      _position = info.duration * 0.1;
+      _medium = medium;
+      _settings = _withOutputOf(_settings, .preset(medium, _strength));
+      _isAnalyzing = false;
+      notifyListeners();
+      _schedulePreview(immediately: true);
+    } on Exception catch (error) {
+      if (_sourcePath != path) {
+        return;
+      }
+      _sourcePath = null;
+      _isAnalyzing = false;
+      _errorMessage = 'Could not open ${p.basename(path)}.\n$error';
+      notifyListeners();
+    }
+  }
+
+  /// Applies the preset for [medium] and [strength]. The output format is not
+  /// part of a preset and stays as it is.
+  void selectPreset(Medium medium, Strength strength) {
+    _medium = medium;
+    _strength = strength;
+    updateSettings(_withOutputOf(_settings, .preset(medium, strength)));
+  }
+
+  void updateSettings(EnhanceSettings settings) {
+    if (settings == _settings) {
+      return;
+    }
+    final changesPicture =
+        _withOutputOf(const EnhanceSettings(), settings) !=
+        _withOutputOf(const EnhanceSettings(), _settings);
+    _settings = settings;
+    if (changesPicture) {
+      closeClip();
+      _schedulePreview();
+    }
+    notifyListeners();
+  }
+
+  void seek(Duration position) {
+    if (position == _position) {
+      return;
+    }
+    _position = position;
+    closeClip();
+    _schedulePreview();
+    notifyListeners();
+  }
+
+  /// Limits the export to [range] and measures the picture again inside it,
+  /// because the borders of a tape can differ from recording to recording.
+  Future<void> setRange(TimeRange range) async {
+    final analyzer = _analyzer;
+    final path = _sourcePath;
+    if (range == _range || analyzer == null || path == null) {
+      return;
+    }
+    _range = range;
+    closeClip();
+    notifyListeners();
+    try {
+      final analysis = await analyzer.analyze(path, range: range);
+      if (_sourcePath != path || _range != range) {
+        return;
+      }
+      _analysis = analysis;
+      notifyListeners();
+      _schedulePreview(immediately: true);
+    } on Exception catch (error) {
+      _errorMessage = 'Could not measure the selected part.\n$error';
+      notifyListeners();
+    }
+  }
+
+  /// Renders a few seconds from the current position as a moving preview.
+  Future<void> renderClip() async {
+    final builder = this.builder;
+    final runner = _runner;
+    if (builder == null || runner == null) {
+      return;
+    }
+    closeClip();
+    final generation = _clipGeneration;
+    final path = p.join(workDirectory.path, 'clip_$generation.mp4');
+    final remaining = builder.analysis.info.duration - _position;
+    final length = remaining < clipLength ? remaining : clipLength;
+    _clipProgress = EnhanceProgress(position: Duration.zero, total: length);
+    notifyListeners();
+    try {
+      final run = await runner.run(
+        builder.previewClipPlan(
+          position: _position,
+          length: length,
+          outputPath: path,
+        ),
+      );
+      if (generation == _clipGeneration) {
+        _clipRun = run;
+      } else {
+        run.cancel();
+      }
+      final updates = run.progress.listen((progress) {
+        if (generation == _clipGeneration) {
+          _clipProgress = progress;
+          notifyListeners();
+        }
+      });
+      try {
+        await run.done;
+      } finally {
+        await updates.cancel();
+      }
+      if (generation != _clipGeneration) {
+        return;
+      }
+      final geometry = builder.geometry;
+      _clip = PreviewClip(
+        path: path,
+        aspectRatio: geometry.width / geometry.height,
+      );
+    } on FfmpegCancelledException {
+      return;
+    } on Exception catch (error) {
+      if (generation == _clipGeneration) {
+        _errorMessage = 'Could not render the preview clip.\n$error';
+      }
+    }
+    if (generation == _clipGeneration) {
+      _clipProgress = null;
+      notifyListeners();
+    }
+  }
+
+  /// Returns from the moving preview to the still preview.
+  void closeClip() {
+    _clipGeneration++;
+    _clipRun?.cancel();
+    _clipRun = null;
+    final clip = _clip;
+    if (clip == null && _clipProgress == null) {
+      return;
+    }
+    _clip = null;
+    _clipProgress = null;
+    if (clip != null) {
+      _delete(clip.path);
+    }
+    notifyListeners();
+  }
+
+  Future<void> exportTo(String outputPath) async {
+    final builder = this.builder;
+    final runner = _runner;
+    if (builder == null || runner == null || _export is ExportRunning) {
+      return;
+    }
+    if (p.equals(outputPath, builder.analysis.info.path)) {
+      _errorMessage =
+          'Choose another name. The original movie is never overwritten.';
+      notifyListeners();
+      return;
+    }
+    final total = builder.outputDuration;
+    _errorMessage = null;
+    _export = ExportRunning(
+      outputPath,
+      EnhanceProgress(position: Duration.zero, total: total),
+    );
+    notifyListeners();
+    try {
+      final run = await runner.run(builder.exportPlan(outputPath));
+      _exportRun = run;
+      final updates = run.progress.listen((progress) {
+        _export = ExportRunning(outputPath, progress);
+        notifyListeners();
+      });
+      try {
+        await run.done;
+      } finally {
+        await updates.cancel();
+      }
+      _export = ExportFinished(outputPath);
+    } on FfmpegCancelledException {
+      _delete(outputPath);
+      _export = const ExportIdle();
+    } on Exception catch (error) {
+      _delete(outputPath);
+      _export = const ExportIdle();
+      _errorMessage = 'The export failed.\n$error';
+    }
+    _exportRun = null;
+    notifyListeners();
+  }
+
+  void cancelExport() => _exportRun?.cancel();
+
+  void dismissExport() {
+    if (_export is ExportFinished) {
+      _export = const ExportIdle();
+      notifyListeners();
+    }
+  }
+
+  void dismissError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _stopPreviews();
+    _exportRun?.cancel();
+    super.dispose();
+  }
+
+  void _stopPreviews() {
+    _previewTimer?.cancel();
+    _frameGeneration++;
+    _frameRun?.cancel();
+    _frameRun = null;
+    _isRenderingFrame = false;
+    _clipGeneration++;
+    _clipRun?.cancel();
+    _clipRun = null;
+    _clip = null;
+    _clipProgress = null;
+  }
+
+  void _schedulePreview({bool immediately = false}) {
+    _previewTimer?.cancel();
+    if (_analysis == null) {
+      return;
+    }
+    _previewTimer = Timer(
+      immediately ? Duration.zero : previewDelay,
+      _renderFrame,
+    );
+  }
+
+  Future<void> _renderFrame() async {
+    final builder = this.builder;
+    final runner = _runner;
+    if (builder == null || runner == null) {
+      return;
+    }
+    final generation = ++_frameGeneration;
+    _frameRun?.cancel();
+    _frameRun = null;
+    _isRenderingFrame = true;
+    notifyListeners();
+    final next = PreviewFrame(
+      beforePath: p.join(workDirectory.path, 'before_$generation.png'),
+      afterPath: p.join(workDirectory.path, 'after_$generation.png'),
+    );
+    try {
+      final run = await runner.run(
+        builder.previewFramePlan(
+          position: _position,
+          beforePath: next.beforePath,
+          afterPath: next.afterPath,
+        ),
+      );
+      if (generation == _frameGeneration) {
+        _frameRun = run;
+      } else {
+        run.cancel();
+      }
+      await run.done;
+      if (generation != _frameGeneration) {
+        return;
+      }
+      final previous = _frame;
+      _frame = next;
+      if (previous != null) {
+        _delete(previous.beforePath);
+        _delete(previous.afterPath);
+      }
+    } on FfmpegCancelledException {
+      _delete(next.beforePath);
+      _delete(next.afterPath);
+      return;
+    } on Exception catch (error) {
+      if (generation == _frameGeneration) {
+        _errorMessage = 'Could not render the preview.\n$error';
+      }
+    }
+    if (generation == _frameGeneration) {
+      _isRenderingFrame = false;
+      notifyListeners();
+    }
+  }
+
+  /// Returns [settings] with the output format taken from [current].
+  static EnhanceSettings _withOutputOf(
+    EnhanceSettings current,
+    EnhanceSettings settings,
+  ) {
+    return settings.copyWith(
+      codec: current.codec,
+      quality: current.quality,
+      speed: current.speed,
+    );
+  }
+
+  static void _delete(String path) {
+    final file = File(path);
+    if (file.existsSync()) {
+      file.deleteSync();
+    }
+  }
+}

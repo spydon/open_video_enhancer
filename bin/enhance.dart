@@ -1,0 +1,179 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:args/args.dart';
+import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:path/path.dart' as p;
+
+/// Enhances a movie from the command line with the same pipeline as the app.
+Future<void> main(List<String> arguments) async {
+  final parser = ArgParser()
+    ..addOption(
+      'medium',
+      abbr: 'm',
+      allowed: Medium.values.map((m) => m.name),
+      help: 'The medium the movie was recorded on.',
+    )
+    ..addOption(
+      'strength',
+      abbr: 's',
+      allowed: Strength.values.map((s) => s.name),
+      defaultsTo: Strength.balanced.name,
+      help: 'How strongly the preset of the medium is applied.',
+    )
+    ..addMultiOption(
+      'set',
+      help: 'Overrides one setting, for example --set denoise=50.',
+      valueHelp: 'name=value',
+    )
+    ..addOption('output', abbr: 'o', help: 'The file to write.')
+    ..addOption('start', help: 'Where to start, in seconds.')
+    ..addOption('end', help: 'Where to stop, in seconds.')
+    ..addFlag(
+      'compare',
+      negatable: false,
+      help: 'Writes the original and the enhanced picture side by side.',
+    )
+    ..addFlag(
+      'print-command',
+      negatable: false,
+      help: 'Prints the ffmpeg command without running it.',
+    )
+    ..addFlag('help', abbr: 'h', negatable: false);
+
+  final ArgResults options;
+  try {
+    options = parser.parse(arguments);
+  } on FormatException catch (error) {
+    stderr.writeln(error.message);
+    exitCode = 64;
+    return;
+  }
+  if (options.flag('help') || options.rest.length != 1) {
+    stdout
+      ..writeln('Usage: dart run bin/enhance.dart [options] <movie>')
+      ..writeln(parser.usage);
+    return;
+  }
+
+  final tools = FfmpegTools.locate();
+  if (tools == null) {
+    stderr.writeln(
+      'ffmpeg was not found. Install it with: brew install ffmpeg-full',
+    );
+    exitCode = 69;
+    return;
+  }
+
+  final input = options.rest.single;
+  final range = TimeRange(
+    start: _duration(options.option('start')),
+    end: _duration(options.option('end')),
+  );
+  final settings = _settings(options);
+  final analysis = await VideoAnalyzer(tools).analyze(input, range: range);
+  final builder = FfmpegCommandBuilder(
+    analysis: analysis,
+    settings: settings,
+    range: range,
+    stabilizer: Stabilizer.available(tools.filters),
+  );
+  final geometry = builder.geometry;
+  final info = analysis.info;
+
+  stdout
+    ..writeln(
+      'Source: ${info.width}x${info.height}, '
+      '${info.frameRate.toStringAsFixed(2)} frames per second, '
+      '${info.duration.inSeconds} seconds',
+    )
+    ..writeln('Detected picture area: ${analysis.crop ?? 'full frame'}')
+    ..writeln('Detected interlacing: ${analysis.interlaced}')
+    ..writeln(
+      'Detected repeated frames: '
+      '${analysis.duplicateCycle == null ? 'none' : 'one in ${analysis.duplicateCycle}'}',
+    )
+    ..writeln(
+      'Output: ${geometry.width}x${geometry.height}, '
+      '${geometry.frameRate.toStringAsFixed(2)} frames per second',
+    )
+    ..writeln('Stabilizer: ${builder.stabilizer.name}');
+
+  final compare = options.flag('compare');
+  final output =
+      options.option('output') ??
+      p.join(
+        p.dirname(input),
+        '${p.basenameWithoutExtension(input)} enhanced'
+        '.${compare ? 'mp4' : settings.codec.fileExtension}',
+      );
+  final plan = compare
+      ? builder.previewClipPlan(
+          position: range.startOr(Duration.zero),
+          length: builder.outputDuration,
+          outputPath: output,
+          disposable: false,
+        )
+      : builder.exportPlan(output);
+
+  if (options.flag('print-command')) {
+    for (final step in plan.steps) {
+      stdout.writeln([tools.ffmpeg, ...step.arguments].map(_quote).join(' '));
+    }
+    return;
+  }
+
+  final stopwatch = Stopwatch()..start();
+  final run = await FfmpegRunner(tools).run(plan);
+  final printer = run.progress.listen((progress) {
+    stdout.write(
+      '\r${progress.label ?? ''} ${(progress.fraction * 100).toStringAsFixed(1)} % '
+      '(${progress.framesPerSecond.toStringAsFixed(1)} frames per second)   ',
+    );
+  });
+  try {
+    await run.done;
+    stdout.writeln('\nWrote $output in ${stopwatch.elapsed.inSeconds} seconds');
+  } on FfmpegException catch (error) {
+    stderr.writeln('\n$error');
+    exitCode = 1;
+  } finally {
+    await printer.cancel();
+  }
+}
+
+EnhanceSettings _settings(ArgResults options) {
+  final medium = options.option('medium');
+  final preset = medium == null
+      ? const EnhanceSettings()
+      : EnhanceSettings.preset(
+          Medium.values.byName(medium),
+          Strength.values.byName(options.option('strength')!),
+        );
+  final overrides = <String, Object?>{
+    for (final entry in options.multiOption('set'))
+      if (entry.split('=') case [final name, final value]) name: _value(value),
+  };
+  return EnhanceSettings.fromJson({...preset.toJson(), ...overrides});
+}
+
+Object? _value(String text) {
+  try {
+    return jsonDecode(text);
+  } on FormatException {
+    return text;
+  }
+}
+
+Duration? _duration(String? seconds) => seconds == null
+    ? null
+    : Duration(microseconds: (double.parse(seconds) * 1e6).round());
+
+String _quote(String argument) => RegExp(r'^[\w./:=+-]+$').hasMatch(argument)
+    ? argument
+    : "'${argument.replaceAll("'", r"'\''")}'";

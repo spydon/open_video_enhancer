@@ -1,0 +1,491 @@
+/// The medium a movie was originally recorded on.
+enum Medium {
+  film('8 mm film'),
+  vhs('VHS'),
+  dv('DV');
+
+  const Medium(this.label);
+
+  final String label;
+}
+
+/// How far a preset is allowed to move away from the source material.
+enum Strength {
+  gentle('Gentle'),
+  balanced('Balanced'),
+  strong('Strong');
+
+  const Strength(this.label);
+
+  final String label;
+}
+
+enum DenoiseQuality {
+  fast('Fast'),
+  balanced('Balanced'),
+  best('Best');
+
+  const DenoiseQuality(this.label);
+
+  final String label;
+}
+
+enum DeinterlaceMode {
+  auto('Automatic'),
+  on('Always'),
+  off('Never');
+
+  const DeinterlaceMode(this.label);
+
+  final String label;
+}
+
+/// What fills the edges that a steadied picture moves away from.
+enum StabilizeEdges {
+  zoom('Zoom in'),
+  fill('Fill in'),
+  black('Leave black');
+
+  const StabilizeEdges(this.label);
+
+  final String label;
+}
+
+enum OutputHeight {
+  original('Original', null),
+  h720('720p', 720),
+  h1080('1080p', 1080),
+  h1440('1440p', 1440),
+  h2160('2160p', 2160);
+
+  const OutputHeight(this.label, this.pixels);
+
+  final String label;
+  final int? pixels;
+}
+
+enum VideoCodec {
+  h264('H.264', 'mp4'),
+  hevc('HEVC', 'mp4'),
+  h264Hardware('H.264 (hardware)', 'mp4'),
+  hevcHardware('HEVC (hardware)', 'mp4'),
+  proRes('ProRes 422 HQ', 'mov');
+
+  const VideoCodec(this.label, this.fileExtension);
+
+  final String label;
+  final String fileExtension;
+}
+
+enum EncodeSpeed {
+  fast('Fast'),
+  balanced('Balanced'),
+  slow('Smallest file');
+
+  const EncodeSpeed(this.label);
+
+  final String label;
+}
+
+/// Every knob of the enhancement pipeline.
+///
+/// Amounts are integers from 0 to 100, adjustments are integers from -100 to
+/// 100 and trims are percentages of the picture size.
+class EnhanceSettings {
+  const EnhanceSettings({
+    this.autoCrop = true,
+    this.trimLeft = 0,
+    this.trimTop = 0,
+    this.trimRight = 0,
+    this.trimBottom = 0,
+    this.deinterlace = DeinterlaceMode.auto,
+    this.removeDuplicateFrames = true,
+    this.stabilize = 0,
+    this.stabilizeEdges = StabilizeEdges.zoom,
+    this.denoise = 0,
+    this.denoiseQuality = DenoiseQuality.balanced,
+    this.chromaDenoise = 0,
+    this.deblock = 0,
+    this.dustRemoval = 0,
+    this.deflicker = false,
+    this.autoWhiteBalance = 0,
+    this.autoLevels = 0,
+    this.brightness = 0,
+    this.contrast = 0,
+    this.saturation = 0,
+    this.midtones = 0,
+    this.warmth = 0,
+    this.outputHeight = OutputHeight.original,
+    this.sharpen = 0,
+    this.clarity = 0,
+    this.keepTexture = 0,
+    this.grain = 0,
+    this.audioDenoise = 0,
+    this.removeHum = false,
+    this.normalizeLoudness = false,
+    this.codec = VideoCodec.h264,
+    this.quality = 50,
+    this.speed = EncodeSpeed.balanced,
+  });
+
+  /// A starting point tuned for [medium].
+  ///
+  /// The presets clean up what the medium added by accident (noise, chroma
+  /// smear, compression blocks) and keep what makes it recognizable (grain,
+  /// frame rate, softness, color palette).
+  factory EnhanceSettings.preset(Medium medium, Strength strength) {
+    return switch (medium) {
+      .film => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 20,
+          denoise: 30,
+          deflicker: true,
+          keepTexture: 30,
+          autoLevels: 10,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 40,
+          denoise: 55,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 30,
+          deflicker: true,
+          keepTexture: 15,
+          autoWhiteBalance: 25,
+          autoLevels: 15,
+          sharpen: 10,
+          grain: 6,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 70,
+          denoise: 80,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 50,
+          deflicker: true,
+          autoWhiteBalance: 45,
+          autoLevels: 30,
+          clarity: 20,
+          sharpen: 20,
+          grain: 10,
+          outputHeight: OutputHeight.h1440,
+        ),
+      },
+      .vhs => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 20,
+          trimBottom: 6,
+          denoise: 15,
+          chromaDenoise: 30,
+          deblock: 20,
+          keepTexture: 30,
+          autoLevels: 10,
+          audioDenoise: 20,
+          removeHum: true,
+          outputHeight: OutputHeight.h720,
+          sharpen: 10,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 35,
+          trimBottom: 6,
+          denoise: 30,
+          chromaDenoise: 55,
+          deblock: 35,
+          keepTexture: 15,
+          autoLevels: 20,
+          saturation: 5,
+          audioDenoise: 35,
+          removeHum: true,
+          normalizeLoudness: true,
+          outputHeight: OutputHeight.h1080,
+          clarity: 10,
+          sharpen: 25,
+          grain: 6,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 60,
+          trimBottom: 6,
+          denoise: 45,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 80,
+          deblock: 55,
+          keepTexture: 5,
+          autoWhiteBalance: 15,
+          autoLevels: 35,
+          saturation: 8,
+          audioDenoise: 55,
+          removeHum: true,
+          normalizeLoudness: true,
+          outputHeight: OutputHeight.h1080,
+          clarity: 25,
+          sharpen: 40,
+          grain: 10,
+        ),
+      },
+      .dv => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 20,
+          denoise: 10,
+          deblock: 20,
+          keepTexture: 30,
+          outputHeight: OutputHeight.h720,
+          sharpen: 10,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 40,
+          denoise: 20,
+          chromaDenoise: 25,
+          deblock: 35,
+          keepTexture: 15,
+          autoLevels: 10,
+          audioDenoise: 15,
+          outputHeight: OutputHeight.h1080,
+          clarity: 10,
+          sharpen: 25,
+          grain: 4,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 70,
+          denoise: 35,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 45,
+          deblock: 55,
+          keepTexture: 5,
+          autoLevels: 25,
+          audioDenoise: 30,
+          normalizeLoudness: true,
+          outputHeight: OutputHeight.h1080,
+          clarity: 20,
+          sharpen: 40,
+          grain: 6,
+        ),
+      },
+    };
+  }
+
+  factory EnhanceSettings.fromJson(Map<String, Object?> json) {
+    const defaults = EnhanceSettings();
+    T pick<T extends Enum>(String key, List<T> values, T fallback) {
+      final name = json[key];
+      return values.firstWhere((v) => v.name == name, orElse: () => fallback);
+    }
+
+    int integer(String key, int fallback) =>
+        (json[key] as num?)?.round() ?? fallback;
+    double decimal(String key, double fallback) =>
+        (json[key] as num?)?.toDouble() ?? fallback;
+    bool flag(String key, bool fallback) => json[key] as bool? ?? fallback;
+
+    return EnhanceSettings(
+      autoCrop: flag('autoCrop', defaults.autoCrop),
+      trimLeft: decimal('trimLeft', defaults.trimLeft),
+      trimTop: decimal('trimTop', defaults.trimTop),
+      trimRight: decimal('trimRight', defaults.trimRight),
+      trimBottom: decimal('trimBottom', defaults.trimBottom),
+      deinterlace: pick(
+        'deinterlace',
+        DeinterlaceMode.values,
+        defaults.deinterlace,
+      ),
+      removeDuplicateFrames: flag(
+        'removeDuplicateFrames',
+        defaults.removeDuplicateFrames,
+      ),
+      stabilize: integer('stabilize', defaults.stabilize),
+      stabilizeEdges: pick(
+        'stabilizeEdges',
+        StabilizeEdges.values,
+        defaults.stabilizeEdges,
+      ),
+      denoise: integer('denoise', defaults.denoise),
+      denoiseQuality: pick(
+        'denoiseQuality',
+        DenoiseQuality.values,
+        defaults.denoiseQuality,
+      ),
+      chromaDenoise: integer('chromaDenoise', defaults.chromaDenoise),
+      deblock: integer('deblock', defaults.deblock),
+      dustRemoval: integer('dustRemoval', defaults.dustRemoval),
+      deflicker: flag('deflicker', defaults.deflicker),
+      autoWhiteBalance: integer('autoWhiteBalance', defaults.autoWhiteBalance),
+      autoLevels: integer('autoLevels', defaults.autoLevels),
+      brightness: integer('brightness', defaults.brightness),
+      contrast: integer('contrast', defaults.contrast),
+      saturation: integer('saturation', defaults.saturation),
+      midtones: integer('midtones', defaults.midtones),
+      warmth: integer('warmth', defaults.warmth),
+      outputHeight: pick(
+        'outputHeight',
+        OutputHeight.values,
+        defaults.outputHeight,
+      ),
+      sharpen: integer('sharpen', defaults.sharpen),
+      clarity: integer('clarity', defaults.clarity),
+      keepTexture: integer('keepTexture', defaults.keepTexture),
+      grain: integer('grain', defaults.grain),
+      audioDenoise: integer('audioDenoise', defaults.audioDenoise),
+      removeHum: flag('removeHum', defaults.removeHum),
+      normalizeLoudness: flag('normalizeLoudness', defaults.normalizeLoudness),
+      codec: pick('codec', VideoCodec.values, defaults.codec),
+      quality: integer('quality', defaults.quality),
+      speed: pick('speed', EncodeSpeed.values, defaults.speed),
+    );
+  }
+
+  final bool autoCrop;
+  final double trimLeft;
+  final double trimTop;
+  final double trimRight;
+  final double trimBottom;
+  final DeinterlaceMode deinterlace;
+  final bool removeDuplicateFrames;
+  final int stabilize;
+  final StabilizeEdges stabilizeEdges;
+
+  final int denoise;
+  final DenoiseQuality denoiseQuality;
+  final int chromaDenoise;
+  final int deblock;
+  final int dustRemoval;
+  final bool deflicker;
+
+  final int autoWhiteBalance;
+  final int autoLevels;
+  final int brightness;
+  final int contrast;
+  final int saturation;
+  final int midtones;
+  final int warmth;
+
+  final OutputHeight outputHeight;
+  final int sharpen;
+  final int clarity;
+
+  final int keepTexture;
+  final int grain;
+
+  final int audioDenoise;
+  final bool removeHum;
+  final bool normalizeLoudness;
+
+  final VideoCodec codec;
+  final int quality;
+  final EncodeSpeed speed;
+
+  EnhanceSettings copyWith({
+    bool? autoCrop,
+    double? trimLeft,
+    double? trimTop,
+    double? trimRight,
+    double? trimBottom,
+    DeinterlaceMode? deinterlace,
+    bool? removeDuplicateFrames,
+    int? stabilize,
+    StabilizeEdges? stabilizeEdges,
+    int? denoise,
+    DenoiseQuality? denoiseQuality,
+    int? chromaDenoise,
+    int? deblock,
+    int? dustRemoval,
+    bool? deflicker,
+    int? autoWhiteBalance,
+    int? autoLevels,
+    int? brightness,
+    int? contrast,
+    int? saturation,
+    int? midtones,
+    int? warmth,
+    OutputHeight? outputHeight,
+    int? sharpen,
+    int? clarity,
+    int? keepTexture,
+    int? grain,
+    int? audioDenoise,
+    bool? removeHum,
+    bool? normalizeLoudness,
+    VideoCodec? codec,
+    int? quality,
+    EncodeSpeed? speed,
+  }) {
+    return EnhanceSettings(
+      autoCrop: autoCrop ?? this.autoCrop,
+      trimLeft: trimLeft ?? this.trimLeft,
+      trimTop: trimTop ?? this.trimTop,
+      trimRight: trimRight ?? this.trimRight,
+      trimBottom: trimBottom ?? this.trimBottom,
+      deinterlace: deinterlace ?? this.deinterlace,
+      removeDuplicateFrames:
+          removeDuplicateFrames ?? this.removeDuplicateFrames,
+      stabilize: stabilize ?? this.stabilize,
+      stabilizeEdges: stabilizeEdges ?? this.stabilizeEdges,
+      denoise: denoise ?? this.denoise,
+      denoiseQuality: denoiseQuality ?? this.denoiseQuality,
+      chromaDenoise: chromaDenoise ?? this.chromaDenoise,
+      deblock: deblock ?? this.deblock,
+      dustRemoval: dustRemoval ?? this.dustRemoval,
+      deflicker: deflicker ?? this.deflicker,
+      autoWhiteBalance: autoWhiteBalance ?? this.autoWhiteBalance,
+      autoLevels: autoLevels ?? this.autoLevels,
+      brightness: brightness ?? this.brightness,
+      contrast: contrast ?? this.contrast,
+      saturation: saturation ?? this.saturation,
+      midtones: midtones ?? this.midtones,
+      warmth: warmth ?? this.warmth,
+      outputHeight: outputHeight ?? this.outputHeight,
+      sharpen: sharpen ?? this.sharpen,
+      clarity: clarity ?? this.clarity,
+      keepTexture: keepTexture ?? this.keepTexture,
+      grain: grain ?? this.grain,
+      audioDenoise: audioDenoise ?? this.audioDenoise,
+      removeHum: removeHum ?? this.removeHum,
+      normalizeLoudness: normalizeLoudness ?? this.normalizeLoudness,
+      codec: codec ?? this.codec,
+      quality: quality ?? this.quality,
+      speed: speed ?? this.speed,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'autoCrop': autoCrop,
+    'trimLeft': trimLeft,
+    'trimTop': trimTop,
+    'trimRight': trimRight,
+    'trimBottom': trimBottom,
+    'deinterlace': deinterlace.name,
+    'removeDuplicateFrames': removeDuplicateFrames,
+    'stabilize': stabilize,
+    'stabilizeEdges': stabilizeEdges.name,
+    'denoise': denoise,
+    'denoiseQuality': denoiseQuality.name,
+    'chromaDenoise': chromaDenoise,
+    'deblock': deblock,
+    'dustRemoval': dustRemoval,
+    'deflicker': deflicker,
+    'autoWhiteBalance': autoWhiteBalance,
+    'autoLevels': autoLevels,
+    'brightness': brightness,
+    'contrast': contrast,
+    'saturation': saturation,
+    'midtones': midtones,
+    'warmth': warmth,
+    'outputHeight': outputHeight.name,
+    'sharpen': sharpen,
+    'clarity': clarity,
+    'keepTexture': keepTexture,
+    'grain': grain,
+    'audioDenoise': audioDenoise,
+    'removeHum': removeHum,
+    'normalizeLoudness': normalizeLoudness,
+    'codec': codec.name,
+    'quality': quality,
+    'speed': speed.name,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is EnhanceSettings &&
+      _values(this).indexed.every((e) => e.$2 == _values(other)[e.$1]);
+
+  @override
+  int get hashCode => Object.hashAll(_values(this));
+
+  static List<Object?> _values(EnhanceSettings s) => s.toJson().values.toList();
+}
