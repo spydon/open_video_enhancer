@@ -27,8 +27,14 @@ jobs:
           channel: stable
           flutter-version: ${{ steps.flutter-version.outputs.version }}
           cache: true
-      - name: Install ffmpeg
-        run: brew install ffmpeg
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: |
+          tool/fetch_tools.sh
+          echo "OPEN_VIDEO_ENHANCER_TOOLS=$PWD/vendor/Helpers" >> "$GITHUB_ENV"
       - name: Install dependencies
         run: flutter pub get
       - name: Check formatting
@@ -42,6 +48,8 @@ jobs:
     name: Build macOS application
     runs-on: macos-latest
     timeout-minutes: 30
+    env:
+      APP: build/macos/Build/Products/Release/open_video_enhancer.app
     steps:
       - uses: actions/checkout@v7
       - name: Read the minimum Flutter version from pubspec.yaml
@@ -52,11 +60,21 @@ jobs:
           channel: stable
           flutter-version: ${{ steps.flutter-version.outputs.version }}
           cache: true
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
       - name: Build
         run: flutter build macos --release
+      - name: Bundle and sign the tools
+        run: tool/bundle_tools.sh "$APP"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$APP"
       - name: Inspect the application bundle
         run: |
-          app=build/macos/Build/Products/Release/open_video_enhancer.app
-          lipo -archs "$app/Contents/MacOS/open_video_enhancer"
-          codesign --display --verbose=2 "$app"
-          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo -archs "$APP/Contents/MacOS/open_video_enhancer"
+          codesign --display --verbose=2 "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          du -sh "$APP" "$APP/Contents/Helpers" "$APP/Contents/Resources"

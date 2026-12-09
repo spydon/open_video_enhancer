@@ -79,6 +79,12 @@ jobs:
           channel: stable
           flutter-version: ${{ steps.flutter-version.outputs.version }}
           cache: true
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
       - name: Build
         run: flutter build macos --release
       - name: Prepare the application bundle
@@ -87,15 +93,23 @@ jobs:
           app="$staging/Open Video Enhancer.app"
           mkdir -p "$staging"
           ditto build/macos/Build/Products/Release/open_video_enhancer.app "$app"
-          codesign --force --deep --sign - --preserve-metadata=entitlements,flags,runtime "$app"
-          codesign --verify --deep --strict --verbose=2 "$app"
+          tool/bundle_tools.sh "$app"
           codesign --display --verbose=2 "$app"
           lipo -archs "$app/Contents/MacOS/open_video_enhancer"
           ln -s /Applications "$staging/Applications"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$RUNNER_TEMP/dmg/Open Video Enhancer.app"
       - name: Create the DMG
         run: |
           hdiutil create -volname "Open Video Enhancer" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO -ov "$DMG"
           hdiutil verify "$DMG"
+      - name: Verify the bundled tools inside the DMG
+        run: |
+          mount="$RUNNER_TEMP/mount"
+          mkdir -p "$mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$DMG"
+          tool/verify_tools.sh "$mount/Open Video Enhancer.app"
+          hdiutil detach "$mount"
       - uses: actions/upload-artifact@v7
         with:
           name: macos-dmg
@@ -122,6 +136,8 @@ jobs:
           name: macos-dmg
       - name: Extract the release notes from CHANGELOG.md
         run: awk -v version="$VERSION" '/^## /{flag=($2==version); next} flag' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+      - name: Fetch the source archives of the bundled tools
+        run: tool/fetch_tools.sh --sources "$RUNNER_TEMP/sources"
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,7 +146,7 @@ jobs:
           if [[ "${VERSION%%+*}" == *-* ]]; then
             prerelease=(--prerelease)
           fi
-          gh release create "$TAG" "$DMG" \
+          gh release create "$TAG" "$DMG" THIRD_PARTY_NOTICES.md "$RUNNER_TEMP"/sources/* \
             --verify-tag \
             --title "Open Video Enhancer $TAG" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
