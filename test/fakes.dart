@@ -158,10 +158,13 @@ class FakeRun implements FfmpegRun {
 class FakeRunner implements FfmpegRunner {
   FakeRunner({
     Set<String> filters = const {'vidstabdetect', 'vidstabtransform'},
+    bool motionCompensation = false,
   }) : tools = FfmpegTools(
          ffmpeg: 'ffmpeg',
          ffprobe: 'ffprobe',
+         vspipe: motionCompensation ? '/tools/vspipe' : null,
          filters: filters,
+         motionCompensation: motionCompensation,
        );
 
   /// Whether runs finish on their own right after they start.
@@ -171,6 +174,10 @@ class FakeRunner implements FfmpegRunner {
 
   @override
   final FfmpegTools tools;
+
+  @override
+  Future<int?> Function(String directory) get freeSpace =>
+      (_) async => null;
 
   @override
   Future<FfmpegRun> start(

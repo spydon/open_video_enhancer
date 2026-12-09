@@ -105,6 +105,161 @@ void main() {
     expect(File(motionFile).existsSync(), isFalse);
   });
 
+  group('piped steps', () {
+    late String producer;
+    late String output;
+
+    setUp(() {
+      producer = p.join(directory.path, 'vspipe');
+      Link(producer).createSync('/bin/sh');
+      output = p.join(directory.path, 'output');
+    });
+
+    FfmpegPlan piped(String produce, String consume) => FfmpegPlan([
+      FfmpegStep(
+        label: 'Piping',
+        arguments: ['-c', consume, output],
+        duration: const Duration(seconds: 10),
+        producer: ExternalCommand(producer, ['-c', produce, motionFile]),
+      ),
+    ]);
+
+    bool runs(int pid) =>
+        Process.runSync('/bin/kill', ['-0', '$pid']).exitCode == 0;
+
+    test('feed what one program writes into the next', () async {
+      final run = await runner.run(
+        piped(r'printf "frame 1\nframe 2\n"', 'cat > "\$0"; $finished'),
+      );
+      final progress = run.progress.toList();
+      await run.done;
+
+      expect(File(output).readAsStringSync(), 'frame 1\nframe 2\n');
+      expect((await progress).single.fraction, 1);
+    });
+
+    test('report the error output of a failing producer', () async {
+      final run = await runner.run(
+        piped(
+          'echo "Script evaluation failed" >&2; exit 2',
+          'cat > /dev/null; $finished',
+        ),
+      );
+      await expectLater(
+        run.done,
+        throwsA(
+          isA<FfmpegException>()
+              .having((error) => error.program, 'program', 'vspipe')
+              .having((error) => error.exitCode, 'exitCode', 2)
+              .having((error) => error.log, 'log', contains('evaluation')),
+        ),
+      );
+    });
+
+    test('stop the producer when the consumer fails', () async {
+      final run = await runner.run(
+        piped(
+          r'echo $$ > "$0"; exec yes',
+          'head -c 100 > /dev/null; echo "Invalid filter" >&2; exit 5',
+        ),
+      );
+      await expectLater(
+        run.done,
+        throwsA(
+          isA<FfmpegException>()
+              .having((error) => error.program, 'program', 'sh')
+              .having((error) => error.exitCode, 'exitCode', 5)
+              .having((error) => error.log, 'log', contains('Invalid filter')),
+        ),
+      );
+      expect(
+        runs(int.parse(File(motionFile).readAsStringSync().trim())),
+        isFalse,
+      );
+    });
+
+    test('stop the producer once the consumer has all it needs', () async {
+      final run = await runner.run(
+        piped(r'exec yes', 'head -c 100 > "\$0"; $finished'),
+      );
+      await run.done;
+      expect(File(output).lengthSync(), 100);
+    });
+
+    test('stop both programs when cancelled', () async {
+      final run = await runner.run(
+        piped(r'echo $$ > "$0"; exec sleep 30', 'touch "\$0"; exec cat'),
+      );
+      await waitFor(motionFile);
+      await waitFor(output);
+      run.cancel();
+      await expectLater(run.done, throwsA(isA<FfmpegCancelledException>()));
+      expect(
+        runs(int.parse(File(motionFile).readAsStringSync().trim())),
+        isFalse,
+      );
+    });
+  });
+
+  group('plans', () {
+    test('write prepared files first and delete them afterwards', () async {
+      final script = p.join(directory.path, 'script.vpy');
+      final copy = p.join(directory.path, 'copy');
+      final run = await runner.run(
+        FfmpegPlan(
+          [
+            FfmpegStep(
+              label: 'Copying',
+              arguments: ['-c', 'cat "\$0" > "\$1"; $finished', script, copy],
+              duration: const Duration(seconds: 10),
+            ),
+          ],
+          preparedFiles: {script: 'print("degrain")\n'},
+        ),
+      );
+      await run.done;
+      expect(File(copy).readAsStringSync(), 'print("degrain")\n');
+      expect(File(script).existsSync(), isFalse);
+    });
+
+    test('fail before the first step when the disk is too full', () async {
+      final full = FfmpegRunner(runner.tools, freeSpace: (_) async => 1000);
+      final run = await full.run(
+        FfmpegPlan([
+          step('touch "\$0"; $finished', argument: secondStarted),
+        ], space: SpaceNeed(directory: directory.path, bytes: 4500000000)),
+      );
+      await expectLater(
+        run.done,
+        throwsA(
+          isA<InsufficientSpaceException>().having(
+            (error) => '$error',
+            'message',
+            allOf(contains('4.5 GB'), contains(directory.path)),
+          ),
+        ),
+      );
+      expect(File(secondStarted).existsSync(), isFalse);
+    });
+
+    test('start when the free space is enough or unknown', () async {
+      for (final free in [5000000000, null]) {
+        final roomy = FfmpegRunner(runner.tools, freeSpace: (_) async => free);
+        final run = await roomy.run(
+          FfmpegPlan([
+            step(finished),
+          ], space: const SpaceNeed(directory: '/', bytes: 4500000000)),
+        );
+        await run.done;
+      }
+    });
+
+    test('measure the free space of a directory', () async {
+      expect(await FfmpegRunner.freeSpaceIn(directory.path), greaterThan(0));
+      expect(await FfmpegRunner.freeSpaceIn('/does/not/exist'), isNull);
+    });
+  });
+
   group('captured values', () {
     late String result;
 
@@ -312,6 +467,104 @@ Filters:
           ),
           isNull,
         );
+      });
+    });
+
+    test('looks for vspipe next to the located ffmpeg', () {
+      expect(
+        FfmpegTools.vspipeNextTo('/Applications/Enhancer.app/Contents/Helpers'),
+        '/Applications/Enhancer.app/Contents/Resources/vapoursynth/vspipe',
+      );
+      expect(
+        FfmpegTools.vspipeNextTo('/repository/vendor/Helpers'),
+        '/repository/vendor/Resources/vapoursynth/vspipe',
+      );
+    });
+
+    group('motion compensation', () {
+      late Directory root;
+
+      setUp(() => root = Directory.systemTemp.createTempSync('vspipe_test'));
+
+      tearDown(() => root.deleteSync(recursive: true));
+
+      String script(String body) {
+        final file = File(p.join(root.path, 'vspipe'))
+          ..writeAsStringSync('#!/bin/sh\n$body\n');
+        Process.runSync('/bin/chmod', ['+x', file.path]);
+        return file.path;
+      }
+
+      test('is found with the bundled layout', () {
+        final helpers = Directory(p.join(root.path, 'vendor', 'Helpers'))
+          ..createSync(recursive: true);
+        for (final tool in ['ffmpeg', 'ffprobe']) {
+          File(p.join(helpers.path, tool)).writeAsStringSync('');
+        }
+        final withoutVapourSynth = FfmpegTools.locate(
+          preferredDirectory: helpers.path,
+          environment: const {},
+          runs: (_) => true,
+        );
+        expect(withoutVapourSynth!.vspipe, isNull);
+
+        final vspipe = File(
+          p.join(root.path, 'vendor', 'Resources', 'vapoursynth', 'vspipe'),
+        )..createSync(recursive: true);
+        final tools = FfmpegTools.locate(
+          preferredDirectory: helpers.path,
+          environment: const {},
+          runs: (_) => true,
+        );
+        expect(tools!.vspipe, vspipe.path);
+        expect(tools.knownMotionCompensation, isNull);
+      });
+
+      test('is available when the probe script runs', () async {
+        final tools = FfmpegTools(
+          ffmpeg: 'ffmpeg',
+          ffprobe: 'ffprobe',
+          vspipe: script(r'[ "$1" = --info ] && grep -q core.mv.Degrain1 "$2"'),
+        );
+        expect(await tools.motionCompensation, isTrue);
+        expect(tools.knownMotionCompensation, isTrue);
+      });
+
+      test('is unavailable when VapourSynth fails to start', () async {
+        final failing = script(
+          'echo "No module named vapoursynth" >&2; exit 1',
+        );
+        expect(await FfmpegTools.probeVapourSynth(failing), isFalse);
+        expect(
+          await FfmpegTools.probeVapourSynth(p.join(root.path, 'missing')),
+          isFalse,
+        );
+        final tools = FfmpegTools(ffmpeg: 'ffmpeg', ffprobe: 'ffprobe');
+        expect(await tools.motionCompensation, isFalse);
+      });
+
+      test('is unavailable when VapourSynth hangs', () async {
+        final hanging = script('exec sleep 30');
+        final stopwatch = Stopwatch()..start();
+        expect(
+          await FfmpegTools.probeVapourSynth(
+            hanging,
+            timeout: const Duration(milliseconds: 200),
+          ),
+          isFalse,
+        );
+        expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
+      });
+
+      test('can be injected', () async {
+        final tools = FfmpegTools(
+          ffmpeg: 'ffmpeg',
+          ffprobe: 'ffprobe',
+          vspipe: '/missing/vspipe',
+          motionCompensation: true,
+        );
+        expect(tools.knownMotionCompensation, isTrue);
+        expect(await tools.motionCompensation, isTrue);
       });
     });
 

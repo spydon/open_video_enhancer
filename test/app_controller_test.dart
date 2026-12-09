@@ -62,6 +62,37 @@ void main() {
       expect(controller.medium, Medium.film);
     });
 
+    test('picks motion compensation for film when it is available', () async {
+      final fake = FakeRunner(motionCompensation: true);
+      final film = AppController(
+        workDirectory: directory,
+        analyzer: FakeAnalyzer(filmAnalysis),
+        runner: fake,
+        previewDelay: const Duration(milliseconds: 10),
+      );
+      addTearDown(film.dispose);
+      expect(film.motionCompensation, isTrue);
+      await film.openVideo('/movies/film.mp4');
+      await settle();
+
+      expect(
+        film.settings,
+        EnhanceSettings.preset(.film, .balanced, motionCompensation: true),
+      );
+      expect(film.isCustomized, isFalse);
+      expect(film.builder!.vspipe, fake.tools.vspipe);
+      expect(film.builder!.degrainsWithMotion, isTrue);
+      expect(fake.runs.single.plan.steps.last.producer, isNotNull);
+    });
+
+    test('keeps the ffmpeg presets without motion compensation', () async {
+      analyzer.analysis = filmAnalysis;
+      await controller.openVideo('/movies/film.mp4');
+      expect(controller.motionCompensation, isFalse);
+      expect(controller.settings, EnhanceSettings.preset(.film, .balanced));
+      expect(controller.builder!.vspipe, isNull);
+    });
+
     test('reports files that cannot be read', () async {
       analyzer.failure = const FormatException('The file has no video stream.');
       await controller.openVideo('/movies/song.mp3');

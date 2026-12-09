@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
@@ -55,12 +56,18 @@ class OutputGeometry {
 /// balance white, denoise, correct color, scale, sharpen and finally add
 /// grain. Stabilizing comes before every filter that compares neighboring
 /// frames, so that those filters see the same spot at the same place.
+///
+/// Motion compensated noise removal runs in VapourSynth. A first ffmpeg run
+/// then writes everything up to the noise removal to a lossless file, which
+/// `vspipe` reads and pipes into a second ffmpeg run that does the rest.
+/// White balance moves behind the noise removal in that case.
 class FfmpegCommandBuilder {
   FfmpegCommandBuilder({
     required this.analysis,
     required this.settings,
     this.range = const TimeRange(),
     this.stabilizer = Stabilizer.deshake,
+    this.vspipe,
     String? temporaryDirectory,
   }) : temporaryDirectory = temporaryDirectory ?? Directory.systemTemp.path;
 
@@ -69,10 +76,16 @@ class FfmpegCommandBuilder {
   final TimeRange range;
   final Stabilizer stabilizer;
 
+  /// The wrapper that runs `vspipe` when motion compensated noise removal is
+  /// available, null when it is not. Without it [DenoiseQuality.motion]
+  /// falls back to [DenoiseQuality.best].
+  final String? vspipe;
+
   /// Where steps of a plan leave files for the steps after them.
   final String temporaryDirectory;
 
   static const analyzingLabel = 'Analyzing camera motion';
+  static const preparingLabel = 'Preparing the frames';
   static const enhancingLabel = 'Enhancing';
   static const previewLabel = 'Rendering the preview';
 
@@ -81,6 +94,14 @@ class FfmpegCommandBuilder {
   static const stabilizerContext = Duration(milliseconds: 1250);
 
   static var _serial = 0;
+
+  /// The bytes per pixel that the lossless frames in front of the motion
+  /// compensated noise removal take at most, measured on grainy film and
+  /// noisy tape. Raw frames take 1.5.
+  static const intermediateBytesPerPixel = 0.6;
+
+  /// Space that is kept free on top of the lossless frames.
+  static const spaceReserve = 256 * 1024 * 1024;
 
   static const _workingFormat = 'yuv420p';
   static const _copyableAudioCodecs = {'aac', 'alac', 'mp3', 'ac3'};
@@ -103,6 +124,30 @@ class FfmpegCommandBuilder {
   /// of their own.
   bool get analyzesMotion =>
       settings.stabilize > 0 && stabilizer == Stabilizer.vidStab;
+
+  /// Whether the noise is removed with motion compensation in VapourSynth.
+  bool get degrainsWithMotion =>
+      vspipe != null &&
+      settings.denoise > 0 &&
+      settings.denoiseQuality == DenoiseQuality.motion;
+
+  /// The noise removal that is used for the chosen one, which differs when
+  /// motion compensation is chosen but not available.
+  DenoiseQuality get denoiseMethod =>
+      settings.denoiseQuality == .motion && vspipe == null
+      ? .best
+      : settings.denoiseQuality;
+
+  MotionDegrain get _degrain => MotionDegrain(settings.denoise);
+
+  /// The space the lossless frames of [length] of movie take at most.
+  int intermediateBytes(Duration length) {
+    final picture = geometry.crop ?? _info.fullFrame;
+    final frames = length.inMicroseconds / 1e6 * geometry.frameRate;
+    return (frames * picture.width * picture.height * intermediateBytesPerPixel)
+            .round() +
+        spaceReserve;
+  }
 
   /// The complete video filter graph, from the decoded frame to the encoder.
   /// [motionFile] is where the first pass of the two pass stabilizer wrote
@@ -129,6 +174,37 @@ class FfmpegCommandBuilder {
       duration: outputDuration,
       arguments: (motionFile, values) =>
           _exportArguments(input, outputPath, motionFile, values),
+      degrained: (
+        prepare: (motionFile, intermediate) => _prepareArguments(
+          input: input,
+          graph: '[0:v:0]${_preparedChain(motionFile)}',
+          intermediate: intermediate,
+        ),
+        finish: (intermediate, values) => [
+          ..._globalArguments,
+          ..._degrainedInputs(intermediate),
+          '-vn',
+          ...input,
+          '-filter_complex',
+          '${_degrainedGraph(_outputFormat)}[vout]',
+          '-map',
+          '[vout]',
+          ..._videoEncoderArguments,
+          ..._audioArguments(
+            values,
+            alwaysEncode: false,
+            input: _originalInput,
+          ),
+          '-map_metadata',
+          '$_originalInput',
+          '-movflags',
+          '+faststart',
+          '-progress',
+          'pipe:1',
+          '-nostats',
+          outputPath,
+        ],
+      ),
     );
   }
 
@@ -177,6 +253,16 @@ class FfmpegCommandBuilder {
     final window = context > Duration.zero
         ? (from: filtered > Duration.zero ? filtered : Duration.zero, to: shown)
         : null;
+    if (degrainsWithMotion) {
+      return _degrainedPreviewFramePlan(
+        start: start,
+        shown: shown,
+        context: context,
+        filtered: filtered,
+        beforePath: beforePath,
+        afterPath: afterPath,
+      );
+    }
     return _plan(
       input: input,
       analyzedLength: length,
@@ -189,20 +275,69 @@ class FfmpegCommandBuilder {
         '-filter_complex',
         '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
             '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain()].join(',')}[before];'
-            '[pv_a]${_enhanceChain(_workingFormat, motionFile, window)}[after]',
-        for (final (label, path) in [
-          ('before', beforePath),
-          ('after', afterPath),
-        ]) ...[
-          '-map',
-          '[$label]',
-          '-update',
-          '1',
-          '-compression_level',
-          '1',
-          path,
-        ],
+            '[pv_a]${_enhanceChain(_workingFormat, motionFile, window == null ? null : 'trim=start=${_seconds(window.from)}:end=${_seconds(window.to)}')}[after]',
+        ..._pictureOutput('before', beforePath),
+        ..._pictureOutput('after', afterPath),
       ],
+    );
+  }
+
+  /// Writes the last frame of the filter graph output [label] to [path].
+  List<String> _pictureOutput(String label, String path) => [
+    '-map',
+    '[$label]',
+    '-update',
+    '1',
+    '-compression_level',
+    '1',
+    path,
+  ];
+
+  /// The frame preview with motion compensated noise removal. Frames are
+  /// counted instead of timed, so that the untouched frame of the first run
+  /// and the enhanced frame of the second run are the same frame. The
+  /// lossless frames reach past the shown frame by as many frames as the
+  /// noise removal looks ahead.
+  FfmpegPlan _degrainedPreviewFramePlan({
+    required Duration start,
+    required Duration shown,
+    required Duration context,
+    required Duration filtered,
+    required String beforePath,
+    required String afterPath,
+  }) {
+    final rate = geometry.frameRate;
+    final shownFrame = (shown.inMicroseconds / 1e6 * rate - 1e-6).ceil();
+    final firstFrame = filtered > Duration.zero
+        ? (filtered.inMicroseconds / 1e6 * rate + 1e-6).floor()
+        : 0;
+    final lastFrame = shownFrame + _degrain.lookAhead;
+    final ahead = Duration(microseconds: ((lastFrame + 1) / rate * 1e6).ceil());
+    final length = shown + context > ahead ? shown + context : ahead;
+    final input = _inputArguments(start: start, length: length);
+    return _plan(
+      input: input,
+      analyzedLength: length,
+      label: previewLabel,
+      duration: length,
+      degrained: (
+        prepare: (motionFile, intermediate) => _prepareArguments(
+          input: input,
+          graph:
+              '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
+              '[pv_b]trim=end_frame=$shownFrame,${_beforeChain()}[before];'
+              '[pv_a]${_preparationFilters(motionFile, 'trim=start_frame=$firstFrame:end_frame=$lastFrame').join(',')}',
+          intermediate: intermediate,
+          extraOutputs: _pictureOutput('before', beforePath),
+        ),
+        finish: (intermediate, values) => [
+          ..._globalArguments,
+          ..._degrainedInputs(intermediate),
+          '-filter_complex',
+          '${_degrainedGraph(_workingFormat, endFrame: shownFrame - firstFrame)}[after]',
+          ..._pictureOutput('after', afterPath),
+        ],
+      ),
     );
   }
 
@@ -240,26 +375,52 @@ class FfmpegCommandBuilder {
         motionFile: motionFile,
         values: values,
       ),
+      degrained: (
+        prepare: (motionFile, intermediate) => _prepareArguments(
+          input: input,
+          graph: '[0:v:0]${_preparedChain(motionFile)}',
+          intermediate: intermediate,
+        ),
+        finish: (intermediate, values) => _previewClipArguments(
+          input: input,
+          leadIn: leadIn,
+          outputPath: outputPath,
+          disposable: disposable,
+          values: values,
+          intermediate: intermediate,
+        ),
+      ),
     );
   }
 
+  /// The arguments of the clip, either in one run from [input] or, with an
+  /// [intermediate], from the frames that `vspipe` delivers next to the
+  /// untouched [input].
   List<String> _previewClipArguments({
     required List<String> input,
     required Duration leadIn,
     required String outputPath,
     required bool disposable,
-    required String? motionFile,
     required PlanValues values,
+    String? motionFile,
+    String? intermediate,
   }) {
     final cap = geometry.height > 1080 ? ',scale=-2:1080:flags=bicubic' : '';
+    final original = intermediate == null ? 0 : _originalInput;
     return [
       ..._globalArguments,
+      if (intermediate != null) ..._degrainedInputs(intermediate),
       ...input,
       '-filter_complex',
-      '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
-          '[pv_b]${_beforeChain()}$cap[pv_l];'
-          '[pv_a]${_enhanceChain(_workingFormat, motionFile)}$cap[pv_r];'
-          '[pv_l][pv_r]hstack=inputs=2[vout]',
+      if (intermediate == null)
+        '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
+            '[pv_b]${_beforeChain()}$cap[pv_l];'
+            '[pv_a]${_enhanceChain(_workingFormat, motionFile)}$cap[pv_r];'
+            '[pv_l][pv_r]hstack=inputs=2[vout]'
+      else
+        '[$original:v:0]${_timingChain()},$_renumber,${_beforeChain()}$cap[pv_l];'
+            '${_degrainedGraph(_workingFormat)}$cap[pv_r];'
+            '[pv_l][pv_r]hstack=inputs=2[vout]',
       '-map',
       '[vout]',
       '-c:v',
@@ -270,7 +431,7 @@ class FfmpegCommandBuilder {
       disposable ? '14' : '20',
       '-pix_fmt',
       _workingFormat,
-      ..._audioArguments(values, alwaysEncode: true),
+      ..._audioArguments(values, alwaysEncode: true, input: original),
       if (leadIn > Duration.zero) ...['-ss', _seconds(leadIn)],
       '-movflags',
       '+faststart',
@@ -301,19 +462,29 @@ class FfmpegCommandBuilder {
   /// crop, so that it sees exactly the frames the last step sees. When the
   /// plan writes [sound], passes that sample the noise and measure the
   /// loudness of the cleaned sound of that part come next.
+  ///
+  /// With motion compensated noise removal the last step is replaced by the
+  /// two steps of [degrained]: one that writes the lossless frames in front
+  /// of the noise removal and one that reads them from `vspipe`.
   FfmpegPlan _plan({
     required List<String> input,
     required Duration analyzedLength,
     required String label,
     required Duration duration,
-    required List<String> Function(String? motionFile, PlanValues values)
-    arguments,
+    List<String> Function(String? motionFile, PlanValues values)? arguments,
     ({List<String> input, Duration length})? sound,
+    _DegrainedArguments? degrained,
   }) {
-    final motionFile = analyzesMotion
-        ? p.join(temporaryDirectory, 'motion_${pid}_${++_serial}.trf')
-        : null;
+    final serial = ++_serial;
+    String temporary(String name) =>
+        p.join(temporaryDirectory, '${name}_${pid}_$serial');
+    final motionFile = analyzesMotion ? '${temporary('motion')}.trf' : null;
     final cleanup = soundCleanup;
+    final vspipe = this.vspipe;
+    final degrain = _degrain;
+    final (intermediate, script) = degrained != null && degrainsWithMotion
+        ? ('${temporary('frames')}.mkv', '${temporary('degrain')}.vpy')
+        : (null, null);
     return FfmpegPlan(
       [
         if (motionFile != null)
@@ -338,14 +509,122 @@ class FfmpegCommandBuilder {
         if (sound != null && cleanup.samplesProfile) cleanup.profileStep(),
         if (sound != null && cleanup.measuresLoudness)
           cleanup.loudnessStep(sound.input, sound.length),
-        FfmpegStep.dependent(
-          label: label,
-          duration: duration,
-          arguments: (values) => arguments(motionFile, values),
-        ),
+        if (degrained != null &&
+            vspipe != null &&
+            intermediate != null &&
+            script != null) ...[
+          FfmpegStep(
+            label: preparingLabel,
+            duration: analyzedLength,
+            weight: 0.4,
+            arguments: degrained.prepare(motionFile, intermediate),
+          ),
+          FfmpegStep.dependent(
+            label: label,
+            duration: duration,
+            arguments: (values) => degrained.finish(intermediate, values),
+            producer: degrain.command(
+              vspipe: vspipe,
+              script: script,
+              source: intermediate,
+              frameRateNumerator: geometry.frameRateNumerator,
+              frameRateDenominator: geometry.frameRateDenominator,
+            ),
+          ),
+        ] else if (arguments != null)
+          FfmpegStep.dependent(
+            label: label,
+            duration: duration,
+            arguments: (values) => arguments(motionFile, values),
+          ),
       ],
-      temporaryFiles: [?motionFile],
+      temporaryFiles: [?motionFile, ?intermediate],
+      preparedFiles: {?script: MotionDegrain.script},
+      space: intermediate == null
+          ? null
+          : SpaceNeed(
+              directory: temporaryDirectory,
+              bytes: intermediateBytes(analyzedLength),
+            ),
     );
+  }
+
+  /// The input index of the movie itself in the run that reads the frames
+  /// from `vspipe`, after the pipe and the lossless frames.
+  int get _originalInput => settings.keepTexture > 0 ? 2 : 1;
+
+  /// Numbers the frames from 0 at the output frame rate, which lines up the
+  /// frames that come out of `vspipe` with those read from files.
+  String get _renumber =>
+      'settb=${geometry.frameRateDenominator}/${geometry.frameRateNumerator},'
+      'setpts=N';
+
+  /// Writes the frames that [graph] makes from [input] losslessly to
+  /// [intermediate], for the motion compensated noise removal.
+  List<String> _prepareArguments({
+    required List<String> input,
+    required String graph,
+    required String intermediate,
+    List<String> extraOutputs = const [],
+  }) => [
+    ..._globalArguments,
+    ...input,
+    '-an',
+    '-filter_complex',
+    '$graph,format=$_workingFormat[prepared]',
+    ...extraOutputs,
+    '-map',
+    '[prepared]',
+    '-c:v',
+    'ffv1',
+    '-level',
+    '3',
+    '-slices',
+    '16',
+    '-slicecrc',
+    '0',
+    '-progress',
+    'pipe:1',
+    '-nostats',
+    intermediate,
+  ];
+
+  /// The frames from `vspipe` as the first input, and the lossless frames
+  /// in front of the noise removal as the second when texture is kept.
+  List<String> _degrainedInputs(String intermediate) => [
+    '-f',
+    'yuv4mpegpipe',
+    '-i',
+    'pipe:0',
+    if (settings.keepTexture > 0) ...['-i', intermediate],
+  ];
+
+  /// The filters behind the motion compensated noise removal, starting at
+  /// the inputs of [_degrainedInputs]. An [endFrame] keeps only the frames
+  /// before it.
+  String _degrainedGraph(String pixelFormat, {int? endFrame}) {
+    final start = [
+      _renumber,
+      if (endFrame != null) 'trim=end_frame=$endFrame',
+    ].join(',');
+    final spatial = _degrain.spatialStrength;
+    final chroma = _unit(settings.chromaDenoise);
+    final cleaned = [
+      start,
+      if (spatial > 0) 'hqdn3d=${_number(spatial)}:${_number(spatial)}:0:0',
+      if (chroma > 0) _chromaDenoiseFilter(chroma),
+    ].join(',');
+    final keep = _unit(settings.keepTexture);
+    final denoised = keep > 0
+        ? '[1:v]$start[tx_o];[0:v]$cleaned[tx_d];'
+              '[tx_o][tx_d]blend=all_mode=normal:all_opacity=${_number(keep)}'
+        : '[0:v]$cleaned';
+    final rest = [
+      if (settings.autoWhiteBalance > 0)
+        _whiteBalanceGraph(_unit(settings.autoWhiteBalance)),
+      ..._finishingFilters(pixelFormat),
+    ];
+    return '$denoised,${rest.join(',')}';
   }
 
   List<String> _inputArguments({Duration? start, Duration? length}) => [
@@ -428,6 +707,7 @@ class FfmpegCommandBuilder {
   List<String> _audioArguments(
     PlanValues values, {
     required bool alwaysEncode,
+    int input = 0,
   }) {
     if (!_info.hasAudio) {
       return const ['-an'];
@@ -439,7 +719,7 @@ class FfmpegCommandBuilder {
         _copyableAudioCodecs.contains(_info.audioCodec);
     return [
       '-map',
-      '0:a:0',
+      '$input:a:0',
       if (filters != null) ...['-af', filters],
       if (canCopy) ...[
         '-c:a',
@@ -531,32 +811,50 @@ class FfmpegCommandBuilder {
     'format=$_workingFormat',
   ].join(',');
 
-  /// The enhancing filters. A [window] keeps only the frames inside it once
-  /// the picture is stabilized, which spares the slow filters after the
-  /// stabilizer the frames it only needed to find the camera path.
+  /// The enhancing filters. A [window] filter keeps only the frames inside
+  /// it once the picture is stabilized, which spares the slow filters after
+  /// the stabilizer the frames it only needed to find the camera path.
   String _enhanceChain(
     String pixelFormat, [
     String? motionFile,
-    ({Duration from, Duration to})? window,
-  ]) {
+    String? window,
+  ]) => [
+    ..._preparationFilters(motionFile, window),
+    if (settings.autoWhiteBalance > 0)
+      _whiteBalanceGraph(_unit(settings.autoWhiteBalance)),
+    ?_denoiseGraph(),
+    ..._finishingFilters(pixelFormat),
+  ].join(',');
+
+  /// The filters in front of the white balance and the noise removal, which
+  /// are written to the lossless frames when the noise is removed with
+  /// motion compensation.
+  List<String> _preparationFilters([String? motionFile, String? window]) {
+    final picture = geometry.crop ?? _info.fullFrame;
+    return [
+      if (settings.deblock > 0) _deblockFilter(_unit(settings.deblock)),
+      if (geometry.crop case final crop?) 'crop=$crop',
+      if (settings.stabilize > 0)
+        _stabilizeFilter(_unit(settings.stabilize), picture, motionFile),
+      ?window,
+      if (settings.deflicker) 'deflicker=size=5:mode=am',
+      if (settings.dustRemoval > 0)
+        _dustRemovalGraph(_unit(settings.dustRemoval)),
+    ];
+  }
+
+  /// The cadence and the filters in front of the noise removal.
+  String _preparedChain(String? motionFile) =>
+      [_timingChain(), ..._preparationFilters(motionFile)].join(',');
+
+  /// The filters behind the noise removal: color, scale, sharpen and grain.
+  List<String> _finishingFilters(String pixelFormat) {
     final picture = geometry.crop ?? _info.fullFrame;
     final needsScale =
         picture.width != geometry.width ||
         picture.height != geometry.height ||
         _inputMatrix != _outputMatrix;
     return [
-      if (settings.deblock > 0) _deblockFilter(_unit(settings.deblock)),
-      if (geometry.crop case final crop?) 'crop=$crop',
-      if (settings.stabilize > 0)
-        _stabilizeFilter(_unit(settings.stabilize), picture, motionFile),
-      if (window != null)
-        'trim=start=${_seconds(window.from)}:end=${_seconds(window.to)}',
-      if (settings.deflicker) 'deflicker=size=5:mode=am',
-      if (settings.dustRemoval > 0)
-        _dustRemovalGraph(_unit(settings.dustRemoval)),
-      if (settings.autoWhiteBalance > 0)
-        _whiteBalanceGraph(_unit(settings.autoWhiteBalance)),
-      ?_denoiseGraph(),
       ..._colorFilters(),
       if (settings.clarity > 0)
         _clarityFilter(_unit(settings.clarity), picture.height),
@@ -569,7 +867,7 @@ class FfmpegCommandBuilder {
       if (settings.grain > 0) _grainGraph(_unit(settings.grain)),
       'setsar=1',
       'format=$pixelFormat',
-    ].join(',');
+    ];
   }
 
   String _deblockFilter(double amount) {
@@ -669,7 +967,7 @@ class FfmpegCommandBuilder {
     final chroma = _unit(settings.chromaDenoise);
     final filters = <String>[
       if (amount > 0)
-        ...switch (settings.denoiseQuality) {
+        ...switch (denoiseMethod) {
           .fast => [
             'hqdn3d=${_number(8 * amount)}:${_number(6 * amount)}'
                 ':${_number(12 * amount)}:${_number(9 * amount)}',
@@ -679,7 +977,7 @@ class FfmpegCommandBuilder {
             'hqdn3d=${_number(4 * amount)}:${_number(3 * amount)}'
                 ':${_number(2 * amount)}:${_number(2 * amount)}',
           ],
-          .best => [
+          .best || .motion => [
             _temporalDenoiseFilter(amount),
             'nlmeans=s=${_number(1.5 + 3 * amount)}:p=5:r=7',
           ],
@@ -785,3 +1083,10 @@ class FfmpegCommandBuilder {
   static String _seconds(Duration duration) =>
       (duration.inMicroseconds / 1e6).toStringAsFixed(3);
 }
+
+/// How a plan with motion compensated noise removal makes the arguments of
+/// its two last steps from the temporary file of lossless frames.
+typedef _DegrainedArguments = ({
+  List<String> Function(String? motionFile, String intermediate) prepare,
+  List<String> Function(String intermediate, PlanValues values) finish,
+});

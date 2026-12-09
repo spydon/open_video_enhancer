@@ -1,6 +1,8 @@
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 const _tape = VideoAnalysis(
@@ -600,6 +602,245 @@ void main() {
       expect(
         FfmpegCommandBuilder.filterValue('/plain/path.trf'),
         '/plain/path.trf',
+      );
+    });
+  });
+
+  group('motion compensated noise removal', () {
+    const motion = EnhanceSettings(
+      denoise: 55,
+      denoiseQuality: DenoiseQuality.motion,
+      deflicker: true,
+      autoWhiteBalance: 25,
+    );
+
+    FfmpegCommandBuilder degraining(
+      EnhanceSettings settings, {
+      VideoAnalysis analysis = _film,
+      TimeRange range = const TimeRange(),
+      Stabilizer stabilizer = Stabilizer.deshake,
+    }) => FfmpegCommandBuilder(
+      analysis: analysis,
+      settings: settings,
+      range: range,
+      stabilizer: stabilizer,
+      vspipe: '/tools/vspipe',
+      temporaryDirectory: '/scratch',
+    );
+
+    test('falls back to the best ffmpeg method without VapourSynth', () {
+      final builder = _builder(_film, motion);
+      expect(builder.degrainsWithMotion, isFalse);
+      expect(builder.denoiseMethod, DenoiseQuality.best);
+      final plan = builder.exportPlan('out.mp4');
+      final step = plan.steps.single;
+      expect(step.producer, isNull);
+      expect(
+        _valueAfter(step.arguments, '-filter_complex'),
+        contains('nlmeans'),
+      );
+      expect(plan.preparedFiles, isEmpty);
+      expect(plan.space, isNull);
+    });
+
+    test('runs in one step when nothing is denoised', () {
+      final builder = degraining(motion.copyWith(denoise: 0));
+      expect(builder.degrainsWithMotion, isFalse);
+      expect(builder.exportPlan('out.mp4').steps.single.producer, isNull);
+    });
+
+    test('writes lossless frames and pipes them through vspipe', () {
+      final plan = degraining(motion).exportPlan('out.mp4');
+      final [prepare, enhance] = plan.steps;
+      expect(prepare.label, FfmpegCommandBuilder.preparingLabel);
+      expect(enhance.label, FfmpegCommandBuilder.enhancingLabel);
+
+      final intermediate = prepare.arguments.last;
+      expect(p.dirname(intermediate), '/scratch');
+      expect(intermediate, endsWith('.mkv'));
+      expect(
+        prepare.arguments,
+        containsAllInOrder(['-c:v', 'ffv1', '-level', '3', '-slices', '16']),
+      );
+      final prepared = _valueAfter(prepare.arguments, '-filter_complex');
+      expect(prepared, contains('deflicker'));
+      expect(prepared, endsWith('format=yuv420p[prepared]'));
+      expect(prepared, isNot(contains('grayworld')));
+      expect(prepared, isNot(contains('atadenoise')));
+
+      final producer = enhance.producer!;
+      expect(producer.executable, '/tools/vspipe');
+      expect(producer.arguments, contains('source=$intermediate'));
+      final script = producer.arguments[producer.arguments.length - 2];
+      expect(plan.preparedFiles, {script: MotionDegrain.script});
+      expect(plan.temporaryFiles, [intermediate]);
+
+      final arguments = enhance.arguments;
+      expect(
+        arguments,
+        containsAllInOrder(['-f', 'yuv4mpegpipe', '-i', 'pipe:0']),
+      );
+      expect(arguments, containsAllInOrder(['-vn', '-i', 'film.mp4']));
+      expect(arguments, isNot(contains(intermediate)));
+      final graph = _valueAfter(arguments, '-filter_complex');
+      expect(graph, startsWith('[0:v]settb=1/20,setpts=N,split[wb_o]'));
+      expect(graph, isNot(contains('nlmeans')));
+      expect(graph, isNot(contains('hqdn3d')));
+      expect(graph, endsWith('[vout]'));
+      expect(_valueAfter(arguments, '-map_metadata'), '1');
+      expect(arguments.last, 'out.mp4');
+    });
+
+    test('estimates the space of the lossless frames', () {
+      final builder = degraining(motion);
+      final plan = builder.exportPlan('out.mp4');
+      expect(plan.space!.directory, '/scratch');
+      expect(
+        plan.space!.bytes,
+        (300 * 20 * 1440 * 1080 * 0.6).round() +
+            FfmpegCommandBuilder.spaceReserve,
+      );
+      expect(
+        builder.intermediateBytes(const Duration(minutes: 11)),
+        greaterThan(9e9),
+      );
+    });
+
+    test('blends the texture of the frames before the noise removal', () {
+      final plan = degraining(
+        motion.copyWith(keepTexture: 20),
+        analysis: _tape,
+      ).exportPlan('out.mp4');
+      final arguments = plan.steps.last.arguments;
+      final intermediate = plan.steps.first.arguments.last;
+      expect(
+        arguments,
+        containsAllInOrder([
+          'pipe:0',
+          '-i',
+          intermediate,
+          '-vn',
+          '-i',
+          'tape.mov',
+        ]),
+      );
+      final graph = _valueAfter(arguments, '-filter_complex');
+      expect(graph, startsWith('[1:v]settb=1/25,setpts=N[tx_o];[0:v]'));
+      expect(
+        graph,
+        contains('[tx_o][tx_d]blend=all_mode=normal:all_opacity=0.2'),
+      );
+      expect(arguments, containsAllInOrder(['-map', '2:a:0']));
+      expect(_valueAfter(arguments, '-map_metadata'), '2');
+    });
+
+    test('adds the spatial pass and color noise removal when asked', () {
+      final graph = _valueAfter(
+        degraining(motion.copyWith(denoise: 80, chromaDenoise: 30))
+            .exportPlan('out.mp4')
+            .steps
+            .last
+            .arguments,
+        '-filter_complex',
+      );
+      expect(
+        graph,
+        startsWith('[0:v]settb=1/20,setpts=N,hqdn3d=3:3:0:0,chromanr='),
+      );
+    });
+
+    test('keeps the camera motion pass and the selected range', () {
+      final plan = degraining(
+        motion.copyWith(stabilize: 40),
+        stabilizer: Stabilizer.vidStab,
+        range: const TimeRange(
+          start: Duration(seconds: 30),
+          end: Duration(seconds: 45),
+        ),
+      ).exportPlan('out.mp4');
+      final [analysis, prepare, enhance] = plan.steps;
+      expect(analysis.label, FfmpegCommandBuilder.analyzingLabel);
+      final motionFile = plan.temporaryFiles.first;
+      expect(motionFile, endsWith('.trf'));
+      expect(
+        _valueAfter(prepare.arguments, '-filter_complex'),
+        contains('vidstabtransform=input=$motionFile'),
+      );
+      for (final step in plan.steps) {
+        expect(_valueAfter(step.arguments, '-ss'), '30.000');
+        expect(_valueAfter(step.arguments, '-t'), '15.000');
+      }
+      expect(enhance.duration, const Duration(seconds: 15));
+      expect(plan.total, const Duration(seconds: 15));
+    });
+
+    test('renders a still preview from frames that reach past it', () {
+      final plan = degraining(motion).previewFramePlan(
+        position: const Duration(seconds: 60),
+        beforePath: 'before.png',
+        afterPath: 'after.png',
+      );
+      final [prepare, render] = plan.steps;
+      expect(_valueAfter(prepare.arguments, '-ss'), '59.500');
+      expect(_valueAfter(prepare.arguments, '-t'), '1.150');
+      final prepared = _valueAfter(prepare.arguments, '-filter_complex');
+      expect(prepared, contains('[pv_b]trim=end_frame=16,'));
+      expect(prepared, contains('trim=start_frame=0:end_frame=22'));
+      expect(prepare.arguments, containsAllInOrder(['[before]', 'before.png']));
+      expect(
+        _valueAfter(render.arguments, '-filter_complex'),
+        startsWith('[0:v]settb=1/20,setpts=N,trim=end_frame=16,'),
+      );
+      expect(render.arguments, containsAllInOrder(['[after]', 'after.png']));
+      expect(render.producer, isNotNull);
+    });
+
+    test('skips the frames a still preview only needs for stabilizing', () {
+      final plan =
+          degraining(
+            motion.copyWith(stabilize: 20),
+            stabilizer: Stabilizer.vidStab,
+          ).previewFramePlan(
+            position: const Duration(seconds: 60),
+            beforePath: 'before.png',
+            afterPath: 'after.png',
+          );
+      final [_, prepare, render] = plan.steps;
+      expect(_valueAfter(prepare.arguments, '-ss'), '59.000');
+      expect(_valueAfter(prepare.arguments, '-t'), '2.300');
+      final prepared = _valueAfter(prepare.arguments, '-filter_complex');
+      expect(prepared, contains('[pv_b]trim=end_frame=26,'));
+      expect(prepared, contains('trim=start_frame=10:end_frame=32'));
+      expect(
+        _valueAfter(render.arguments, '-filter_complex'),
+        contains('trim=end_frame=16,'),
+      );
+    });
+
+    test('renders a side by side clip from the pipe and the movie', () {
+      final plan =
+          degraining(
+            motion.copyWith(stabilize: 20),
+            stabilizer: Stabilizer.vidStab,
+          ).previewClipPlan(
+            position: const Duration(seconds: 10),
+            length: const Duration(seconds: 5),
+            outputPath: 'clip.mp4',
+          );
+      final [_, prepare, render] = plan.steps;
+      expect(prepare.duration, const Duration(seconds: 6));
+      expect(render.duration, const Duration(seconds: 5));
+      final graph = _valueAfter(render.arguments, '-filter_complex');
+      expect(graph, startsWith('[1:v:0]format=yuv420p,settb=1/20,setpts=N,'));
+      expect(graph, contains('[0:v]settb=1/20,setpts=N'));
+      expect(graph, endsWith('[pv_l][pv_r]hstack=inputs=2[vout]'));
+      expect(
+        render.arguments,
+        containsAllInOrder(['pipe:0', '-ss', '9.000', '-t', '6.000']),
+      );
+      expect(
+        render.arguments,
+        containsAllInOrder(['-ss', '1.000', '-movflags', '+faststart']),
       );
     });
   });

@@ -6,10 +6,26 @@ void main() {
     test('survives a round trip through JSON', () {
       for (final medium in Medium.values) {
         for (final strength in Strength.values) {
-          final settings = EnhanceSettings.preset(medium, strength);
-          expect(EnhanceSettings.fromJson(settings.toJson()), settings);
+          for (final motionCompensation in [false, true]) {
+            final settings = EnhanceSettings.preset(
+              medium,
+              strength,
+              motionCompensation: motionCompensation,
+            );
+            expect(EnhanceSettings.fromJson(settings.toJson()), settings);
+          }
         }
       }
+    });
+
+    test('keeps the motion compensated noise method through JSON', () {
+      const settings = EnhanceSettings(
+        denoise: 55,
+        denoiseQuality: DenoiseQuality.motion,
+      );
+      expect(settings.toJson(), containsPair('denoiseQuality', 'motion'));
+      expect(EnhanceSettings.fromJson(settings.toJson()), settings);
+      expect(settings, isNot(settings.copyWith(denoiseQuality: .best)));
     });
 
     test('keeps the stabilization settings through JSON', () {
@@ -104,10 +120,18 @@ void main() {
     });
 
     test('stronger presets denoise more and keep less texture', () {
-      for (final medium in Medium.values) {
+      for (final (medium, motionCompensation) in [
+        for (final medium in Medium.values)
+          for (final motionCompensation in [false, true])
+            (medium, motionCompensation),
+      ]) {
         final [gentle, balanced, strong] = [
           for (final strength in Strength.values)
-            EnhanceSettings.preset(medium, strength),
+            EnhanceSettings.preset(
+              medium,
+              strength,
+              motionCompensation: motionCompensation,
+            ),
         ];
         expect(gentle.denoise, lessThan(balanced.denoise));
         expect(balanced.denoise, lessThan(strong.denoise));
@@ -116,6 +140,43 @@ void main() {
         expect(gentle.stabilize, lessThan(balanced.stabilize));
         expect(balanced.stabilize, lessThan(strong.stabilize));
         expect(strong.stabilizeEdges, StabilizeEdges.zoom);
+      }
+    });
+
+    test('film presets remove the noise with motion compensation', () {
+      for (final strength in Strength.values) {
+        final motion = EnhanceSettings.preset(
+          .film,
+          strength,
+          motionCompensation: true,
+        );
+        final ffmpegOnly = EnhanceSettings.preset(.film, strength);
+        expect(motion.denoiseQuality, DenoiseQuality.motion);
+        expect(motion.chromaDenoise, 0);
+        expect(motion.grain, inInclusiveRange(1, 4));
+        expect(ffmpegOnly.denoiseQuality, isNot(DenoiseQuality.motion));
+      }
+      expect(
+        [
+          for (final strength in Strength.values)
+            EnhanceSettings.preset(
+              .film,
+              strength,
+              motionCompensation: true,
+            ).keepTexture,
+        ],
+        [10, 0, 0],
+      );
+    });
+
+    test('tape presets stay with the ffmpeg noise removal', () {
+      for (final medium in [Medium.vhs, Medium.dv]) {
+        for (final strength in Strength.values) {
+          expect(
+            EnhanceSettings.preset(medium, strength, motionCompensation: true),
+            EnhanceSettings.preset(medium, strength),
+          );
+        }
       }
     });
   });

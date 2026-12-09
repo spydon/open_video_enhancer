@@ -146,6 +146,7 @@ class ChoiceSetting<T> extends StatelessWidget {
     required this.onChanged,
     this.help,
     this.enabled = true,
+    this.isAvailable,
     super.key,
   });
 
@@ -157,6 +158,9 @@ class ChoiceSetting<T> extends StatelessWidget {
   final String? help;
   final bool enabled;
 
+  /// Whether a value can be chosen, which every value can when null.
+  final bool Function(T value)? isAvailable;
+
   @override
   Widget build(BuildContext context) {
     return _SettingRow(
@@ -167,11 +171,17 @@ class ChoiceSetting<T> extends StatelessWidget {
         child: DropdownButton<T>(
           value: value,
           isDense: true,
+          isExpanded: true,
+          alignment: AlignmentDirectional.centerEnd,
           underline: const SizedBox.shrink(),
           style: Theme.of(context).textTheme.bodyMedium,
           items: [
             for (final value in values)
-              DropdownMenuItem(value: value, child: Text(labelOf(value))),
+              DropdownMenuItem(
+                value: value,
+                enabled: isAvailable?.call(value) ?? true,
+                child: Text(labelOf(value), overflow: TextOverflow.ellipsis),
+              ),
           ],
           onChanged: enabled
               ? (value) {

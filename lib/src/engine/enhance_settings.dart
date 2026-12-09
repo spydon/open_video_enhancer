@@ -23,7 +23,11 @@ enum Strength {
 enum DenoiseQuality {
   fast('Fast'),
   balanced('Balanced'),
-  best('Best');
+  best('Best'),
+
+  /// Follows the movement between frames with VapourSynth, which removes
+  /// much more grain without smearing what moves.
+  motion('Motion compensated');
 
   const DenoiseQuality(this.label);
 
@@ -164,8 +168,18 @@ class EnhanceSettings {
   /// frame rate, softness, color palette). For the sound they remove rumble,
   /// hum and hiss and match the loudness, and the strong presets also quiet
   /// the pauses.
-  factory EnhanceSettings.preset(Medium medium, Strength strength) {
-    final picture = _picturePreset(medium, strength);
+  ///
+  /// With [motionCompensation] available the presets that benefit from it
+  /// remove the noise with [DenoiseQuality.motion], which needs less help
+  /// from texture, color noise removal and added grain.
+  factory EnhanceSettings.preset(
+    Medium medium,
+    Strength strength, {
+    bool motionCompensation = false,
+  }) {
+    final picture =
+        (motionCompensation ? _motionPicturePreset(medium, strength) : null) ??
+        _picturePreset(medium, strength);
     return picture.copyWith(
       removeRumble: true,
       mainsHum: MainsHum.automatic,
@@ -178,6 +192,48 @@ class EnhanceSettings {
       quietPauses: medium != .film && strength == .strong,
       loudness: Loudness.match,
     );
+  }
+
+  static EnhanceSettings? _motionPicturePreset(
+    Medium medium,
+    Strength strength,
+  ) {
+    return switch (medium) {
+      .film => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 20,
+          denoise: 35,
+          denoiseQuality: DenoiseQuality.motion,
+          deflicker: true,
+          keepTexture: 10,
+          autoLevels: 10,
+          grain: 4,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 40,
+          denoise: 55,
+          denoiseQuality: DenoiseQuality.motion,
+          deflicker: true,
+          autoWhiteBalance: 25,
+          autoLevels: 15,
+          sharpen: 10,
+          grain: 3,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 70,
+          denoise: 90,
+          denoiseQuality: DenoiseQuality.motion,
+          deflicker: true,
+          autoWhiteBalance: 45,
+          autoLevels: 30,
+          clarity: 20,
+          sharpen: 20,
+          grain: 3,
+          outputHeight: OutputHeight.h1440,
+        ),
+      },
+      .vhs || .dv => null,
+    };
   }
 
   static EnhanceSettings _picturePreset(Medium medium, Strength strength) {

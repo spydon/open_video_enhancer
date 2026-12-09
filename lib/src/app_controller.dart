@@ -60,7 +60,11 @@ class AppController extends ChangeNotifier {
     this._analyzer,
     this._runner,
     this.previewDelay = const Duration(milliseconds: 350),
-  });
+  }) {
+    if (_runner case final runner?) {
+      _checkMotionCompensation(runner.tools);
+    }
+  }
 
   /// Creates a controller that uses the ffmpeg installation in [tools], or
   /// one that waits for [useTools] when no installation was found.
@@ -83,6 +87,8 @@ class AppController extends ChangeNotifier {
 
   VideoAnalyzer? _analyzer;
   FfmpegRunner? _runner;
+  bool? _motionCompensation;
+  Future<void>? _motionCompensationCheck;
 
   String? _sourcePath;
   VideoAnalysis? _analysis;
@@ -120,6 +126,10 @@ class AppController extends ChangeNotifier {
     null => Stabilizer.deshake,
   };
 
+  /// Whether motion compensated noise removal is available, null while
+  /// that is being found out.
+  bool? get motionCompensation => _motionCompensation;
+
   String? get sourcePath => _sourcePath;
 
   VideoAnalysis? get analysis => _analysis;
@@ -143,7 +153,7 @@ class AppController extends ChangeNotifier {
   bool get isCustomized {
     final medium = _medium;
     return medium == null ||
-        _settings != _withOutputOf(_settings, .preset(medium, _strength));
+        _settings != _withOutputOf(_settings, _preset(medium, _strength));
   }
 
   TimeRange get range => _range;
@@ -172,6 +182,7 @@ class AppController extends ChangeNotifier {
       settings: _settings,
       range: _range,
       stabilizer: stabilizer,
+      vspipe: _motionCompensation ?? false ? _runner?.tools.vspipe : null,
       temporaryDirectory: workDirectory.path,
     );
   }
@@ -179,8 +190,31 @@ class AppController extends ChangeNotifier {
   void useTools(FfmpegTools tools) {
     _analyzer = VideoAnalyzer(tools);
     _runner = FfmpegRunner(tools);
+    _checkMotionCompensation(tools);
     notifyListeners();
   }
+
+  void _checkMotionCompensation(FfmpegTools tools) {
+    _motionCompensation = tools.knownMotionCompensation;
+    if (_motionCompensation != null) {
+      _motionCompensationCheck = null;
+      return;
+    }
+    _motionCompensationCheck = tools.motionCompensation.then((available) {
+      if (_runner?.tools != tools) {
+        return;
+      }
+      _motionCompensation = available;
+      notifyListeners();
+    });
+  }
+
+  EnhanceSettings _preset(Medium medium, Strength strength) =>
+      EnhanceSettings.preset(
+        medium,
+        strength,
+        motionCompensation: _motionCompensation ?? false,
+      );
 
   Future<void> openVideo(String path) async {
     final analyzer = _analyzer;
@@ -209,13 +243,17 @@ class AppController extends ChangeNotifier {
       if (_sourcePath != path) {
         return;
       }
+      await _motionCompensationCheck;
+      if (_sourcePath != path) {
+        return;
+      }
       final medium = info.frameRate < 24.5 && !info.hasAudio
           ? Medium.film
           : Medium.vhs;
       _analysis = analysis;
       _position = info.duration * 0.1;
       _medium = medium;
-      _settings = _withOutputOf(_settings, .preset(medium, _strength));
+      _settings = _withOutputOf(_settings, _preset(medium, _strength));
       _isAnalyzing = false;
       notifyListeners();
       _schedulePreview(immediately: true);
@@ -236,7 +274,7 @@ class AppController extends ChangeNotifier {
   void selectPreset(Medium medium, Strength strength) {
     _medium = medium;
     _strength = strength;
-    updateSettings(_withOutputOf(_settings, .preset(medium, strength)));
+    updateSettings(_withOutputOf(_settings, _preset(medium, strength)));
   }
 
   void updateSettings(EnhanceSettings settings) {

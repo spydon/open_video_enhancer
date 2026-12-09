@@ -75,7 +75,8 @@ Future<void> main(List<String> arguments) async {
     start: _duration(options.option('start')),
     end: _duration(options.option('end')),
   );
-  final settings = _settings(options);
+  final motionCompensation = await tools.motionCompensation;
+  final settings = _settings(options, motionCompensation: motionCompensation);
   final analyzer = VideoAnalyzer(tools);
   final info = await analyzer.probe(input);
   final (pictures, sound) = await (
@@ -88,6 +89,7 @@ Future<void> main(List<String> arguments) async {
     settings: settings,
     range: range,
     stabilizer: Stabilizer.available(tools.filters),
+    vspipe: motionCompensation ? tools.vspipe : null,
   );
   final geometry = builder.geometry;
 
@@ -108,6 +110,10 @@ Future<void> main(List<String> arguments) async {
       '${geometry.frameRate.toStringAsFixed(2)} frames per second',
     )
     ..writeln('Stabilizer: ${builder.stabilizer.name}')
+    ..writeln(
+      'Noise removal: ${builder.denoiseMethod.label}'
+      '${motionCompensation ? '' : ' (motion compensation is not available)'}',
+    )
     ..writeln('Sound: ${_describeSound(analysis)}');
 
   final compare = options.flag('compare');
@@ -134,8 +140,20 @@ Future<void> main(List<String> arguments) async {
         'They are shown without them.',
       );
     }
+    for (final MapEntry(key: path, value: contents)
+        in plan.preparedFiles.entries) {
+      stdout.writeln("cat > ${_quote(path)} <<'EOF'\n${contents}EOF");
+    }
     for (final step in plan.steps) {
-      stdout.writeln([tools.ffmpeg, ...step.arguments].map(_quote).join(' '));
+      String line(String executable, List<String> arguments) =>
+          [executable, ...arguments].map(_quote).join(' ');
+      stdout.writeln(
+        [
+          if (step.producer case final producer?)
+            line(producer.executable, producer.arguments),
+          line(step.executable ?? tools.ffmpeg, step.arguments),
+        ].join(' | '),
+      );
     }
     return;
   }
@@ -151,7 +169,7 @@ Future<void> main(List<String> arguments) async {
   try {
     await run.done;
     stdout.writeln('\nWrote $output in ${stopwatch.elapsed.inSeconds} seconds');
-  } on FfmpegException catch (error) {
+  } on Exception catch (error) {
     stderr.writeln('\n$error');
     exitCode = 1;
   } finally {
@@ -185,13 +203,17 @@ String _describeSound(VideoAnalysis analysis) {
 String _secondsOf(Duration duration) =>
     (duration.inMilliseconds / 1000).toStringAsFixed(2);
 
-EnhanceSettings _settings(ArgResults options) {
+EnhanceSettings _settings(
+  ArgResults options, {
+  required bool motionCompensation,
+}) {
   final medium = options.option('medium');
   final preset = medium == null
       ? const EnhanceSettings()
       : EnhanceSettings.preset(
           Medium.values.byName(medium),
           Strength.values.byName(options.option('strength')!),
+          motionCompensation: motionCompensation,
         );
   final overrides = <String, Object?>{
     for (final entry in options.multiOption('set'))

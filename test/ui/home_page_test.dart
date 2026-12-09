@@ -212,6 +212,36 @@ void main() {
     );
   });
 
+  testWidgets('explains when motion compensation is not available', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    DropdownButton<DenoiseQuality> method() =>
+        tester.widget<DropdownButton<DenoiseQuality>>(
+          find.descendant(
+            of: find.widgetWithText(
+              ChoiceSetting<DenoiseQuality>,
+              'Noise method',
+            ),
+            matching: find.byType(DropdownButton<DenoiseQuality>),
+          ),
+        );
+    bool offersMotion() => method().items!
+        .firstWhere((item) => item.value == DenoiseQuality.motion)
+        .enabled;
+
+    expect(find.textContaining('needs the VapourSynth'), findsOneWidget);
+    expect(offersMotion(), isFalse);
+
+    runner = FakeRunner(motionCompensation: true);
+    controller.useTools(runner.tools);
+    await tester.pump();
+    expect(find.textContaining('needs the VapourSynth'), findsNothing);
+    expect(offersMotion(), isTrue);
+  });
+
   testWidgets('shows the sound settings with what was measured', (
     tester,
   ) async {

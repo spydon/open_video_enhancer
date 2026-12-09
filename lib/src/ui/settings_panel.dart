@@ -37,12 +37,23 @@ class SettingsPanel extends StatelessWidget {
               help:
                   'Fast smooths every frame toward the one before. Balanced '
                   'only averages pixels that stay still. Best adds a slower '
-                  'pass that finds similar spots inside each frame.',
+                  'pass that finds similar spots inside each frame. Motion '
+                  'compensated follows the movement from frame to frame, so '
+                  'it removes much more grain without smearing.',
               value: settings.denoiseQuality,
               values: DenoiseQuality.values,
               labelOf: (quality) => quality.label,
+              isAvailable: (quality) =>
+                  quality != .motion ||
+                  (controller.motionCompensation ?? false),
               onChanged: (v) => update(settings.copyWith(denoiseQuality: v)),
             ),
+            if (controller.hasTools && controller.motionCompensation == false)
+              const SettingNote(
+                'Motion compensated noise removal needs the VapourSynth that '
+                'comes with the app, which runs on macOS 15 or newer with '
+                'Apple Silicon. Best is used in its place.',
+              ),
             AmountSetting(
               label: 'Color noise',
               help:
