@@ -16,6 +16,8 @@ it, adjust any setting while comparing the original and the enhanced picture
 with a draggable divider, then export the enhanced movie. The original file is
 never changed.
 
+![Open Video Enhancer comparing the original and the enhanced picture of an 8 mm film](docs/screenshot.jpg)
+
 ## Requirements
 
 - macOS with [FFmpeg](https://ffmpeg.org), which does the picture and sound
@@ -109,30 +111,37 @@ and publishes a GitHub release with the changelog and the DMG attached.
 ## Credits
 
 Open Video Enhancer only arranges the work. The work itself is done by these
-open source projects, with thanks to everyone who builds them:
+open source projects, which are bundled with the application. Thank you to
+everyone who builds them.
 
-| Project                                                 | Used for                                           |
-| ------------------------------------------------------- | -------------------------------------------------- |
-| [FFmpeg](https://ffmpeg.org)                            | Analysis, every picture and sound filter, encoding |
-| [vid.stab](https://github.com/georgmartius/vid.stab)    | Two pass stabilization inside FFmpeg               |
-| [x264](https://www.videolan.org/developers/x264.html)   | H.264 encoding                                     |
-| [x265](https://www.x265.org)                            | HEVC encoding                                      |
-| [Flutter](https://flutter.dev)                          | The application itself                             |
-| [file_selector](https://pub.dev/packages/file_selector) | Open and save dialogs                              |
-| [desktop_drop](https://pub.dev/packages/desktop_drop)   | Dropping a movie onto the window                   |
-| [video_player](https://pub.dev/packages/video_player)   | Playing the preview clip                           |
-| [Melos](https://melos.invertase.dev)                    | Versioning and the changelog                       |
+| Project                                                                         | By                                 | Used for                                           |
+| ------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
+| [FFmpeg](https://ffmpeg.org)                                                    | The FFmpeg developers              | Analysis, every picture and sound filter, encoding |
+| [FFmpeg static builds](https://ffmpeg.martin-riedl.de)                          | Martin Riedl                       | The FFmpeg build that is bundled                   |
+| [vid.stab](https://github.com/georgmartius/vid.stab)                            | Georg Martius                      | Two pass stabilization inside FFmpeg               |
+| [x264](https://www.videolan.org/developers/x264.html)                           | VideoLAN and the x264 developers   | H.264 encoding                                     |
+| [x265](https://www.x265.org)                                                    | MulticoreWare and contributors     | HEVC encoding                                      |
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)                           | Xintao Wang and contributors       | Learned upscaling models                           |
+| [Real-ESRGAN ncnn Vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan)   | Xintao Wang and contributors       | Running those models on the graphics processor     |
+| [ncnn](https://github.com/Tencent/ncnn)                                         | Tencent and contributors           | Neural network inference inside Real-ESRGAN        |
+| [Upscayl custom models](https://github.com/upscayl/custom-models)               | The Upscayl team                   | Converted general purpose Real-ESRGAN models       |
+| [VapourSynth](https://www.vapoursynth.com)                                      | Fredrik Mellbin and contributors   | Frame server for motion compensated filtering      |
+| [MVTools](https://github.com/dubhatervapoursynth/vapoursynth-mvtools)           | dubhater and the MVTools authors   | Motion compensated grain removal                   |
+| [BestSource](https://github.com/vapoursynth/bestsource)                         | Fredrik Mellbin and contributors   | Frame accurate decoding for VapourSynth            |
+| [FFTW](https://www.fftw.org)                                                    | Matteo Frigo and Steven G. Johnson | Fourier transforms inside MVTools                  |
+| [CPython](https://www.python.org)                                               | The Python Software Foundation     | Runs VapourSynth scripts                           |
+| [python-build-standalone](https://github.com/astral-sh/python-build-standalone) | Astral and Gregory Szorc           | The relocatable Python build that is bundled       |
 
-Bundling these tools into the application is in progress, so that the DMG
-becomes the only thing to install. Two more are being added the same way:
-[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang and
-contributors (through
-[Real-ESRGAN ncnn Vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan)
-and Tencent's [ncnn](https://github.com/Tencent/ncnn)) for learned upscaling,
-and [VapourSynth](https://www.vapoursynth.com) with
-[MVTools](https://github.com/dubhater/vapoursynth-mvtools) and
-[BestSource](https://github.com/vapoursynth/bestsource) for motion compensated
-grain removal.
+The application itself is built with [Flutter](https://flutter.dev) and the
+packages [file_selector](https://pub.dev/packages/file_selector),
+[desktop_drop](https://pub.dev/packages/desktop_drop) and
+[video_player](https://pub.dev/packages/video_player). Releases are versioned
+with [Melos](https://melos.invertase.dev).
+
+Real-ESRGAN and VapourSynth are bundled already, and the settings that use
+them are being added. Versions, licenses and the origin of every bundled
+component are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with
+the license texts in [licenses](licenses).
 
 ## License
 
