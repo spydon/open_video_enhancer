@@ -1,0 +1,76 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - website/**
+      - docs/icon.png
+      - docs/screenshot.jpg
+      - .github/workflows/website.yaml
+  pull_request:
+    paths:
+      - website/**
+      - docs/icon.png
+      - docs/screenshot.jpg
+      - .github/workflows/website.yaml
+  workflow_run:
+    workflows: [Publish release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: website-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: website/build.sh "$RUNNER_TEMP/site"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: website
+          path: ${{ runner.temp }}/site
+          if-no-files-found: error
+
+  publish:
+    name: Commit to the website branch
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: website
+          path: site
+      - name: Commit and push when the site changed
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --initial-branch=website
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add --all
+          tree="$(git write-tree)"
+          if git fetch --quiet --depth=1 origin website && [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" == "$tree" ]]; then
+            echo "The website did not change."
+            exit 0
+          fi
+          git commit --quiet --message "Build the website from ${GITHUB_SHA}"
+          git push --force origin website

@@ -4,8 +4,12 @@
 
 # Open Video Enhancer
 
-A macOS application that cleans up old home movies (8 mm film, VHS and DV
-transfers) without removing the look of the medium they were recorded on.
+A macOS application that cleans up the picture and the sound of any video
+without removing the look of the medium it was recorded on. It steadies shaking,
+removes noise, flicker, dust and color casts, and takes hum and hiss out of the
+sound and evens out its loudness. It has presets for old home movies
+transferred from 8 mm film, VHS and DV, for example, and works on any other
+video too.
 
 Open Video Enhancer is completely free and open source, released under the
 [MIT license](LICENSE), and it stands on the open source tools credited
@@ -107,6 +111,15 @@ from the commits since the last release, updates `pubspec.yaml` and
 `CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
 workflow tags the release, builds the macOS application, packages it as a DMG
 and publishes a GitHub release with the changelog and the DMG attached.
+
+## Website
+
+[openvideoenhancer.org](https://openvideoenhancer.org) is plain HTML, CSS and
+JavaScript in [website](website). `website/build.sh` fills in the download link
+of the latest release and writes the site to `website/dist`. The "Website"
+workflow builds it on every change and after every release, and force pushes
+the result as a single commit to the `website` branch. Cloudflare Pages serves
+that branch as it is, without a build command.
 
 ## Credits
 

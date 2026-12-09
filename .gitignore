@@ -54,3 +54,5 @@ app.*.map.json
 /vendor/
 /vendor.partial/
 /.tools-cache/
+
+/website/dist/
