@@ -1,7 +1,15 @@
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Open Video Enhancer icon">
+</p>
+
 # Open Video Enhancer
 
 A macOS application that cleans up old home movies (8 mm film, VHS and DV
 transfers) without removing the look of the medium they were recorded on.
+
+Open Video Enhancer is completely free and open source, released under the
+[MIT license](LICENSE), and it stands on the open source tools credited
+[below](#credits).
 
 Open or drop a movie, pick what it was recorded on and how strongly to enhance
 it, adjust any setting while comparing the original and the enhanced picture
@@ -10,8 +18,10 @@ never changed.
 
 ## Requirements
 
-- macOS with [ffmpeg](https://ffmpeg.org), which does all picture and sound
-  processing: `brew install ffmpeg`
+- macOS with [FFmpeg](https://ffmpeg.org), which does the picture and sound
+  processing: `brew install ffmpeg-full`. That build includes the stabilizer
+  the application prefers. The plain `ffmpeg` formula works too, with simpler
+  stabilization.
 - Flutter 3.50 or later and Xcode to build the application
 
 ## Running
@@ -37,19 +47,25 @@ Each movie is measured first: black borders around the picture, interlacing and
 repeated frames (a 25 frames per second tape stored at 30 frames per second,
 for example). The settings are then applied in this order:
 
-| Step      | Settings                               | ffmpeg filters                                |
-| --------- | -------------------------------------- | --------------------------------------------- |
-| Cadence   | Deinterlace, original cadence          | `bwdif`, `decimate`                           |
-| Frame     | Black borders, trim edges              | `cropdetect`, `crop`                          |
-| Cleanup   | Compression blocks, stabilize, flicker | `deblock`, `deshake`, `deflicker`             |
-| Cleanup   | Dust and scratches                     | `tmedian`, `maskedthreshold`                  |
-| Color     | Automatic white balance                | `grayworld`                                   |
-| Cleanup   | Noise, noise method, color noise       | `atadenoise`, `hqdn3d`, `nlmeans`, `chromanr` |
-| Character | Keep texture                           | `blend` with the picture before denoising     |
-| Color     | Levels, warmth, brightness, contrast   | `normalize`, `colortemperature`, `eq`         |
-| Detail    | Clarity, height, sharpen               | `unsharp`, `scale` (Lanczos), `cas`           |
-| Character | Add grain                              | `noise`, `gblur`, `blend`                     |
-| Sound     | Hum, hiss, loudness                    | `highpass`, `afftdn`, `loudnorm`              |
+| Step      | Settings                             | ffmpeg filters                                |
+| --------- | ------------------------------------ | --------------------------------------------- |
+| Cadence   | Deinterlace, original cadence        | `bwdif`, `decimate`                           |
+| Cleanup   | Compression blocks                   | `deblock`                                     |
+| Frame     | Black borders, trim edges            | `cropdetect`, `crop`                          |
+| Stabilize | Steadiness, moving edges             | `vidstabdetect`, `vidstabtransform`           |
+| Cleanup   | Flicker                              | `deflicker`                                   |
+| Cleanup   | Dust and scratches                   | `tmedian`, `maskedthreshold`                  |
+| Color     | Automatic white balance              | `grayworld`                                   |
+| Cleanup   | Noise, noise method, color noise     | `atadenoise`, `hqdn3d`, `nlmeans`, `chromanr` |
+| Character | Keep texture                         | `blend` with the picture before denoising     |
+| Color     | Levels, warmth, brightness, contrast | `normalize`, `colortemperature`, `eq`         |
+| Detail    | Clarity, height, sharpen             | `unsharp`, `scale` (Lanczos), `cas`           |
+| Character | Add grain                            | `noise`, `gblur`, `blend`                     |
+| Sound     | Hum, hiss, loudness                  | `highpass`, `afftdn`, `loudnorm`              |
+
+The camera motion is analyzed in a first pass and smoothed in a second one.
+Stabilizing before the temporal filters also helps noise removal, because more
+of the picture stays in place from frame to frame.
 
 Keeping the character of the medium is the point of the "Character" settings:
 "Keep texture" mixes some of the original grain or tape noise back in, "Add
@@ -60,7 +76,8 @@ instead of inventing new frames.
 ## Presets
 
 Every medium has a gentle, a balanced and a strong preset. They are starting
-points, every value can be changed afterwards.
+points, every value can be changed afterwards. Stabilization is on in all of
+them and gets steadier from gentle to strong.
 
 | Medium    | What the presets focus on                                               |
 | --------- | ----------------------------------------------------------------------- |
@@ -78,14 +95,45 @@ flutter test                       # everything, needs ffmpeg
 flutter test --exclude-tags ffmpeg # without the tests that run ffmpeg
 ```
 
-## Open source building blocks
+## Releasing
 
-- [ffmpeg](https://ffmpeg.org) for analysis, filtering and encoding
-- [file_selector](https://pub.dev/packages/file_selector),
-  [desktop_drop](https://pub.dev/packages/desktop_drop) and
-  [video_player](https://pub.dev/packages/video_player) for the interface
+Releases are made with [Melos](https://melos.invertase.dev) from
+[Conventional Commits](https://www.conventionalcommits.org), so commit messages
+start with a type such as `feat:` or `fix:`. To make a release, run the
+"Prepare release" workflow from the Actions tab. It works out the next version
+from the commits since the last release, updates `pubspec.yaml` and
+`CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
+workflow tags the release, builds the macOS application, packages it as a DMG
+and publishes a GitHub release with the changelog and the DMG attached.
 
-Considered and not used yet: [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)
-for learned upscaling, and [VapourSynth](https://www.vapoursynth.com) with
-QTGMC and other restoration plugins, which would need a larger installation
-than a single ffmpeg.
+## Credits
+
+Open Video Enhancer only arranges the work. The work itself is done by these
+open source projects, with thanks to everyone who builds them:
+
+| Project                                                 | Used for                                           |
+| ------------------------------------------------------- | -------------------------------------------------- |
+| [FFmpeg](https://ffmpeg.org)                            | Analysis, every picture and sound filter, encoding |
+| [vid.stab](https://github.com/georgmartius/vid.stab)    | Two pass stabilization inside FFmpeg               |
+| [x264](https://www.videolan.org/developers/x264.html)   | H.264 encoding                                     |
+| [x265](https://www.x265.org)                            | HEVC encoding                                      |
+| [Flutter](https://flutter.dev)                          | The application itself                             |
+| [file_selector](https://pub.dev/packages/file_selector) | Open and save dialogs                              |
+| [desktop_drop](https://pub.dev/packages/desktop_drop)   | Dropping a movie onto the window                   |
+| [video_player](https://pub.dev/packages/video_player)   | Playing the preview clip                           |
+| [Melos](https://melos.invertase.dev)                    | Versioning and the changelog                       |
+
+Bundling these tools into the application is in progress, so that the DMG
+becomes the only thing to install. Two more are being added the same way:
+[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang and
+contributors (through
+[Real-ESRGAN ncnn Vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan)
+and Tencent's [ncnn](https://github.com/Tencent/ncnn)) for learned upscaling,
+and [VapourSynth](https://www.vapoursynth.com) with
+[MVTools](https://github.com/dubhater/vapoursynth-mvtools) and
+[BestSource](https://github.com/vapoursynth/bestsource) for motion compensated
+grain removal.
+
+## License
+
+[MIT](LICENSE). The bundled tools keep their own licenses.
