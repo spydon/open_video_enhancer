@@ -581,12 +581,12 @@ class FfmpegCommandBuilder {
 
   /// How many seconds of camera path on each side of a frame the two pass
   /// stabilizer averages.
-  double get _smoothingSeconds => 2.5 * _unit(settings.stabilize);
+  double get _smoothingSeconds => 5 * _unit(settings.stabilize);
 
   /// How far the picture is enlarged to hide the moving edges. A fixed zoom
   /// keeps a preview identical to the export, unlike a zoom that is fitted to
   /// whatever stretch of movie is being processed.
-  double get _zoomPercent => 1 + 5 * _unit(settings.stabilize);
+  double get _zoomPercent => 1 + 10 * _unit(settings.stabilize);
 
   String _motionDetectFilter(String motionFile) =>
       'vidstabdetect=shakiness=5:accuracy=5:stepsize=12:mincontrast=0.2'
@@ -597,25 +597,39 @@ class FfmpegCommandBuilder {
     CropRect picture,
     String? motionFile,
   ) => switch (stabilizer) {
-    .vidStab => _vidStabTransformFilter(motionFile ?? 'transforms.trf'),
+    .vidStab => _vidStabTransformFilter(
+      motionFile ?? 'transforms.trf',
+      picture,
+    ),
     .deshake => _deshakeFilter(amount, picture),
   };
 
   /// Smooths the camera path over a time window that grows with the amount,
   /// so that the same amount steadies 20 and 25 frames per second material
   /// alike.
-  String _vidStabTransformFilter(String motionFile) {
+  ///
+  /// With "Zoom in" the picture never moves further than the zoom hides, so
+  /// that a pan the smoothing lags behind cannot expose the edges.
+  String _vidStabTransformFilter(String motionFile, CropRect picture) {
     final smoothing = math.max(
       1,
       (_smoothingSeconds * geometry.frameRate).round(),
     );
     final edges = switch (settings.stabilizeEdges) {
-      .zoom => 'optzoom=0:zoom=${_number(_zoomPercent)}:crop=keep',
+      .zoom =>
+        'optzoom=0:zoom=${_number(_zoomPercent)}'
+            ':maxshift=${_hiddenShift(picture)}:crop=keep',
       .fill => 'optzoom=0:crop=keep',
       .black => 'optzoom=0:crop=black',
     };
     return 'vidstabtransform=input=${filterValue(motionFile)}'
         ':smoothing=$smoothing:$edges:interpol=bicubic';
+  }
+
+  int _hiddenShift(CropRect picture) {
+    final hidden = (1 - 1 / (1 + _zoomPercent / 100)) / 2;
+    final shortSide = math.min(picture.width, picture.height);
+    return math.max(1, (shortSide * hidden * 0.85).floor());
   }
 
   /// `deshake` follows at most [reach] pixels of motion from one frame to

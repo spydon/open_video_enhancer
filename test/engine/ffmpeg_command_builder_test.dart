@@ -404,7 +404,7 @@ void main() {
       expect(
         filter(const EnhanceSettings(stabilize: 40)),
         'deshake=rx=16:ry=16:edge=mirror,'
-        'crop=1396:1048:22:16,scale=1440:1080:flags=lanczos',
+        'crop=1368:1024:36:28,scale=1440:1080:flags=lanczos',
       );
       expect(
         filter(
@@ -471,7 +471,7 @@ void main() {
         _valueAfter(enhance.arguments, '-filter_complex'),
         contains(
           'crop=474:336:0:0,vidstabtransform=input=$motionFile'
-          ':smoothing=25:optzoom=0:zoom=3:crop=keep:interpol=bicubic,',
+          ':smoothing=50:optzoom=0:zoom=5:maxshift=6:crop=keep:interpol=bicubic,',
         ),
       );
       for (final step in plan.steps) {
@@ -493,8 +493,8 @@ void main() {
 
       expect(
         transform(_film, const EnhanceSettings(stabilize: 40)),
-        'vidstabtransform=input=motion.trf:smoothing=20'
-        ':optzoom=0:zoom=3:crop=keep:interpol=bicubic',
+        'vidstabtransform=input=motion.trf:smoothing=40'
+        ':optzoom=0:zoom=5:maxshift=21:crop=keep:interpol=bicubic',
       );
       expect(
         transform(
@@ -504,7 +504,7 @@ void main() {
             stabilizeEdges: StabilizeEdges.fill,
           ),
         ),
-        'vidstabtransform=input=motion.trf:smoothing=25'
+        'vidstabtransform=input=motion.trf:smoothing=50'
         ':optzoom=0:crop=keep:interpol=bicubic',
       );
       expect(
@@ -515,7 +515,7 @@ void main() {
             stabilizeEdges: StabilizeEdges.black,
           ),
         ),
-        'vidstabtransform=input=motion.trf:smoothing=50'
+        'vidstabtransform=input=motion.trf:smoothing=100'
         ':optzoom=0:crop=black:interpol=bicubic',
       );
     });
@@ -534,7 +534,7 @@ void main() {
       final plan =
           FfmpegCommandBuilder(
             analysis: _film,
-            settings: const EnhanceSettings(stabilize: 40),
+            settings: const EnhanceSettings(stabilize: 20),
             stabilizer: Stabilizer.vidStab,
           ).previewFramePlan(
             position: const Duration(seconds: 60),
@@ -574,7 +574,7 @@ void main() {
       final plan =
           FfmpegCommandBuilder(
             analysis: _film,
-            settings: const EnhanceSettings(stabilize: 40),
+            settings: const EnhanceSettings(stabilize: 20),
             stabilizer: Stabilizer.vidStab,
           ).previewClipPlan(
             position: const Duration(seconds: 10),

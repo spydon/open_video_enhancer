@@ -159,7 +159,7 @@ void main() {
       await settle();
 
       final arguments = runner.runs.single.arguments;
-      expect(arguments[arguments.indexOf('-ss') + 1], '199.125');
+      expect(arguments[arguments.indexOf('-ss') + 1], '198.750');
     });
 
     test('reports a preview that fails', () async {
@@ -366,7 +366,7 @@ void main() {
       expect(controller.clip!.aspectRatio, closeTo(1524 / 1080, 0.001));
       expect(
         run.arguments,
-        containsAllInOrder(['-ss', '59.125', '-t', '5.875', '-ss', '0.875']),
+        containsAllInOrder(['-ss', '58.750', '-t', '6.250', '-ss', '1.250']),
       );
     });
 
