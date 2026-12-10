@@ -103,25 +103,83 @@
         enhanced version. The application works the same way, so you can change
         any setting while you watch. The original file is never changed.
       </p>
-      <figure class="clip">
-        <div class="compare compare--clip">
-          <img class="clip__poster" src="comparison.jpg" width="1120" height="794"
-               alt="Gingerbread houses filmed on 8 mm film in 1973. The left half shows the faded, grainy, blue original, the right half the steadier enhanced picture with cleaner and warmer colors.">
-          <canvas class="clip__canvas" width="1120" height="794" aria-hidden="true"></canvas>
-          <video class="clip__video" src="comparison.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-          <span class="compare__line" aria-hidden="true">
-            <span class="compare__handle">
-              <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 7 4 12l5 5zM15 7l5 5-5 5z" fill="currentColor"/></svg>
-            </span>
-          </span>
-          <input class="compare__range" type="range" min="0" max="100" value="50" aria-label="Divider between the original and the enhanced picture">
-          <span class="badge badge--left" aria-hidden="true">Original</span>
-          <span class="badge badge--right" aria-hidden="true">Enhanced</span>
+      <figure class="clip app">
+        <div class="app__titlebar" aria-hidden="true">
+          <span class="app__lights"><span></span><span></span><span></span></span>
+          <span>Open Video Enhancer</span>
         </div>
-        <figcaption class="clip__caption">
-          <span>8 mm film from 1973, enhanced with the balanced film preset.</span>
-          <button class="clip__toggle" type="button" hidden>Pause</button>
-        </figcaption>
+        <div class="app__topbar" aria-hidden="true">
+          <span class="app__button app__button--outlined"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 12H4V8h16z" fill="currentColor"/></svg>Open movie</span>
+          <span class="app__file">
+            <span class="app__file-name">Christmas 1973.mp4</span>
+            <span class="app__file-info">1440 x 1080, 20 frames per second, 11:26 &nbsp;→&nbsp; 1440 x 1022, 20 frames per second</span>
+          </span>
+          <span class="app__button app__button--filled"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4zm2 14H4V10h16z" fill="currentColor"/></svg>Export enhanced movie</span>
+        </div>
+        <div class="app__body">
+          <div class="app__viewer">
+            <div class="compare compare--clip">
+              <img class="clip__poster" src="comparison.jpg" width="1120" height="794"
+                   alt="Gingerbread houses filmed on 8 mm film in 1973, open in Open Video Enhancer. The left half shows the faded, grainy, blue original, the right half the steadier enhanced picture with cleaner and warmer colors.">
+              <canvas class="clip__canvas" width="1120" height="794" aria-hidden="true"></canvas>
+              <video class="clip__video" src="comparison.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+              <span class="compare__line" aria-hidden="true">
+                <span class="compare__handle">
+                  <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 7 4 12l5 5zM15 7l5 5-5 5z" fill="currentColor"/></svg>
+                </span>
+              </span>
+              <input class="compare__range" type="range" min="0" max="100" value="50" aria-label="Divider between the original and the enhanced picture">
+              <span class="badge badge--left" aria-hidden="true">Original</span>
+              <span class="badge badge--right" aria-hidden="true">Enhanced</span>
+            </div>
+            <div class="app__transport">
+              <div class="app__timeline" aria-hidden="true">
+                <span class="clip__time">5:25</span>
+                <span class="app__track"><span class="clip__progress"></span></span>
+                <span>11:26</span>
+              </div>
+              <div class="app__controls">
+                <button class="clip__toggle app__play" type="button" hidden>
+                  <svg class="app__icon-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 19h4V5H6zm8-14v14h4V5z" fill="currentColor"/></svg>
+                  <svg class="app__icon-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                  <span class="clip__toggle-label">Pause preview</span>
+                </button>
+                <span class="app__range-info" aria-hidden="true">Exporting the whole movie</span>
+                <span class="app__button app__button--outlined app__range-button" aria-hidden="true">Start here</span>
+                <span class="app__button app__button--outlined app__range-button" aria-hidden="true">End here</span>
+              </div>
+            </div>
+          </div>
+          <div class="app__panel" aria-hidden="true">
+            <span class="app__label">Recorded on</span>
+            <span class="app__segments"><span class="is-selected">8 mm film</span><span>VHS</span><span>DV</span></span>
+            <span class="app__label">Enhancement</span>
+            <span class="app__segments"><span>Gentle</span><span class="is-selected">Balanced</span><span>Strong</span></span>
+              <div class="app__card">
+                <div class="app__card-title"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M7.5 5.6 10 7 8.6 4.5 10 2 7.5 3.4 5 2l1.4 2.5L5 7zm12 9.8L17 14l1.4 2.5L17 19l2.5-1.4L22 19l-1.4-2.5L22 14zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5zm-7.63 5.29a1 1 0 0 0-1.41 0L1.29 18.96a1 1 0 0 0 0 1.41l2.34 2.34a1 1 0 0 0 1.41 0L16.7 11.05a1 1 0 0 0 0-1.41z" fill="currentColor"/></svg>Cleanup<svg class="app__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z" fill="currentColor"/></svg></div>
+                <div class="app__row"><span>Noise</span><span class="app__slider app__slider--55"></span><span class="app__value">55</span></div>
+                <div class="app__row"><span>Noise method</span><span class="app__select">Motion compensated<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 10l5 5 5-5z" fill="currentColor"/></svg></span></div>
+                <div class="app__row"><span>Color noise</span><span class="app__slider app__slider--0"></span><span class="app__value">0</span></div>
+                <div class="app__row"><span>Flicker</span><span class="app__note">Even out brightness</span><span class="app__switch"></span></div>
+              </div>
+              <div class="app__card">
+                <div class="app__card-title"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z" fill="currentColor"/></svg>Stabilize<svg class="app__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z" fill="currentColor"/></svg></div>
+                <div class="app__row"><span>Steadiness</span><span class="app__slider app__slider--40"></span><span class="app__value">40</span></div>
+                <div class="app__row"><span>Moving edges</span><span class="app__select">Zoom in<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 10l5 5 5-5z" fill="currentColor"/></svg></span></div>
+              </div>
+              <div class="app__card">
+                <div class="app__card-title"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4zm2 14H4V10h16z" fill="currentColor"/></svg>Character<svg class="app__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z" fill="currentColor"/></svg></div>
+                <div class="app__row"><span>Keep texture</span><span class="app__slider app__slider--0"></span><span class="app__value">0</span></div>
+                <div class="app__row"><span>Add grain</span><span class="app__slider app__slider--3"></span><span class="app__value">3</span></div>
+              </div>
+              <div class="app__card">
+                <div class="app__card-title"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM2 13h2v-2H2zm18 0h2v-2h-2zM11 2v2h2V2zm0 18v2h2v-2z" fill="currentColor"/></svg>Detail<svg class="app__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z" fill="currentColor"/></svg></div>
+                <div class="app__row"><span>Height</span><span class="app__select">Original<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 10l5 5 5-5z" fill="currentColor"/></svg></span></div>
+                <div class="app__row"><span>Clarity</span><span class="app__slider app__slider--0"></span><span class="app__value">0</span></div>
+                <div class="app__row"><span>Sharpen</span><span class="app__slider app__slider--10"></span><span class="app__value">10</span></div>
+              </div>
+          </div>
+        </div>
       </figure>
       <ol class="steps">
         <li>
