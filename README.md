@@ -47,6 +47,8 @@ install.
 - Linux: extract the archive and start
   `open-video-enhancer/open_video_enhancer`. The moving preview plays without
   sound, the exported movie has it.
+- Learned upscaling needs a graphics processor it can use. Without one the
+  ordinary enlargement is used.
 
 ## Building from source
 
@@ -59,7 +61,7 @@ install.
   run with `OPEN_VIDEO_ENHANCER_TOOLS=$PWD/vendor/Helpers`), or only
   [FFmpeg](https://ffmpeg.org) with libvidstab, on macOS with
   `brew install ffmpeg-full`. With only FFmpeg, everything works except motion
-  compensated noise removal.
+  compensated noise removal and learned upscaling.
 
 ## Running
 
@@ -97,7 +99,9 @@ for example). The settings are then applied in this order:
 | Cleanup   | Noise, other methods, color noise    | `atadenoise`, `hqdn3d`, `nlmeans`, `chromanr`   |
 | Character | Keep texture                         | `blend` with the picture before denoising       |
 | Color     | Levels, warmth, brightness, contrast | `normalize`, `colortemperature`, `eq`           |
-| Detail    | Clarity, height, sharpen             | `unsharp`, `scale` (Lanczos), `cas`             |
+| Detail    | Clarity, height                      | `unsharp`, `scale` (Lanczos)                    |
+| Detail    | Learned upscaling                    | Real-ESRGAN, mixed with the Lanczos enlargement |
+| Detail    | Sharpen                              | `cas`                                           |
 | Character | Add grain                            | `noise`, `gblur`, `blend`                       |
 | Sound     | Rumble, mains hum, line whistle      | `highpass`, `bandreject`                        |
 | Sound     | Hiss, quiet the pauses               | `afftdn` with a measured noise profile, `agate` |
@@ -110,6 +114,12 @@ of the picture stays in place from frame to frame.
 Motion compensated noise removal follows what moves in the picture, so it can
 average many frames without smearing people or leaving ghosts. It is what the
 film presets use, and it removes far more grain than the other methods.
+
+Learned upscaling lets a neural network redraw fine detail such as eyes, hair
+and edges when a tape is enlarged. It is off by default because it is slow,
+about four times as long as the movie plays, and it is not meant for film
+grain. Mixed half and half with the ordinary enlargement it keeps the look of
+the tape.
 
 The sound is measured as well: the noise floor, a noise profile taken from a
 quiet stretch, whether there is 50 or 60 Hz mains hum, and the loudness. The
@@ -142,9 +152,11 @@ scan, so trim it with the "Frame" settings.
 flutter test                                   # everything the installed tools allow
 flutter test --exclude-tags ffmpeg             # without the tests that run ffmpeg
 flutter test --exclude-tags vapoursynth        # without the tests that run VapourSynth
+flutter test --exclude-tags realesrgan         # without the tests that run Real-ESRGAN
 ```
 
-The VapourSynth tests are skipped when the bundled tools are not found.
+The VapourSynth and Real-ESRGAN tests are skipped when the bundled tools are
+not found.
 
 ## Releasing
 
@@ -200,7 +212,6 @@ packages [file_selector](https://pub.dev/packages/file_selector),
 [video_player](https://pub.dev/packages/video_player). Releases are versioned
 with [Melos](https://melos.invertase.dev).
 
-Real-ESRGAN is bundled already, and the setting that uses it is being added.
 Versions, licenses and the origin of every bundled
 component are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), with
 the license texts in [licenses](licenses).
