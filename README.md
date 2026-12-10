@@ -45,10 +45,13 @@ install.
   open it: open System Settings, go to "Privacy & Security" and choose "Open
   Anyway". Motion compensated noise removal needs macOS 15 or later, on older
   systems the application uses the other noise methods.
-- Windows: run the installer. It installs for your user without asking for
-  administrator rights, adds Open Video Enhancer to the Start menu and can be
-  removed again from "Installed apps". The installer is not signed, so Windows
-  may warn about it: choose "More info" and then "Run anyway".
+- Windows: install it from the
+  [Microsoft Store](https://apps.microsoft.com/detail/9n6g5t27pnx4), or with
+  `winget install 9N6G5T27PNX4`. Or run the installer: it installs for your user
+  without asking for administrator rights, adds Open Video Enhancer to the Start
+  menu and can be removed again from "Installed apps". The installer is not
+  signed, so Windows may warn about it: choose "More info" and then "Run
+  anyway".
 - Linux: install it from [Flathub](https://flathub.org/apps/org.openvideoenhancer.OpenVideoEnhancer)
   with `flatpak install flathub org.openvideoenhancer.OpenVideoEnhancer`, from
   the [Snap Store](https://snapcraft.io/open-video-enhancer) with
@@ -61,7 +64,8 @@ install.
 - Learned upscaling needs a graphics processor it can use. Without one the
   ordinary enlargement is used.
 
-Installed from Flathub or the Snap Store, the application is updated by them.
+Installed from Flathub, the Snap Store or the Microsoft Store, the application
+is updated by them.
 Otherwise, when the application opens it asks GitHub for the latest release and shows a
 notice with a download link when a newer version exists. Nothing about you or
 your movies is sent, and without a connection the check is skipped silently.
