@@ -181,8 +181,7 @@ jobs:
           cache: true
       - name: Install the Linux build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libvulkan1 \
+          tool/install_apt_packages.sh clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libvulkan1 \
             desktop-file-utils appstream
       - uses: actions/cache@v6
         with:
