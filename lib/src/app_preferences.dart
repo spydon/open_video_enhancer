@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:path/path.dart' as p;
 
 /// The few choices that are remembered between launches.
@@ -40,17 +41,35 @@ class AppPreferences {
   }
 
   static const _ffmpegDirectoryKey = 'ffmpegDirectory';
+  static const _presetsKey = 'presets';
 
   final File _file;
 
   /// The directory the user picked as the location of ffmpeg.
   String? get ffmpegDirectory => _read()[_ffmpegDirectoryKey] as String?;
 
-  set ffmpegDirectory(String? directory) {
+  set ffmpegDirectory(String? directory) =>
+      _write(_ffmpegDirectoryKey, directory);
+
+  /// The presets the user saved, in the order they were first saved.
+  List<SavedPreset> get presets {
+    final presets = _read()[_presetsKey];
+    if (presets is! List) {
+      return const [];
+    }
+    return [
+      for (final preset in presets.whereType<Map<String, Object?>>())
+        if (preset case {'name': String(), 'settings': Map()})
+          SavedPreset.fromJson(preset),
+    ];
+  }
+
+  set presets(List<SavedPreset> presets) =>
+      _write(_presetsKey, [for (final preset in presets) preset.toJson()]);
+
+  void _write(String key, Object? value) {
     _file.parent.createSync(recursive: true);
-    _file.writeAsStringSync(
-      jsonEncode({..._read(), _ffmpegDirectoryKey: directory}),
-    );
+    _file.writeAsStringSync(jsonEncode({..._read(), key: value}));
   }
 
   Map<String, Object?> _read() {

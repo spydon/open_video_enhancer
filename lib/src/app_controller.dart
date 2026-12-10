@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
@@ -71,6 +72,7 @@ class AppController extends ChangeNotifier {
     required this.workDirectory,
     this._analyzer,
     this._runner,
+    this._preferences,
     this.previewDelay = const Duration(milliseconds: 350),
     bool? playsClipsAsFrames,
   }) : playsClipsAsFrames = playsClipsAsFrames ?? Platform.isLinux {
@@ -81,11 +83,16 @@ class AppController extends ChangeNotifier {
 
   /// Creates a controller that uses the ffmpeg installation in [tools], or
   /// one that waits for [useTools] when no installation was found.
-  factory AppController.withTools(FfmpegTools? tools, Directory workDirectory) {
+  factory AppController.withTools(
+    FfmpegTools? tools,
+    Directory workDirectory, {
+    AppPreferences? preferences,
+  }) {
     return AppController(
       workDirectory: workDirectory,
       analyzer: tools == null ? null : VideoAnalyzer(tools),
       runner: tools == null ? null : FfmpegRunner(tools),
+      preferences: preferences,
     );
   }
 
@@ -108,6 +115,9 @@ class AppController extends ChangeNotifier {
 
   VideoAnalyzer? _analyzer;
   FfmpegRunner? _runner;
+
+  /// Where the saved presets are kept, which is only in memory when null.
+  final AppPreferences? _preferences;
   bool? _motionCompensation;
   Future<void>? _motionCompensationCheck;
   bool? _learnedUpscaling;
@@ -123,6 +133,8 @@ class AppController extends ChangeNotifier {
   var _settings = const EnhanceSettings();
   Medium? _medium;
   var _strength = Strength.balanced;
+  SavedPreset? _savedPreset;
+  late var _savedPresets = _preferences?.presets ?? const <SavedPreset>[];
   var _range = const TimeRange();
   var _position = Duration.zero;
 
@@ -177,16 +189,33 @@ class AppController extends ChangeNotifier {
 
   EnhanceSettings get settings => _settings;
 
-  /// The medium whose preset was applied last.
+  /// The medium whose built-in preset was applied last, null when a saved
+  /// preset was applied after it.
   Medium? get medium => _medium;
 
   Strength get strength => _strength;
 
+  /// The presets the user saved.
+  List<SavedPreset> get savedPresets => List.unmodifiable(_savedPresets);
+
+  /// The saved preset that was applied last, null when a built-in preset was
+  /// applied after it.
+  SavedPreset? get savedPreset => _savedPreset;
+
   /// Whether the settings were changed after a preset was applied.
-  bool get isCustomized {
-    final medium = _medium;
-    return medium == null ||
-        _settings != _withOutputOf(_settings, _preset(medium, _strength));
+  bool get isCustomized => switch (_presetSettings) {
+    final preset? => _settings != _withOutputOf(_settings, preset),
+    null => true,
+  };
+
+  EnhanceSettings? get _presetSettings {
+    if (_savedPreset case final saved?) {
+      return saved.settings;
+    }
+    if (_medium case final medium?) {
+      return _preset(medium, _strength);
+    }
+    return null;
   }
 
   TimeRange get range => _range;
@@ -306,13 +335,12 @@ class AppController extends ChangeNotifier {
       if (_sourcePath != path) {
         return;
       }
-      final medium = info.frameRate < 24.5 && !info.hasAudio
-          ? Medium.film
-          : Medium.vhs;
       _analysis = analysis;
       _position = info.duration * 0.1;
-      _medium = medium;
-      _settings = _withOutputOf(_settings, _preset(medium, _strength));
+      if (_savedPreset == null) {
+        _medium = _suggestMedium(info);
+      }
+      _settings = _withOutputOf(_settings, _presetSettings!);
       _isAnalyzing = false;
       notifyListeners();
       _schedulePreview(immediately: true);
@@ -333,7 +361,95 @@ class AppController extends ChangeNotifier {
   void selectPreset(Medium medium, Strength strength) {
     _medium = medium;
     _strength = strength;
+    _savedPreset = null;
     updateSettings(_withOutputOf(_settings, _preset(medium, strength)));
+    notifyListeners();
+  }
+
+  /// Applies [preset], which keeps the output format as it is.
+  void selectSavedPreset(SavedPreset preset) {
+    _savedPreset = preset;
+    _medium = null;
+    updateSettings(_withOutputOf(_settings, preset.settings));
+    notifyListeners();
+  }
+
+  /// Applies the preset that was applied last again, which drops the
+  /// changes made by hand since.
+  void revertToPreset() {
+    if (_presetSettings case final preset?) {
+      updateSettings(_withOutputOf(_settings, preset));
+    }
+  }
+
+  /// Whether [name] belongs to a built-in preset, which can not be
+  /// overwritten.
+  static bool isBuiltInPresetName(String name) =>
+      Medium.values.any((medium) => _sameName(medium.label, name));
+
+  /// The saved preset called [name], null when there is none.
+  SavedPreset? savedPresetNamed(String name) =>
+      _savedPresets.where((preset) => _sameName(preset.name, name)).firstOrNull;
+
+  /// Saves the current settings, apart from the output format, as a preset
+  /// called [name] and applies it. A saved preset with the same name is
+  /// overwritten.
+  ///
+  /// Throws an [ArgumentError] when [name] is empty or belongs to a built-in
+  /// preset.
+  SavedPreset savePreset(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || isBuiltInPresetName(trimmed)) {
+      throw ArgumentError.value(name, 'name', 'is empty or built in');
+    }
+    final preset = SavedPreset(
+      trimmed,
+      _withOutputOf(const EnhanceSettings(), _settings),
+    );
+    final existing = savedPresetNamed(trimmed);
+    _storeSavedPresets([
+      for (final saved in _savedPresets) saved == existing ? preset : saved,
+      if (existing == null) preset,
+    ]);
+    _savedPreset = preset;
+    _medium = null;
+    notifyListeners();
+    return preset;
+  }
+
+  /// Removes the saved [preset]. The settings stay as they are.
+  void deleteSavedPreset(SavedPreset preset) {
+    _storeSavedPresets([
+      for (final saved in _savedPresets)
+        if (!_sameName(saved.name, preset.name)) saved,
+    ]);
+    if (_savedPreset case final selected?
+        when _sameName(selected.name, preset.name)) {
+      _savedPreset = null;
+    }
+    notifyListeners();
+  }
+
+  void _storeSavedPresets(List<SavedPreset> presets) {
+    _savedPresets = presets;
+    _preferences?.presets = presets;
+  }
+
+  static bool _sameName(String a, String b) =>
+      a.trim().toLowerCase() == b.trim().toLowerCase();
+
+  /// The built-in preset that most likely fits a movie described by [info].
+  static Medium _suggestMedium(VideoInfo info) {
+    if (info.frameRate < 24.5 && !info.hasAudio) {
+      return Medium.film;
+    }
+    if (info.videoCodec == 'dvvideo') {
+      return Medium.dv;
+    }
+    if (info.height >= 720) {
+      return Medium.recent;
+    }
+    return Medium.vhs;
   }
 
   void updateSettings(EnhanceSettings settings) {

@@ -21,7 +21,11 @@ void main() {
   );
   runApp(
     OpenVideoEnhancerApp(
-      controller: AppController.withTools(tools, workDirectory),
+      controller: AppController.withTools(
+        tools,
+        workDirectory,
+        preferences: preferences,
+      ),
       preferences: preferences,
       updateChecker: _distributedByMicrosoftStore
           ? null

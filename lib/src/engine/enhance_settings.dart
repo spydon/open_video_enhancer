@@ -1,12 +1,20 @@
-/// The medium a movie was originally recorded on.
+/// The medium a movie was originally recorded on, which names one of the
+/// built-in presets.
 enum Medium {
   film('8 mm film'),
+  film16('16 mm film'),
   vhs('VHS'),
-  dv('DV');
+  video8('Video8 and Hi8'),
+  dv('DV'),
+  dvd('DVD'),
+  digitalCamera('Early digital camera'),
+  recent('Phone or recent camera');
 
   const Medium(this.label);
 
   final String label;
+
+  bool get isFilm => this == film || this == film16;
 }
 
 /// How far a preset is allowed to move away from the source material.
@@ -186,12 +194,16 @@ class EnhanceSettings {
       removeRumble: true,
       mainsHum: MainsHum.automatic,
       hissReduction: switch (medium) {
-        .film => [20, 40, 60],
+        .film || .film16 => [20, 40, 60],
         .vhs => [25, 60, 80],
+        .video8 => [20, 50, 70],
         .dv => [15, 35, 60],
+        .dvd => [10, 30, 50],
+        .digitalCamera => [15, 35, 55],
+        .recent => [5, 20, 40],
       }[strength.index],
-      removeLineWhistle: medium == .vhs,
-      quietPauses: medium != .film && strength == .strong,
+      removeLineWhistle: medium == .vhs || medium == .video8,
+      quietPauses: !medium.isFilm && strength == .strong,
       loudness: Loudness.match,
     );
   }
@@ -233,7 +245,40 @@ class EnhanceSettings {
           outputHeight: OutputHeight.h1440,
         ),
       },
-      .vhs || .dv => null,
+      .film16 => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 15,
+          denoise: 25,
+          denoiseQuality: DenoiseQuality.motion,
+          deflicker: true,
+          keepTexture: 15,
+          restoreColors: 50,
+          grain: 3,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 30,
+          denoise: 45,
+          denoiseQuality: DenoiseQuality.motion,
+          deflicker: true,
+          keepTexture: 5,
+          restoreColors: 85,
+          clarity: 10,
+          sharpen: 15,
+          grain: 2,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 55,
+          denoise: 75,
+          denoiseQuality: DenoiseQuality.motion,
+          deflicker: true,
+          restoreColors: 100,
+          clarity: 20,
+          sharpen: 25,
+          grain: 2,
+          outputHeight: OutputHeight.h1440,
+        ),
+      },
+      .vhs || .video8 || .dv || .dvd || .digitalCamera || .recent => null,
     };
   }
 
@@ -269,6 +314,40 @@ class EnhanceSettings {
           clarity: 25,
           sharpen: 30,
           grain: 10,
+          outputHeight: OutputHeight.h1440,
+        ),
+      },
+      .film16 => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 15,
+          denoise: 20,
+          deflicker: true,
+          keepTexture: 35,
+          restoreColors: 50,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 30,
+          denoise: 40,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 20,
+          deflicker: true,
+          keepTexture: 20,
+          restoreColors: 85,
+          clarity: 10,
+          sharpen: 15,
+          grain: 4,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 55,
+          denoise: 65,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 40,
+          deflicker: true,
+          keepTexture: 5,
+          restoreColors: 100,
+          clarity: 20,
+          sharpen: 25,
+          grain: 6,
           outputHeight: OutputHeight.h1440,
         ),
       },
@@ -348,6 +427,146 @@ class EnhanceSettings {
           clarity: 20,
           sharpen: 40,
           grain: 6,
+        ),
+      },
+      .video8 => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 20,
+          trimBottom: 5,
+          denoise: 12,
+          chromaDenoise: 25,
+          deblock: 15,
+          keepTexture: 30,
+          autoLevels: 10,
+          outputHeight: OutputHeight.h720,
+          sharpen: 8,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 35,
+          trimBottom: 5,
+          denoise: 25,
+          chromaDenoise: 45,
+          deblock: 30,
+          keepTexture: 15,
+          autoLevels: 15,
+          saturation: 5,
+          outputHeight: OutputHeight.h1080,
+          clarity: 10,
+          sharpen: 20,
+          grain: 5,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 60,
+          trimBottom: 5,
+          denoise: 40,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 70,
+          deblock: 50,
+          keepTexture: 5,
+          autoWhiteBalance: 10,
+          autoLevels: 30,
+          saturation: 8,
+          outputHeight: OutputHeight.h1080,
+          clarity: 20,
+          sharpen: 35,
+          grain: 8,
+        ),
+      },
+      .dvd => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 15,
+          denoise: 8,
+          deblock: 30,
+          keepTexture: 30,
+          outputHeight: OutputHeight.h720,
+          sharpen: 5,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 30,
+          denoise: 15,
+          chromaDenoise: 15,
+          deblock: 50,
+          keepTexture: 15,
+          autoLevels: 10,
+          outputHeight: OutputHeight.h1080,
+          clarity: 10,
+          sharpen: 20,
+          grain: 3,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 55,
+          denoise: 30,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 30,
+          deblock: 70,
+          keepTexture: 5,
+          autoLevels: 20,
+          outputHeight: OutputHeight.h1080,
+          clarity: 20,
+          sharpen: 30,
+          grain: 5,
+        ),
+      },
+      .digitalCamera => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 25,
+          denoise: 15,
+          chromaDenoise: 35,
+          deblock: 30,
+          keepTexture: 25,
+          autoWhiteBalance: 10,
+          autoLevels: 10,
+          outputHeight: OutputHeight.h720,
+          sharpen: 5,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 45,
+          denoise: 30,
+          chromaDenoise: 60,
+          deblock: 50,
+          keepTexture: 10,
+          autoWhiteBalance: 20,
+          autoLevels: 20,
+          outputHeight: OutputHeight.h720,
+          clarity: 10,
+          sharpen: 15,
+          grain: 3,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 75,
+          denoise: 50,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 85,
+          deblock: 70,
+          autoWhiteBalance: 30,
+          autoLevels: 30,
+          outputHeight: OutputHeight.h1080,
+          clarity: 15,
+          sharpen: 25,
+          grain: 4,
+        ),
+      },
+      .recent => switch (strength) {
+        .gentle => const EnhanceSettings(
+          stabilize: 20,
+          denoise: 5,
+          keepTexture: 20,
+        ),
+        .balanced => const EnhanceSettings(
+          stabilize: 40,
+          denoise: 12,
+          chromaDenoise: 10,
+          keepTexture: 10,
+          sharpen: 5,
+        ),
+        .strong => const EnhanceSettings(
+          stabilize: 65,
+          denoise: 25,
+          denoiseQuality: DenoiseQuality.best,
+          chromaDenoise: 20,
+          autoLevels: 10,
+          clarity: 10,
+          sharpen: 10,
         ),
       },
     };
@@ -612,4 +831,29 @@ class EnhanceSettings {
   int get hashCode => Object.hashAll(_values(this));
 
   static List<Object?> _values(EnhanceSettings s) => s.toJson().values.toList();
+}
+
+/// Settings that the user saved under a name of their own.
+class SavedPreset {
+  const SavedPreset(this.name, this.settings);
+
+  factory SavedPreset.fromJson(Map<String, Object?> json) => SavedPreset(
+    json['name']! as String,
+    EnhanceSettings.fromJson(json['settings']! as Map<String, Object?>),
+  );
+
+  final String name;
+  final EnhanceSettings settings;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'settings': settings.toJson(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is SavedPreset && other.name == name && other.settings == settings;
+
+  @override
+  int get hashCode => Object.hash(name, settings);
 }

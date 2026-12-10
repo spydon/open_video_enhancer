@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
+import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
@@ -61,6 +62,35 @@ void main() {
       analyzer.analysis = filmAnalysis;
       await controller.openVideo('/movies/film.mp4');
       expect(controller.medium, Medium.film);
+    });
+
+    test('suggests the DV and recent presets from the file', () async {
+      analyzer.analysis = VideoAnalysis(
+        info: _infoLike(tapeAnalysis.info, videoCodec: 'dvvideo'),
+      );
+      await controller.openVideo('/movies/tape.mov');
+      expect(controller.medium, Medium.dv);
+
+      analyzer.analysis = VideoAnalysis(
+        info: _infoLike(tapeAnalysis.info, width: 1920, height: 1080),
+      );
+      await controller.openVideo('/movies/tape.mov');
+      expect(controller.medium, Medium.recent);
+    });
+
+    test('keeps a saved preset for the next movie', () async {
+      await controller.openVideo('/movies/tape.mov');
+      controller
+        ..updateSettings(controller.settings.copyWith(warmth: 30))
+        ..savePreset('Warm');
+
+      analyzer.analysis = filmAnalysis;
+      await controller.openVideo('/movies/film.mp4');
+
+      expect(controller.savedPreset?.name, 'Warm');
+      expect(controller.medium, isNull);
+      expect(controller.settings.warmth, 30);
+      expect(controller.isCustomized, isFalse);
     });
 
     test('picks motion compensation for film when it is available', () async {
@@ -611,6 +641,112 @@ void main() {
       await first;
     });
   });
+
+  group('saved presets', () {
+    late AppPreferences preferences;
+
+    AppController withPreferences() => AppController(
+      workDirectory: directory,
+      analyzer: analyzer,
+      runner: runner,
+      preferences: preferences,
+      previewDelay: const Duration(milliseconds: 10),
+    );
+
+    setUp(() async {
+      preferences = AppPreferences(
+        File(p.join(directory.path, 'preferences.json')),
+      );
+      controller.dispose();
+      controller = withPreferences();
+      await controller.openVideo('/movies/tape.mov');
+    });
+
+    test('save the settings without the output format', () {
+      controller.updateSettings(
+        controller.settings.copyWith(
+          denoise: 77,
+          codec: VideoCodec.proRes,
+          quality: 90,
+        ),
+      );
+      expect(controller.isCustomized, isTrue);
+
+      final preset = controller.savePreset('  Noisy tapes ');
+
+      expect(preset.name, 'Noisy tapes');
+      expect(preset.settings.denoise, 77);
+      expect(preset.settings.codec, const EnhanceSettings().codec);
+      expect(preset.settings.quality, const EnhanceSettings().quality);
+      expect(controller.savedPreset, preset);
+      expect(controller.medium, isNull);
+      expect(controller.isCustomized, isFalse);
+      expect(preferences.presets, [preset]);
+    });
+
+    test('are loaded when the application starts', () {
+      final preset = controller.savePreset('Kept');
+      final restarted = withPreferences();
+      addTearDown(restarted.dispose);
+      expect(restarted.savedPresets, [preset]);
+    });
+
+    test('overwrite a saved preset with the same name in its place', () {
+      controller
+        ..savePreset('First')
+        ..updateSettings(controller.settings.copyWith(grain: 1))
+        ..savePreset('Second')
+        ..updateSettings(controller.settings.copyWith(grain: 40));
+
+      expect(controller.isCustomized, isTrue);
+      controller.savePreset('first');
+
+      expect(
+        [for (final p in controller.savedPresets) p.name],
+        ['first', 'Second'],
+      );
+      expect(controller.savedPresets.first.settings.grain, 40);
+      expect(controller.savedPreset, controller.savedPresets.first);
+      expect(preferences.presets, controller.savedPresets);
+    });
+
+    test('never overwrite a built-in preset', () {
+      expect(AppController.isBuiltInPresetName('vhs '), isTrue);
+      expect(AppController.isBuiltInPresetName('My VHS'), isFalse);
+      expect(() => controller.savePreset('VHS'), throwsArgumentError);
+      expect(() => controller.savePreset('  '), throwsArgumentError);
+      expect(controller.savedPresets, isEmpty);
+      expect(controller.settings, EnhanceSettings.preset(.vhs, .balanced));
+    });
+
+    test('can be applied, adjusted and reverted', () {
+      final preset = controller.savePreset('Mine');
+      controller.selectPreset(.dv, .gentle);
+      expect(controller.savedPreset, isNull);
+      expect(controller.settings, EnhanceSettings.preset(.dv, .gentle));
+
+      controller.selectSavedPreset(preset);
+      expect(controller.settings, EnhanceSettings.preset(.vhs, .balanced));
+      controller.updateSettings(controller.settings.copyWith(contrast: 20));
+      expect(controller.isCustomized, isTrue);
+
+      controller.revertToPreset();
+      expect(controller.settings, preset.settings);
+      expect(controller.isCustomized, isFalse);
+    });
+
+    test('can be deleted, which keeps the settings', () {
+      final preset = controller.savePreset('Gone');
+      final settings = controller.settings;
+
+      controller.deleteSavedPreset(preset);
+
+      expect(controller.savedPresets, isEmpty);
+      expect(controller.savedPreset, isNull);
+      expect(controller.settings, settings);
+      expect(preferences.presets, isEmpty);
+    });
+  });
 }
 
 const _chunk = FrameChunk(
@@ -618,4 +754,21 @@ const _chunk = FrameChunk(
   firstFrame: 0,
   frameCount: 10,
   directory: '/scratch/chunk_0',
+);
+
+VideoInfo _infoLike(
+  VideoInfo info, {
+  int? width,
+  int? height,
+  String? videoCodec,
+}) => VideoInfo(
+  path: info.path,
+  duration: info.duration,
+  width: width ?? info.width,
+  height: height ?? info.height,
+  frameRateNumerator: info.frameRateNumerator,
+  frameRateDenominator: info.frameRateDenominator,
+  videoCodec: videoCodec ?? info.videoCodec,
+  audioCodec: info.audioCodec,
+  audioSampleRate: info.audioSampleRate,
 );

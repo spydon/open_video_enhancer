@@ -8,18 +8,17 @@ An application for macOS, Windows and Linux that cleans up the picture and the
 sound of any video
 without removing the look of the medium it was recorded on. It steadies shaking,
 removes noise, flicker, dust and color casts, and takes hum and hiss out of the
-sound and evens out its loudness. It has presets for old home movies
-transferred from 8 mm film, VHS and DV, for example, and works on any other
-video too.
+sound and evens out its loudness. It has presets for 8 mm and 16 mm film,
+VHS, Video8 and Hi8, DV, DVD, early digital cameras and recent phones and
+cameras, and you can save your own adjusted settings as presets.
 
 Open Video Enhancer is completely free and open source, released under the
 [MIT license](LICENSE), and it stands on the open source tools credited
 [below](#credits).
 
-Open or drop a movie, pick what it was recorded on and how strongly to enhance
-it, adjust any setting while comparing the original and the enhanced picture
-with a draggable divider, then export the enhanced movie. The original file is
-never changed.
+Open or drop a movie, pick a preset and how strongly to enhance it, adjust any
+setting while comparing the original and the enhanced picture with a draggable
+divider, then export the enhanced movie. The original file is never changed.
 
 ![Open Video Enhancer comparing the original and the enhanced picture of an 8 mm film](docs/screenshot.jpg)
 

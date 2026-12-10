@@ -33,10 +33,14 @@ void main() {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final preferences = AppPreferences(
+      File(p.join(directory.path, 'preferences.json')),
+    );
     controller = AppController(
       workDirectory: directory,
       analyzer: withTools ? FakeAnalyzer(analysis) : null,
       runner: withTools ? runner : null,
+      preferences: preferences,
       previewDelay: Duration.zero,
     );
     addTearDown(controller.dispose);
@@ -44,9 +48,7 @@ void main() {
       OpenVideoEnhancerApp(
         controller: controller,
         dialogs: dialogs,
-        preferences: AppPreferences(
-          File(p.join(directory.path, 'preferences.json')),
-        ),
+        preferences: preferences,
         updateChecker: updateChecker,
       ),
     );
@@ -155,13 +157,34 @@ void main() {
     expect(find.text('Exporting the whole movie'), findsOneWidget);
   });
 
+  /// Opens the list of presets and picks the one called [name].
+  Future<void> choosePreset(WidgetTester tester, String name) async {
+    await tester.tap(find.byType(DropdownButton<Object>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(name).last);
+    await tester.pumpAndSettle();
+  }
+
+  /// Saves the current settings under [name] through the dialog.
+  Future<void> saveAs(WidgetTester tester, String name) async {
+    await tester.tap(find.text('Save preset'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), name);
+    await tester.pump();
+  }
+
   testWidgets('applies the preset of another medium', (tester) async {
     await pumpApp(tester);
     await openTape(tester);
+    expect(find.text('Presets'), findsOneWidget);
+    expect(find.text('Recorded on'), findsNothing);
 
-    await tester.tap(find.text('DV'));
-    await tester.pump();
+    await choosePreset(tester, 'DV');
     expect(controller.settings, EnhanceSettings.preset(.dv, .balanced));
+
+    await choosePreset(tester, 'Phone or recent camera');
+    expect(controller.medium, Medium.recent);
+    await choosePreset(tester, 'DV');
 
     await tester.tap(find.text('Strong'));
     await tester.pump();
@@ -189,6 +212,62 @@ void main() {
     expect(find.text('Adjusted by hand'), findsNothing);
   });
 
+  testWidgets('saves, overwrites and deletes presets of the user', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    expect(find.text('Save preset'), findsNothing);
+
+    controller.updateSettings(controller.settings.copyWith(warmth: 25));
+    await tester.pump();
+    await saveAs(tester, 'vhs');
+    expect(
+      find.text('Built-in presets can not be overwritten.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(FilledButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await tester.enterText(find.byType(TextField), 'Warm tapes');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(controller.savedPreset?.name, 'Warm tapes');
+    expect(find.text('Warm tapes'), findsOneWidget);
+    expect(find.text('Enhancement'), findsNothing);
+
+    controller.updateSettings(controller.settings.copyWith(warmth: 50));
+    await tester.pump();
+    await tester.tap(find.text('Save preset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Overwrites your preset "Warm tapes".'), findsOneWidget);
+    await tester.tap(find.text('Overwrite'));
+    await tester.pumpAndSettle();
+    expect(controller.savedPresets.single.settings.warmth, 50);
+
+    await choosePreset(tester, 'VHS');
+    expect(controller.settings.warmth, 0);
+    await choosePreset(tester, 'Warm tapes');
+    expect(controller.settings.warmth, 50);
+
+    await tester.tap(find.byTooltip('Delete preset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(controller.savedPresets, isEmpty);
+    expect(find.text('Choose a preset'), findsOneWidget);
+  });
+
   testWidgets('offers stabilization right after cleanup', (tester) async {
     await pumpApp(tester);
     await openTape(tester);
@@ -213,6 +292,8 @@ void main() {
       greaterThan(EnhanceSettings.preset(.vhs, .balanced).stabilize),
     );
 
+    await tester.ensureVisible(find.text('Zoom in'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Zoom in'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave black').last);

@@ -377,7 +377,7 @@ class LearnedUpscaleNotes extends StatelessWidget {
                   'this computer, so the ordinary enlargement is used.'
             : 'Learned upscaling needs the Real-ESRGAN that comes with the '
                   'app, so the ordinary enlargement is used.',
-      if (available && controller.medium == .film)
+      if (available && (controller.medium?.isFilm ?? false))
         'Not recommended for film, because it sharpens the grain into wormy '
             'streaks.',
       if (available && amount > 0 && builder != null)
@@ -496,70 +496,248 @@ class SoundSection extends StatelessWidget {
   }
 }
 
-/// Picks the medium and how strongly its preset is applied.
+/// Picks a built-in or saved preset, how strongly a built-in preset is
+/// applied, and saves the settings as a preset of the user.
 class PresetSelector extends StatelessWidget {
   const PresetSelector({required this.controller, super.key});
 
   final AppController controller;
 
+  Future<void> _save(BuildContext context) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => SavePresetDialog(controller: controller),
+    );
+    if (name != null) {
+      controller.savePreset(name);
+    }
+  }
+
+  Future<void> _delete(BuildContext context, SavedPreset preset) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete preset'),
+        content: Text('Delete the preset "${preset.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) {
+      controller.deleteSavedPreset(preset);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final medium = controller.medium;
+    final saved = controller.savedPreset;
+    final hasPreset = medium != null || saved != null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          Text('Recorded on', style: theme.textTheme.labelLarge),
-          SegmentedButton<Medium>(
-            showSelectedIcon: false,
-            emptySelectionAllowed: true,
-            segments: [
-              for (final medium in Medium.values)
-                ButtonSegment(value: medium, label: Text(medium.label)),
-            ],
-            selected: {?medium},
-            onSelectionChanged: (selection) {
-              if (selection.firstOrNull case final medium?) {
-                controller.selectPreset(medium, controller.strength);
-              }
-            },
-          ),
-          Text('Enhancement', style: theme.textTheme.labelLarge),
-          SegmentedButton<Strength>(
-            showSelectedIcon: false,
-            segments: [
-              for (final strength in Strength.values)
-                ButtonSegment(value: strength, label: Text(strength.label)),
-            ],
-            selected: {controller.strength},
-            onSelectionChanged: medium == null
-                ? null
-                : (selection) =>
-                      controller.selectPreset(medium, selection.single),
-          ),
-          if (medium != null && controller.isCustomized)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Adjusted by hand',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+          Text('Presets', style: theme.textTheme.labelLarge),
+          Row(
+            spacing: 4,
+            children: [
+              Expanded(
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<Object>(
+                      value: saved ?? medium,
+                      isExpanded: true,
+                      hint: const Text('Choose a preset'),
+                      items: [
+                        for (final medium in Medium.values)
+                          DropdownMenuItem(
+                            value: medium,
+                            child: Text(medium.label),
+                          ),
+                        for (final preset in controller.savedPresets)
+                          DropdownMenuItem(
+                            value: preset,
+                            child: SavedPresetLabel(name: preset.name),
+                          ),
+                      ],
+                      onChanged: (choice) => switch (choice) {
+                        final Medium medium => controller.selectPreset(
+                          medium,
+                          controller.strength,
+                        ),
+                        final SavedPreset preset =>
+                          controller.selectSavedPreset(preset),
+                        _ => null,
+                      },
                     ),
                   ),
                 ),
-                TextButton(
-                  onPressed: () =>
-                      controller.selectPreset(medium, controller.strength),
-                  child: const Text('Back to preset'),
+              ),
+              if (saved != null)
+                IconButton(
+                  tooltip: 'Delete preset',
+                  onPressed: () => _delete(context, saved),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+            ],
+          ),
+          if (saved == null) ...[
+            Text('Enhancement', style: theme.textTheme.labelLarge),
+            SegmentedButton<Strength>(
+              showSelectedIcon: false,
+              segments: [
+                for (final strength in Strength.values)
+                  ButtonSegment(value: strength, label: Text(strength.label)),
+              ],
+              selected: {controller.strength},
+              onSelectionChanged: medium == null
+                  ? null
+                  : (selection) =>
+                        controller.selectPreset(medium, selection.single),
+            ),
+          ],
+          if (controller.isCustomized)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Adjusted by hand',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: [
+                    if (hasPreset)
+                      TextButton(
+                        onPressed: controller.revertToPreset,
+                        child: const Text('Back to preset'),
+                      ),
+                    TextButton(
+                      onPressed: () => _save(context),
+                      child: const Text('Save preset'),
+                    ),
+                  ],
                 ),
               ],
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The name of a saved preset in the list of presets, marked as one of the
+/// user.
+class SavedPresetLabel extends StatelessWidget {
+  const SavedPresetLabel({required this.name, super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: 8,
+      children: [
+        Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+        Icon(
+          Icons.person_outline,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks for the name to save the current settings under, and warns before a
+/// saved preset is overwritten. Built-in presets can not be overwritten.
+class SavePresetDialog extends StatefulWidget {
+  const SavePresetDialog({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  State<SavePresetDialog> createState() => _SavePresetDialogState();
+}
+
+class _SavePresetDialogState extends State<SavePresetDialog> {
+  late final _name = TextEditingController(
+    text: widget.controller.savedPreset?.name ?? '',
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_canSave) {
+      Navigator.pop(context, _name.text.trim());
+    }
+  }
+
+  bool get _isBuiltIn => AppController.isBuiltInPresetName(_name.text);
+
+  bool get _canSave => _name.text.trim().isNotEmpty && !_isBuiltIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final existing = widget.controller.savedPresetNamed(_name.text);
+    return AlertDialog(
+      title: const Text('Save preset'),
+      content: SizedBox(
+        width: 320,
+        child: TextField(
+          controller: _name,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'Name',
+            errorText: _isBuiltIn
+                ? 'Built-in presets can not be overwritten.'
+                : null,
+            helperText: existing == null
+                ? null
+                : 'Overwrites your preset "${existing.name}".',
+          ),
+          onSubmitted: (_) => _submit(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _canSave ? _submit : null,
+          child: Text(existing == null ? 'Save' : 'Overwrite'),
+        ),
+      ],
     );
   }
 }

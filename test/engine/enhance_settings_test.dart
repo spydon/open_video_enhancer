@@ -109,8 +109,13 @@ void main() {
     test('presets clean the sound more as they get stronger', () {
       for (final (medium, hiss, whistle) in [
         (Medium.film, [20, 40, 60], false),
+        (Medium.film16, [20, 40, 60], false),
         (Medium.vhs, [25, 60, 80], true),
+        (Medium.video8, [20, 50, 70], true),
         (Medium.dv, [15, 35, 60], false),
+        (Medium.dvd, [10, 30, 50], false),
+        (Medium.digitalCamera, [15, 35, 55], false),
+        (Medium.recent, [5, 20, 40], false),
       ]) {
         final presets = [
           for (final strength in Strength.values)
@@ -125,7 +130,7 @@ void main() {
         }
         expect(
           [for (final preset in presets) preset.quietPauses],
-          [false, false, medium != Medium.film],
+          [false, false, !medium.isFilm],
         );
       }
     });
@@ -174,17 +179,19 @@ void main() {
     });
 
     test('film presets remove the noise with motion compensation', () {
-      for (final strength in Strength.values) {
-        final motion = EnhanceSettings.preset(
-          .film,
-          strength,
-          motionCompensation: true,
-        );
-        final ffmpegOnly = EnhanceSettings.preset(.film, strength);
-        expect(motion.denoiseQuality, DenoiseQuality.motion);
-        expect(motion.chromaDenoise, 0);
-        expect(motion.grain, inInclusiveRange(1, 4));
-        expect(ffmpegOnly.denoiseQuality, isNot(DenoiseQuality.motion));
+      for (final medium in [Medium.film, Medium.film16]) {
+        for (final strength in Strength.values) {
+          final motion = EnhanceSettings.preset(
+            medium,
+            strength,
+            motionCompensation: true,
+          );
+          final ffmpegOnly = EnhanceSettings.preset(medium, strength);
+          expect(motion.denoiseQuality, DenoiseQuality.motion);
+          expect(motion.chromaDenoise, 0);
+          expect(motion.grain, inInclusiveRange(1, 4));
+          expect(ffmpegOnly.denoiseQuality, isNot(DenoiseQuality.motion));
+        }
       }
       expect(
         [
@@ -199,8 +206,8 @@ void main() {
       );
     });
 
-    test('tape presets stay with the ffmpeg noise removal', () {
-      for (final medium in [Medium.vhs, Medium.dv]) {
+    test('video presets stay with the ffmpeg noise removal', () {
+      for (final medium in Medium.values.where((medium) => !medium.isFilm)) {
         for (final strength in Strength.values) {
           expect(
             EnhanceSettings.preset(medium, strength, motionCompensation: true),
@@ -208,6 +215,23 @@ void main() {
           );
         }
       }
+    });
+
+    test('every built-in preset has its own name', () {
+      final names = {
+        for (final medium in Medium.values) medium.label.toLowerCase(),
+      };
+      expect(names, hasLength(Medium.values.length));
+    });
+  });
+
+  group('SavedPreset', () {
+    test('survives a round trip through JSON', () {
+      final preset = SavedPreset(
+        'Grandpa tapes',
+        EnhanceSettings.preset(.vhs, .strong).copyWith(warmth: 12),
+      );
+      expect(SavedPreset.fromJson(preset.toJson()), preset);
     });
   });
 }
