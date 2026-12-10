@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Open Video Enhancer icon">
+  <img src="media/icon.png" width="128" alt="Open Video Enhancer icon">
 </p>
 
 # Open Video Enhancer
@@ -23,7 +23,7 @@ Open or drop a movie, pick a preset and how strongly to enhance it, adjust any
 setting while comparing the original and the enhanced picture with a draggable
 divider, then export the enhanced movie. The original file is never changed.
 
-![Open Video Enhancer comparing the original and the enhanced picture of an 8 mm film](docs/screenshot.jpg)
+![Open Video Enhancer comparing the original and the enhanced picture of an 8 mm film](media/screenshot.jpg)
 
 ## Installing
 

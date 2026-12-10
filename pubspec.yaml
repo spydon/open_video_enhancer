@@ -33,7 +33,7 @@ dev_dependencies:
 
 msix_config:
   display_name: Open Video Enhancer
-  logo_path: docs/icon.png
+  logo_path: media/icon.png
   languages: en-us
   store: true
   build_windows: false

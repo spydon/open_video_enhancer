@@ -5,14 +5,14 @@ on:
     branches: [main]
     paths:
       - website/**
-      - docs/icon.png
-      - docs/screenshot.jpg
+      - media/icon.png
+      - media/screenshot.jpg
       - .github/workflows/website.yaml
   pull_request:
     paths:
       - website/**
-      - docs/icon.png
-      - docs/screenshot.jpg
+      - media/icon.png
+      - media/screenshot.jpg
       - .github/workflows/website.yaml
   workflow_run:
     workflows: [Publish release]

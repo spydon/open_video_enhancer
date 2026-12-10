@@ -116,15 +116,15 @@ The text of [LICENSE](../../LICENSE), followed by:
 
 The Store takes PNG files only.
 
-| Field                | File                                                                                   | Notes                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Screenshot (desktop) | [docs/screenshot.jpg](../screenshot.jpg), converted to PNG                             | Caption and alt text below                                                 |
-| Trailer              | [promo/Open Video Enhancer promo.mp4](../../promo/Open%20Video%20Enhancer%20promo.mp4) | 1920x1080, 32 seconds                                                      |
-| Trailer thumbnail    | [trailer-thumbnail-1920x1080.png](trailer-thumbnail-1920x1080.png)                     | The title card at 3.5 seconds, caption "Your home movies, gently restored" |
-| 16:9 super hero art  | [hero-16x9-3840x2160.png](hero-16x9-3840x2160.png)                                     | No text, the Store puts the product name over it                           |
-| 1:1 app tile icon    | [app-tile-icon-300x300.png](app-tile-icon-300x300.png)                                 |                                                                            |
-| 1:1 box art          | [box-art-1x1-1080x1080.png](box-art-1x1-1080x1080.png)                                 |                                                                            |
-| 2:3 poster art       | [poster-art-2x3-720x1080.png](poster-art-2x3-720x1080.png)                             |                                                                            |
+| Field                | File                                                                                               | Notes                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Screenshot (desktop) | [media/screenshot.jpg](../../media/screenshot.jpg), converted to PNG                               | Caption and alt text below                                                 |
+| Trailer              | [media/promo/Open Video Enhancer promo.mp4](../../media/promo/Open%20Video%20Enhancer%20promo.mp4) | 1920x1080, 32 seconds                                                      |
+| Trailer thumbnail    | [trailer-thumbnail-1920x1080.png](../../media/microsoft-store/trailer-thumbnail-1920x1080.png)     | The title card at 3.5 seconds, caption "Your home movies, gently restored" |
+| 16:9 super hero art  | [hero-16x9-3840x2160.png](../../media/microsoft-store/hero-16x9-3840x2160.png)                     | No text, the Store puts the product name over it                           |
+| 1:1 app tile icon    | [app-tile-icon-300x300.png](../../media/microsoft-store/app-tile-icon-300x300.png)                 |                                                                            |
+| 1:1 box art          | [box-art-1x1-1080x1080.png](../../media/microsoft-store/box-art-1x1-1080x1080.png)                 |                                                                            |
+| 2:3 poster art       | [poster-art-2x3-720x1080.png](../../media/microsoft-store/poster-art-2x3-720x1080.png)             |                                                                            |
 
 Screenshot caption: Comparing the original and the enhanced picture of an 8 mm
 film
@@ -147,15 +147,15 @@ icon=macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png
 art() { # width height icon-size output
   ffmpeg -y -f lavfi -i "color=c=0x1f1914:s=$1x$2" -i "$icon" \
     -filter_complex "[1]scale=$3:$3:flags=lanczos[i];[0][i]overlay=(W-w)/2:(H-h)/2" \
-    -frames:v 1 "docs/store/$4"
+    -frames:v 1 "media/microsoft-store/$4"
 }
-ffmpeg -y -i "$icon" -vf scale=300:300:flags=lanczos docs/store/app-tile-icon-300x300.png
+ffmpeg -y -i "$icon" -vf scale=300:300:flags=lanczos media/microsoft-store/app-tile-icon-300x300.png
 art 1080 1080 900 box-art-1x1-1080x1080.png
 art 720 1080 620 poster-art-2x3-720x1080.png
 art 3840 2160 1400 hero-16x9-3840x2160.png
-ffmpeg -y -ss 3.5 -i "promo/Open Video Enhancer promo.mp4" -frames:v 1 \
-  docs/store/trailer-thumbnail-1920x1080.png
-ffmpeg -y -i docs/screenshot.jpg screenshot.png
+ffmpeg -y -ss 3.5 -i "media/promo/Open Video Enhancer promo.mp4" -frames:v 1 \
+  media/microsoft-store/trailer-thumbnail-1920x1080.png
+ffmpeg -y -i media/screenshot.jpg screenshot.png
 ```
 
 ## Submission options

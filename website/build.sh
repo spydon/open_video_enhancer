@@ -64,7 +64,7 @@ if [[ "$html" == *"{{"* ]]; then
 fi
 
 cp "$website/style.css" "$website/compare.js" "$website/_headers" "$website/privacy.txt" "$out/"
-cp "$root/docs/icon.png" "$root/docs/screenshot.jpg" "$out/"
+cp "$root/media/icon.png" "$root/media/screenshot.jpg" "$out/"
 cp "$website/media/comparison.mp4" "$website/media/comparison.jpg" "$out/"
 
 for asset in style.css compare.js icon.png comparison.mp4 comparison.jpg; do
