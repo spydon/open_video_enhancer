@@ -42,9 +42,8 @@ install.
 | Linux    | `...-x86_64.AppImage`                 | x86_64 with GTK 3 and glibc 2.35 or later |
 
 - macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
-  The application is not notarized by Apple. The first time, macOS refuses to
-  open it: open System Settings, go to "Privacy & Security" and choose "Open
-  Anyway". Motion compensated noise removal needs macOS 15 or later, on older
+  The application is signed and notarized by Apple, so it opens like any other
+  application. Motion compensated noise removal needs macOS 15 or later, on older
   systems the application uses the other noise methods.
 - Windows: install it from the
   [Microsoft Store](https://apps.microsoft.com/detail/9n6g5t27pnx4), or with

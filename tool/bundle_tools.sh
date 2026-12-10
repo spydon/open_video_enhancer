@@ -60,6 +60,21 @@ main_executable_of() {
 
 entitlements_before=$(entitlements_of "$app")
 
+# MACOS_SIGNING_IDENTITY names a Developer ID Application certificate in the keychain. Without it the
+# bundle is signed ad hoc, which runs locally but is refused by Gatekeeper once downloaded.
+identity=${MACOS_SIGNING_IDENTITY:--}
+if [[ "$identity" == - ]]; then
+  sign=(codesign --force --sign - --timestamp=none)
+  preserve=--preserve-metadata=identifier,entitlements,flags,runtime
+  helper_entitlements=()
+else
+  sign=(codesign --force --sign "$identity" --timestamp --options runtime)
+  preserve=--preserve-metadata=identifier,entitlements
+  # The standalone helpers (ffmpeg, vspipe, Python and so on) run under the hardened runtime too and
+  # get the same exceptions as the python.org builds of Python.
+  helper_entitlements=(--entitlements "$root/tool/macos_helpers.entitlements")
+fi
+
 for section in Helpers Resources; do
   mkdir -p "$contents/$section"
   for entry in "$vendor/$section"/*; do
@@ -86,15 +101,22 @@ signed=0
 while IFS= read -r -d '' file; do
   [[ "$(file --brief "$file")" == Mach-O* ]] || continue
   [[ "$main_executables" == *$'\n'"$file"$'\n'* ]] && continue
-  codesign --force --sign - --timestamp=none "$file"
+  if [[ "$(file --brief "$file")" == *executable* ]]; then
+    "${sign[@]}" ${helper_entitlements[@]+"${helper_entitlements[@]}"} "$file"
+  else
+    "${sign[@]}" "$file"
+  fi
   signed=$((signed + 1))
 done < <(find "$contents" -type f -print0)
 echo "Signed $signed Mach-O files individually"
 
 for bundle in ${nested_bundles[@]+"${nested_bundles[@]}"}; do
-  codesign --force --sign - --timestamp=none --preserve-metadata=identifier,entitlements,flags,runtime "$bundle"
+  "${sign[@]}" "$preserve" "$bundle"
 done
-codesign --force --sign - --timestamp=none --preserve-metadata=identifier,entitlements,flags,runtime "$app"
+"${sign[@]}" "$preserve" "$app"
 
 [[ "$(entitlements_of "$app")" == "$entitlements_before" ]] || fail "the entitlements of $app changed while signing"
 codesign --verify --deep --strict --verbose=2 "$app"
+if [[ "$identity" != - ]]; then
+  codesign --display --verbose=2 "$app" 2>&1 | grep -q 'flags=.*runtime' || fail "$app is not signed with the hardened runtime"
+fi

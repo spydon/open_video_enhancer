@@ -72,7 +72,7 @@ jobs:
     name: Build DMG
     needs: tag
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     permissions:
       contents: read
     env:
@@ -97,6 +97,26 @@ jobs:
         run: tool/fetch_tools.sh
       - name: Build
         run: flutter build macos --release
+      - name: Import the Developer ID certificate
+        env:
+          CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          [[ -n "$CERTIFICATE_P12" && -n "$CERTIFICATE_PASSWORD" ]] \
+            || { echo "::error::The MACOS_CERTIFICATE_P12 and MACOS_CERTIFICATE_PASSWORD secrets are needed to sign the application"; exit 1; }
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -hex 32)
+          base64 --decode <<<"$CERTIFICATE_P12" > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" | grep -o '"Developer ID Application: .*"' | head -n 1 | tr -d '"')
+          [[ -n "$identity" ]] || { echo "::error::The certificate is not a Developer ID Application certificate"; exit 1; }
+          echo "MACOS_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
       - name: Prepare the application bundle
         run: |
           staging="$RUNNER_TEMP/dmg"
@@ -113,12 +133,38 @@ jobs:
         run: |
           hdiutil create -volname "Open Video Enhancer" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO -ov "$DMG"
           hdiutil verify "$DMG"
+          codesign --sign "$MACOS_SIGNING_IDENTITY" --timestamp "$DMG"
+      - name: Notarize the DMG
+        env:
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          [[ -n "$API_KEY_P8" && -n "$API_KEY_ID" && -n "$API_ISSUER_ID" ]] \
+            || { echo "::error::The APPLE_API_KEY_P8, APPLE_API_KEY_ID and APPLE_API_ISSUER_ID secrets are needed to notarize the application"; exit 1; }
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$API_KEY_P8" > "$key"
+          status=0
+          xcrun notarytool submit "$DMG" --key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID" \
+            --wait --timeout 1h --output-format json > "$RUNNER_TEMP/notarization.json" || status=$?
+          cat "$RUNNER_TEMP/notarization.json"
+          id=$(jq -r '.id // empty' "$RUNNER_TEMP/notarization.json")
+          if [[ -n "$id" ]]; then
+            xcrun notarytool log "$id" --key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID" || true
+          fi
+          rm "$key"
+          [[ $status -eq 0 && "$(jq -r .status "$RUNNER_TEMP/notarization.json")" == Accepted ]] \
+            || { echo "::error::Apple did not accept the DMG for notarization, see the log above"; exit 1; }
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
       - name: Verify the bundled tools inside the DMG
         run: |
           mount="$RUNNER_TEMP/mount"
           mkdir -p "$mount"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$DMG"
           tool/verify_tools.sh "$mount/Open Video Enhancer.app"
+          spctl --assess --type execute --verbose=2 "$mount/Open Video Enhancer.app"
           hdiutil detach "$mount"
       - uses: actions/upload-artifact@v7
         with:
