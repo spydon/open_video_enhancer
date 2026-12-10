@@ -5,12 +5,15 @@
 # Open Video Enhancer
 
 An application for macOS, Windows and Linux that cleans up the picture and the
-sound of any video
-without removing the look of the medium it was recorded on. It steadies shaking,
-removes noise, flicker, dust and color casts, and takes hum and hiss out of the
-sound and evens out its loudness. It has presets for 8 mm and 16 mm film,
-VHS, Video8 and Hi8, DV, DVD, early digital cameras and recent phones and
-cameras, and you can save your own adjusted settings as presets.
+sound of any video, whether it was shot on film fifty years ago or on a phone
+last week, without removing the look of the medium it was recorded on. It
+steadies shaking, removes noise, flicker, dust and color casts, and takes hum
+and hiss out of the sound and evens out its loudness.
+
+It is not only for old movies. There are presets for many older formats, 8 mm
+and 16 mm film, VHS, Video8 and Hi8, DV, DVD and early digital cameras, as well
+as for recent phones and cameras, and you can save your own adjusted settings
+as presets for anything else.
 
 Open Video Enhancer is completely free and open source, released under the
 [MIT license](LICENSE), and it stands on the open source tools credited
@@ -146,15 +149,24 @@ instead of inventing new frames.
 
 ## Presets
 
-Every medium has a gentle, a balanced and a strong preset. They are starting
-points, every value can be changed afterwards. Stabilization is on in all of
-them and gets steadier from gentle to strong.
+Any video can be enhanced, the presets only give a good starting point for
+the medium it was recorded on. Every medium has a gentle, a balanced and a
+strong preset, and every value can be changed afterwards. Stabilization is on
+in all of them and gets steadier from gentle to strong.
 
-| Medium    | What the presets focus on                                               |
-| --------- | ----------------------------------------------------------------------- |
-| 8 mm film | Grain (motion compensated) and flicker, color casts, scanned resolution |
-| VHS       | Color noise, head switching noise at the bottom edge, tape hiss and hum |
-| DV        | Compression blocks and light noise, scaled to 1080 lines                |
+| Medium                 | What the presets focus on                                                 |
+| ---------------------- | ------------------------------------------------------------------------- |
+| 8 mm and 16 mm film    | Grain (motion compensated) and flicker, color casts, scanned resolution   |
+| VHS                    | Color noise, head switching noise at the bottom edge, tape hiss and hum   |
+| Video8 and Hi8         | Color noise, head switching noise at the bottom edge, tape hiss and hum   |
+| DV                     | Compression blocks and light noise, scaled to 1080 lines                  |
+| DVD                    | Compression blocks, scaled to 1080 lines                                  |
+| Early digital camera   | Heavy color noise and compression blocks from small sensors               |
+| Phone or recent camera | Shaking, light noise and the sound, leaving a sharp picture mostly as is  |
+
+Videos that fit none of these, such as screen recordings or downloaded clips,
+can start from the closest preset, and the adjusted settings can be saved as a
+preset of their own.
 
 A film scan often shows the frame line at the top or bottom. It differs per
 scan, so trim it with the "Frame" settings.

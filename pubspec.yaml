@@ -1,5 +1,5 @@
 name: open_video_enhancer
-description: "Enhance old film, VHS and DV movies while keeping their original character."
+description: "Enhance any video, with presets for film, VHS, DV and many other old and new formats, while keeping its original character."
 publish_to: 'none'
 repository: https://github.com/spydon/open_video_enhancer
 

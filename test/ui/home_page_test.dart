@@ -103,7 +103,7 @@ void main() {
     await pumpApp(tester);
 
     expect(find.byType(WelcomeView), findsOneWidget);
-    expect(find.text('Drop an old movie here'), findsOneWidget);
+    expect(find.text('Drop a movie here'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(

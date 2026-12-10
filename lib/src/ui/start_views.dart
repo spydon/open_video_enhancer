@@ -21,10 +21,10 @@ class WelcomeView extends StatelessWidget {
             size: 72,
             color: theme.colorScheme.primary,
           ),
-          Text('Drop an old movie here', style: theme.textTheme.headlineSmall),
+          Text('Drop a movie here', style: theme.textTheme.headlineSmall),
           Text(
-            'Film, VHS and DV transfers are cleaned up and scaled\n'
-            'without losing the look of the medium.',
+            'Any video, from a film or VHS transfer to a phone recording,\n'
+            'is cleaned up without losing the look of the medium.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
