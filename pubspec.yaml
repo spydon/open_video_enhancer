@@ -19,6 +19,9 @@ dependencies:
   path: ^1.9.1
   args: ^2.7.0
   video_player_win: ^3.3.2
+  package_info_plus: ^10.2.2
+  http: ^1.6.0
+  pub_semver: ^2.2.1
 
 dev_dependencies:
   flutter_test:

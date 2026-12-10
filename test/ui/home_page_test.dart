@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_video_enhancer/src/app.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
@@ -11,6 +13,7 @@ import 'package:open_video_enhancer/src/ui/setting_controls.dart';
 import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/split_compare.dart';
 import 'package:open_video_enhancer/src/ui/start_views.dart';
+import 'package:open_video_enhancer/src/update_check.dart';
 import 'package:path/path.dart' as p;
 
 import '../fakes.dart';
@@ -25,6 +28,7 @@ void main() {
     WidgetTester tester, {
     bool withTools = true,
     VideoAnalysis analysis = tapeAnalysis,
+    UpdateChecker? updateChecker,
   }) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
@@ -43,6 +47,7 @@ void main() {
         preferences: AppPreferences(
           File(p.join(directory.path, 'preferences.json')),
         ),
+        updateChecker: updateChecker,
       ),
     );
   }
@@ -105,6 +110,27 @@ void main() {
           .enabled,
       isFalse,
     );
+  });
+
+  testWidgets('opens the download page of a newer release', (tester) async {
+    await pumpApp(
+      tester,
+      updateChecker: UpdateChecker(
+        currentVersion: () async => '1.1.0',
+        client: MockClient(
+          (request) async => http.Response('{"tag_name": "v1.2.0+3"}', 200),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Download'));
+
+    expect(dialogs.openedPages, [
+      Uri.parse(
+        'https://github.com/spydon/open_video_enhancer/releases/latest',
+      ),
+    ]);
   });
 
   testWidgets('shows the movie, what was measured and the preview', (

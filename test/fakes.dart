@@ -222,6 +222,7 @@ class FakeDialogs implements FileDialogs {
   String? directory;
   String? suggestedName;
   final revealed = <String>[];
+  final openedPages = <Uri>[];
 
   @override
   Future<String?> pickMovie() async => movie;
@@ -240,4 +241,7 @@ class FakeDialogs implements FileDialogs {
 
   @override
   Future<void> reveal(String path) async => revealed.add(path);
+
+  @override
+  Future<void> openPage(Uri page) async => openedPages.add(page);
 }

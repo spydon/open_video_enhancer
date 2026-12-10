@@ -50,6 +50,10 @@ install.
 - Learned upscaling needs a graphics processor it can use. Without one the
   ordinary enlargement is used.
 
+When the application opens it asks GitHub for the latest release and shows a
+notice with a download link when a newer version exists. Nothing about you or
+your movies is sent, and without a connection the check is skipped silently.
+
 ## Building from source
 
 - Flutter 3.50 or later, with Xcode on macOS, Visual Studio with the "Desktop

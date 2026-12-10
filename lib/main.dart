@@ -5,6 +5,7 @@ import 'package:open_video_enhancer/src/app.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/update_check.dart';
 
 void main() {
   final preferences = AppPreferences.standard();
@@ -18,6 +19,7 @@ void main() {
     OpenVideoEnhancerApp(
       controller: AppController.withTools(tools, workDirectory),
       preferences: preferences,
+      updateChecker: UpdateChecker.ofThisApplication(),
     ),
   );
 }

@@ -43,4 +43,14 @@ class FileDialogs {
     'windows' => Process.run('explorer.exe', ['/select,', path]),
     _ => Process.run('xdg-open', [File(path).parent.path]),
   };
+
+  /// Opens [page] in the browser.
+  Future<void> openPage(Uri page) => switch (Platform.operatingSystem) {
+    'macos' => Process.run('open', ['$page']),
+    'windows' => Process.run('rundll32', [
+      'url.dll,FileProtocolHandler',
+      '$page',
+    ]),
+    _ => Process.run('xdg-open', ['$page']),
+  };
 }
