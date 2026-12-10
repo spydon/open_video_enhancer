@@ -46,11 +46,16 @@ class MissingToolsView extends StatelessWidget {
   const MissingToolsView({
     required this.onRetry,
     required this.onChooseDirectory,
+    this.bundledFailed = false,
     super.key,
   });
 
   final VoidCallback onRetry;
   final VoidCallback onChooseDirectory;
+
+  /// Whether the app comes with an ffmpeg that did not start on this
+  /// computer, as opposed to a build without the bundled tools.
+  final bool bundledFailed;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +73,13 @@ class MissingToolsView extends StatelessWidget {
               color: theme.colorScheme.primary,
             ),
             Text('ffmpeg is needed', style: theme.textTheme.headlineSmall),
+            if (bundledFailed)
+              const Text(
+                'The ffmpeg that comes with Open Video Enhancer could not '
+                'start on this computer. You can install your own copy '
+                'instead.',
+                textAlign: TextAlign.center,
+              ),
             if (!Platform.isMacOS)
               const Text(
                 'Open Video Enhancer does its work with ffmpeg, a free and '

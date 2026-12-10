@@ -8,25 +8,30 @@ directory of the repository, in `Contents/Resources/licenses/` inside the macOS
 application and in `resources/licenses/` next to the Linux and Windows
 executables.
 
-The tables below describe the macOS application, whose programs are built for
-Apple Silicon (arm64). `realesrgan-ncnn-vulkan` is a universal binary, the
-others contain only an arm64 slice. The Linux and Windows builds are described
-[further down](#linux-and-windows).
+The tables below describe the macOS application, whose programs are universal
+binaries that run on Apple silicon (arm64) and Intel (x86_64) Macs.
+`realesrgan-ncnn-vulkan` is published as a universal binary. FFmpeg, CPython
+and the VapourSynth wheels are published separately for each processor, and
+`tool/fetch_tools.sh` merges the two builds into universal binaries with
+`lipo`. A few libraries only exist in the Intel builds and stay Intel only:
+`libvapoursynthfilters_avx2.dylib` and `libvapoursynthfilters_zn4.dylib` of
+VapourSynth and the `liblzma.5.dylib` of the BestSource wheel. The Linux and
+Windows builds are described [further down](#linux-and-windows).
 
 ## Bundled components
 
-| Component                      | Version                                                                              | License                                                                        | Obtained from                                                                                 | Source                                                                                                                                                            | Location in the application                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| FFmpeg (`ffmpeg`, `ffprobe`)   | git snapshot N-129481-gfd77d02270, static build by Martin Riedl                      | GPL 3.0 or later (configured with `--enable-gpl --enable-version3`)            | https://ffmpeg.martin-riedl.de/download/macos/arm64/1796396154_N-129481-gfd77d02270/          | FFmpeg commit `fd77d0227048e6da85c8879be93917460d19d8b4`, attached to each release; build scripts at https://git.martin-riedl.de/ffmpeg/build-script              | `Contents/Helpers/ffmpeg`, `Contents/Helpers/ffprobe`                 |
-| Real-ESRGAN ncnn Vulkan        | 20220424 (Real-ESRGAN release v0.2.5.0)                                              | MIT (`licenses/Real-ESRGAN-ncnn-vulkan.txt`)                                   | https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0                                  | https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan                                                                                                                | `Contents/Helpers/realesrgan-ncnn-vulkan`                             |
-| Real-ESRGAN models             | `realesr-animevideov3` x2, x3 and x4, `realesrgan-x4plus`, `realesrgan-x4plus-anime` | BSD 3-Clause (`licenses/Real-ESRGAN.txt`)                                      | Same archive as the executable                                                                | https://github.com/xinntao/Real-ESRGAN                                                                                                                            | `Contents/Resources/realesrgan/models/`                               |
-| Real-ESRGAN general v3 models  | `RealESRGAN_General_x4_v3`, `RealESRGAN_General_WDN_x4_v3`                           | BSD 3-Clause, as conversions of the Real-ESRGAN `realesr-general-x4v3` models  | https://github.com/upscayl/custom-models at commit `4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef` | https://github.com/xinntao/Real-ESRGAN (original weights)                                                                                                         | `Contents/Resources/realesrgan/models/`                               |
-| CPython                        | 3.13.18, python-build-standalone release 20261208                                    | Python Software Foundation License 2.0 (`licenses/Python.txt`)                 | https://github.com/astral-sh/python-build-standalone/releases/tag/20261208                    | https://github.com/python/cpython/tree/v3.13.18 and https://github.com/astral-sh/python-build-standalone                                                          | `Contents/Resources/python/`                                          |
-| VapourSynth (with `vspipe`)    | R82                                                                                  | LGPL 2.1 or later (`licenses/LGPL-2.1.txt`)                                    | PyPI wheel `vapoursynth-82-cp312-abi3-macosx_13_0_arm64.whl`                                  | `vapoursynth-82.tar.gz`, attached to each release; https://github.com/vapoursynth/vapoursynth/tree/R82                                                            | `Contents/Resources/python/lib/python3.13/site-packages/vapoursynth/` |
-| MVTools for VapourSynth        | v29                                                                                  | GPL 2.0 or later (`licenses/GPL-2.0.txt`)                                      | PyPI wheel `vapoursynth_mvtools-29-py3-none-macosx_15_0_arm64.whl`                            | `vapoursynth_mvtools-29.tar.gz`, attached to each release; https://github.com/dubhatervapoursynth/vapoursynth-mvtools/tree/v29                                    | `.../site-packages/vapoursynth/plugins/mvtools.dylib`                 |
-| FFTW (single precision)        | 3.3.11                                                                               | GPL 2.0 or later (`licenses/GPL-2.0.txt`)                                      | Inside the MVTools wheel                                                                      | `fftw-3.3.11.tar.gz`, attached to each release; https://www.fftw.org/                                                                                             | `.../site-packages/vapoursynth_mvtools.dylibs/`                       |
-| BestSource                     | R23                                                                                  | MIT (`licenses/BestSource.txt`); the binary links FFmpeg statically, see below | PyPI wheel `vapoursynth_bestsource-23-py3-none-macosx_15_0_arm64.whl`                         | `vapoursynth_bestsource-23.tar.gz`, attached to each release; https://github.com/vapoursynth/bestsource/tree/R23                                                  | `.../site-packages/vapoursynth/plugins/libbestsource.dylib`           |
-| FFmpeg libraries in BestSource | git commit `28fda48e0bf6d9b47d450250f769a58998f0491f`                                | GPL 3.0 or later (configured with `--enable-gpl --enable-version3`)            | Statically linked into `libbestsource.dylib`                                                  | FFmpeg commit `28fda48e0bf6d9b47d450250f769a58998f0491f`, attached to each release; build steps in `.github/workflows/build.yml` of the BestSource source archive | `.../site-packages/vapoursynth/plugins/libbestsource.dylib`           |
+| Component                      | Version                                                                                                                                  | License                                                                        | Obtained from                                                                                                                                                                                        | Source                                                                                                                                                                                             | Location in the application                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| FFmpeg (`ffmpeg`, `ffprobe`)   | Apple silicon: git snapshot N-129481-gfd77d02270, static build by Martin Riedl. Intel: FFmpeg 9.1, static build by Helmut K. C. Tessarek | GPL 3.0 or later (configured with `--enable-gpl --enable-version3`)            | Apple silicon: https://ffmpeg.martin-riedl.de/download/macos/arm64/1796396154_N-129481-gfd77d02270/; Intel: https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip and https://evermeet.cx/ffmpeg/ffprobe-9.1.zip | Apple silicon: FFmpeg commit `fd77d0227048e6da85c8879be93917460d19d8b4`; Intel: FFmpeg tag `n9.1`; both attached to each release; build scripts at https://git.martin-riedl.de/ffmpeg/build-script | `Contents/Helpers/ffmpeg`, `Contents/Helpers/ffprobe`                 |
+| Real-ESRGAN ncnn Vulkan        | 20220424 (Real-ESRGAN release v0.2.5.0)                                                                                                  | MIT (`licenses/Real-ESRGAN-ncnn-vulkan.txt`)                                   | https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0                                                                                                                                         | https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan                                                                                                                                                 | `Contents/Helpers/realesrgan-ncnn-vulkan`                             |
+| Real-ESRGAN models             | `realesr-animevideov3` x2, x3 and x4, `realesrgan-x4plus`, `realesrgan-x4plus-anime`                                                     | BSD 3-Clause (`licenses/Real-ESRGAN.txt`)                                      | Same archive as the executable                                                                                                                                                                       | https://github.com/xinntao/Real-ESRGAN                                                                                                                                                             | `Contents/Resources/realesrgan/models/`                               |
+| Real-ESRGAN general v3 models  | `RealESRGAN_General_x4_v3`, `RealESRGAN_General_WDN_x4_v3`                                                                               | BSD 3-Clause, as conversions of the Real-ESRGAN `realesr-general-x4v3` models  | https://github.com/upscayl/custom-models at commit `4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef`                                                                                                        | https://github.com/xinntao/Real-ESRGAN (original weights)                                                                                                                                          | `Contents/Resources/realesrgan/models/`                               |
+| CPython                        | 3.13.18, python-build-standalone release 20261208, `aarch64-apple-darwin` and `x86_64-apple-darwin` builds                               | Python Software Foundation License 2.0 (`licenses/Python.txt`)                 | https://github.com/astral-sh/python-build-standalone/releases/tag/20261208                                                                                                                           | https://github.com/python/cpython/tree/v3.13.18 and https://github.com/astral-sh/python-build-standalone                                                                                           | `Contents/Resources/python/`                                          |
+| VapourSynth (with `vspipe`)    | R82                                                                                                                                      | LGPL 2.1 or later (`licenses/LGPL-2.1.txt`)                                    | PyPI wheels `vapoursynth-82-cp312-abi3-macosx_13_0_arm64.whl` and `vapoursynth-82-cp312-abi3-macosx_13_0_x86_64.whl`                                                                                 | `vapoursynth-82.tar.gz`, attached to each release; https://github.com/vapoursynth/vapoursynth/tree/R82                                                                                             | `Contents/Resources/python/lib/python3.13/site-packages/vapoursynth/` |
+| MVTools for VapourSynth        | v29                                                                                                                                      | GPL 2.0 or later (`licenses/GPL-2.0.txt`)                                      | PyPI wheels `vapoursynth_mvtools-29-py3-none-macosx_15_0_arm64.whl` and `vapoursynth_mvtools-29-py3-none-macosx_15_0_x86_64.whl`                                                                     | `vapoursynth_mvtools-29.tar.gz`, attached to each release; https://github.com/dubhatervapoursynth/vapoursynth-mvtools/tree/v29                                                                     | `.../site-packages/vapoursynth/plugins/mvtools.dylib`                 |
+| FFTW (single precision)        | 3.3.11                                                                                                                                   | GPL 2.0 or later (`licenses/GPL-2.0.txt`)                                      | Inside the MVTools wheel                                                                                                                                                                             | `fftw-3.3.11.tar.gz`, attached to each release; https://www.fftw.org/                                                                                                                              | `.../site-packages/vapoursynth_mvtools.dylibs/`                       |
+| BestSource                     | R23                                                                                                                                      | MIT (`licenses/BestSource.txt`); the binary links FFmpeg statically, see below | PyPI wheels `vapoursynth_bestsource-23-py3-none-macosx_15_0_arm64.whl` and `vapoursynth_bestsource-23-py3-none-macosx_15_0_x86_64.whl`                                                               | `vapoursynth_bestsource-23.tar.gz`, attached to each release; https://github.com/vapoursynth/bestsource/tree/R23                                                                                   | `.../site-packages/vapoursynth/plugins/libbestsource.dylib`           |
+| FFmpeg libraries in BestSource | git commit `28fda48e0bf6d9b47d450250f769a58998f0491f`                                                                                    | GPL 3.0 or later (configured with `--enable-gpl --enable-version3`)            | Statically linked into `libbestsource.dylib`                                                                                                                                                         | FFmpeg commit `28fda48e0bf6d9b47d450250f769a58998f0491f`, attached to each release; build steps in `.github/workflows/build.yml` of the BestSource source archive                                  | `.../site-packages/vapoursynth/plugins/libbestsource.dylib`           |
 
 `.../site-packages/` stands for
 `Contents/Resources/python/lib/python3.13/site-packages/`.
@@ -60,10 +65,15 @@ also lists its configuration.
 
 ### Statically linked into `ffmpeg` and `ffprobe`
 
-The versions come from the `versions.txt` file of the build, which ships as
-`Contents/Resources/licenses/ffmpeg-build-versions.txt` and is attached to each
-release. The build also uses Apple system libraries and frameworks, which are
-not distributed with the application.
+The versions below are those of the Apple silicon build. They come from the
+`versions.txt` file of the build, which ships as
+`Contents/Resources/licenses/ffmpeg-build-versions-arm64.txt` and is attached to
+each release. The configuration and library versions of the Intel build ship as
+`Contents/Resources/licenses/ffmpeg-build-versions-x86_64.txt`. It links most of
+the same libraries, at other versions, plus the
+[ones listed after this table](#only-in-the-intel-ffmpeg-and-ffprobe). Both
+builds also use Apple system libraries and frameworks, which are not
+distributed with the application.
 
 | Library    | Version | License                                                           | Upstream                                             |
 | ---------- | ------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
@@ -98,6 +108,36 @@ not distributed with the application.
 | zimg       | 3.0.6   | WTFPL                                                             | https://github.com/sekrit-twc/zimg                   |
 | zlib       | 1.3.2   | zlib License                                                      | https://zlib.net                                     |
 | ZVBI       | 0.2.35  | LGPL 2.0 or later, with parts under GPL 2.0 or later and BSD      | https://github.com/zapping-vbi/zvbi                  |
+
+### Only in the Intel `ffmpeg` and `ffprobe`
+
+| Library       | Version | License                                | Upstream                                      |
+| ------------- | ------- | -------------------------------------- | --------------------------------------------- |
+| bzip2         | 1.0.8   | bzip2 license (BSD style)              | https://sourceware.org/bzip2                  |
+| Expat         | 2.10.0  | MIT                                    | https://github.com/libexpat/libexpat          |
+| FLAC          | 1.5.0   | BSD 3-Clause                           | https://xiph.org/flac                         |
+| GSM           | 1.0.24  | GSM license (permissive)               | https://www.quut.com/gsm/                     |
+| libiconv      | 1.19    | LGPL 2.1 or later                      | https://www.gnu.org/software/libiconv         |
+| libmodplug    | 0.8.8.5 | Public domain                          | https://github.com/Konstanty/libmodplug       |
+| libmysofa     | 1.2.1   | BSD 3-Clause                           | https://github.com/hoene/libmysofa            |
+| libogg        | 1.3.6   | BSD 3-Clause                           | https://xiph.org/ogg                          |
+| OpenAL Soft   | 1.25.2  | LGPL 2.0 or later                      | https://github.com/kcat/openal-soft           |
+| opencore-amr  | 0.1.5   | Apache 2.0 (`licenses/Apache-2.0.txt`) | https://sourceforge.net/projects/opencore-amr |
+| ORC           | 0.4.44  | BSD 2-Clause                           | https://gitlab.freedesktop.org/gstreamer/orc  |
+| Rubber Band   | 4.0.0   | GPL 2.0 or later                       | https://breakfastquay.com/rubberband          |
+| shine         | 3.1.1   | LGPL 2.0                               | https://github.com/toots/shine                |
+| SoX Resampler | 0.1.3   | LGPL 2.1 or later                      | https://sourceforge.net/projects/soxr         |
+| Speex         | 1.2.1   | BSD 3-Clause                           | https://speex.org                             |
+| TwoLAME       | 0.4.0   | LGPL 2.1 or later                      | https://www.twolame.org                       |
+| OSSP uuid     | 1.6.2   | MIT style                              | http://www.ossp.org/pkg/lib/uuid              |
+| vo-amrwbenc   | 0.1.3   | Apache 2.0 (`licenses/Apache-2.0.txt`) | https://sourceforge.net/projects/opencore-amr |
+| xavs          | r55     | GPL 2.0 or later                       | https://xavs.sourceforge.net                  |
+| Xvid          | 1.3.7   | GPL 2.0 or later                       | https://www.xvid.com                          |
+| ZeroMQ        | 4.3.5   | Mozilla Public License 2.0             | https://github.com/zeromq/libzmq              |
+
+The build page of the Intel build also lists FAAC, FAAD2 and VisualOn AAC,
+which its configuration does not enable. `--enable-avisynth` only loads an
+AviSynth+ that the user installed, at run time, none is distributed.
 
 ### Inside `realesrgan-ncnn-vulkan`
 
@@ -138,24 +178,26 @@ For the components under the GPL or the LGPL, the release workflow attaches
 these files to every GitHub release of Open Video Enhancer, next to the
 downloads:
 
-| File                                                     | Contents                                                     |
-| -------------------------------------------------------- | ------------------------------------------------------------ |
-| `ffmpeg-fd77d0227048e6da85c8879be93917460d19d8b4.tar.gz` | FFmpeg source of `ffmpeg` and `ffprobe` on macOS and Linux   |
-| `ffmpeg-n9.1.tar.gz`                                     | FFmpeg source of `ffmpeg` and `ffprobe` on Windows           |
-| `ffmpeg-28fda48e0bf6d9b47d450250f769a58998f0491f.tar.gz` | FFmpeg source of the libraries inside BestSource             |
-| `vapoursynth-82.tar.gz`                                  | VapourSynth source                                           |
-| `vapoursynth_mvtools-29.tar.gz`                          | MVTools source                                               |
-| `vapoursynth_bestsource-23.tar.gz`                       | BestSource source                                            |
-| `fftw-3.3.11.tar.gz`                                     | FFTW source                                                  |
-| `ffmpeg-build-versions-macos.txt`                        | Configuration and library versions of the macOS FFmpeg build |
-| `ffmpeg-build-versions-linux.txt`                        | Configuration and library versions of the Linux FFmpeg build |
-| `THIRD_PARTY_NOTICES.md`                                 | This file                                                    |
+| File                                                     | Contents                                                                |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `ffmpeg-fd77d0227048e6da85c8879be93917460d19d8b4.tar.gz` | FFmpeg source of `ffmpeg` and `ffprobe` on Apple silicon Macs and Linux |
+| `ffmpeg-n9.1.tar.gz`                                     | FFmpeg source of `ffmpeg` and `ffprobe` on Intel Macs and Windows       |
+| `ffmpeg-28fda48e0bf6d9b47d450250f769a58998f0491f.tar.gz` | FFmpeg source of the libraries inside BestSource                        |
+| `vapoursynth-82.tar.gz`                                  | VapourSynth source                                                      |
+| `vapoursynth_mvtools-29.tar.gz`                          | MVTools source                                                          |
+| `vapoursynth_bestsource-23.tar.gz`                       | BestSource source                                                       |
+| `fftw-3.3.11.tar.gz`                                     | FFTW source                                                             |
+| `ffmpeg-build-versions-macos-arm64.txt`                  | Configuration and library versions of the Apple silicon FFmpeg build    |
+| `ffmpeg-build-versions-macos-x86_64.txt`                 | Configuration and library versions of the Intel FFmpeg build            |
+| `ffmpeg-build-versions-linux.txt`                        | Configuration and library versions of the Linux FFmpeg build            |
+| `THIRD_PARTY_NOTICES.md`                                 | This file                                                               |
 
 The sources of the libraries that are statically linked into the FFmpeg build
 are not attached. They are available from the upstream projects linked above,
 at the versions listed. The scripts that build them are published by Martin
 Riedl at https://git.martin-riedl.de/ffmpeg/build-script, and for the Windows
-build by Gyan Doshi at https://www.gyan.dev/ffmpeg/builds/. Open Video Enhancer
+build by Gyan Doshi at https://www.gyan.dev/ffmpeg/builds/. The Intel macOS
+build is described by Helmut K. C. Tessarek at https://evermeet.cx/ffmpeg/. Open Video Enhancer
 does not modify any of the bundled components.
 
 The exact download addresses and SHA-256 checksums of every bundled file are

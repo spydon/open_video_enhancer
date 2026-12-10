@@ -78,6 +78,30 @@ jobs:
           codesign --display --verbose=2 "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
           du -sh "$APP" "$APP/Contents/Helpers" "$APP/Contents/Resources"
+      - name: Archive the application bundle
+        run: ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/macos-app.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-app
+          path: ${{ runner.temp }}/macos-app.zip
+          retention-days: 7
+          if-no-files-found: error
+
+  verify-macos-intel:
+    name: Verify the macOS application on Intel
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-app
+          path: ${{ runner.temp }}
+      - name: Unpack the application bundle
+        run: ditto -x -k "$RUNNER_TEMP/macos-app.zip" "$RUNNER_TEMP/app"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$RUNNER_TEMP/app/open_video_enhancer.app"
 
   build-linux:
     name: Build Linux application

@@ -120,6 +120,7 @@ class HomePage extends StatelessWidget {
                       ? MissingToolsView(
                           onRetry: _locateTools,
                           onChooseDirectory: _chooseToolsDirectory,
+                          bundledFailed: FfmpegTools.hasBundledFfmpeg(),
                         )
                       : controller.sourcePath == null
                       ? WelcomeView(onOpen: _open)

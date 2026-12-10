@@ -52,8 +52,8 @@ class SettingsPanel extends StatelessWidget {
             if (controller.hasTools && controller.motionCompensation == false)
               const SettingNote(
                 'Motion compensated noise removal needs the VapourSynth that '
-                'comes with the app, which runs on macOS 15 or newer with '
-                'Apple Silicon. Best is used in its place.',
+                'comes with the app, which on macOS needs macOS 15 or newer. '
+                'Best is used in its place.',
               ),
             AmountSetting(
               label: 'Color noise',

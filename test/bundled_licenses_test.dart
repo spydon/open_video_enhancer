@@ -72,6 +72,21 @@ void main() {
       expect(entries.first.paragraphs.single.text, 'GPL');
     });
 
+    test('names the FFmpeg build versions of each Mac processor', () {
+      expect(
+        BundledLicenses.packageName('ffmpeg-build-versions.txt'),
+        'FFmpeg build versions',
+      );
+      expect(
+        BundledLicenses.packageName('ffmpeg-build-versions-arm64.txt'),
+        'FFmpeg build versions (Apple silicon)',
+      );
+      expect(
+        BundledLicenses.packageName('ffmpeg-build-versions-x86_64.txt'),
+        'FFmpeg build versions (Intel)',
+      );
+    });
+
     test('wraps the lines of plain license texts into paragraphs', () async {
       File(p.join(directory.path, 'MIT.txt')).writeAsStringSync(
         'Permission is hereby\ngranted.\n\nThe above notice.',

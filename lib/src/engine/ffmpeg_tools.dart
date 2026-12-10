@@ -73,7 +73,7 @@ class FfmpegTools {
 
   /// Whether [vspipe] starts and has the plugins for motion compensated
   /// noise removal, asked from VapourSynth the first time it is needed.
-  /// On macOS the plugins need macOS 15 or newer on Apple Silicon.
+  /// On macOS the plugins need macOS 15 or newer.
   Future<bool> get motionCompensation async {
     if (knownMotionCompensation case final known?) {
       return known;
@@ -151,6 +151,21 @@ class FfmpegTools {
       return null;
     }
     return path.join(contents, 'Helpers');
+  }
+
+  /// Whether an ffmpeg is bundled with [executable], whether it runs on
+  /// this computer or not.
+  static bool hasBundledFfmpeg({String? executable, String? operatingSystem}) {
+    final system = operatingSystem ?? Platform.operatingSystem;
+    final directory = bundledDirectory(
+      executable ?? Platform.resolvedExecutable,
+      operatingSystem: system,
+    );
+    return directory != null &&
+        File(
+          _pathContext(system)
+              .join(directory, system == 'windows' ? 'ffmpeg.exe' : 'ffmpeg'),
+        ).existsSync();
   }
 
   /// The directories [locate] searches, in order.

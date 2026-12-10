@@ -132,6 +132,30 @@ jobs:
           path: ${{ env.DMG }}
           if-no-files-found: error
 
+  verify-macos-intel:
+    name: Verify the DMG on Intel
+    needs: [tag, build]
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DMG: ${{ needs.tag.outputs.dmg }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-dmg
+      - name: Verify the bundled tools inside the DMG
+        run: |
+          mount="$RUNNER_TEMP/mount"
+          mkdir -p "$mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$DMG"
+          tool/verify_tools.sh "$mount/Open Video Enhancer.app"
+          hdiutil detach "$mount"
+
   build-linux:
     name: Build Linux archive and Debian package
     needs: tag
@@ -392,7 +416,7 @@ jobs:
 
   release:
     name: Create GitHub release
-    needs: [tag, build, build-linux, build-flatpak, build-snap, build-windows]
+    needs: [tag, build, verify-macos-intel, build-linux, build-flatpak, build-snap, build-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

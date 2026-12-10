@@ -12,7 +12,7 @@ exe=
 case "$(uname -s)" in
   Darwin)
     platform=macos
-    [[ "$(uname -m)" == arm64 ]] || fail "the bundled macOS tools only run on Apple Silicon, this machine is $(uname -m)"
+    [[ "$(uname -m)" == arm64 || "$(uname -m)" == x86_64 ]] || fail "the bundled macOS tools do not run on $(uname -m)"
     ;;
   Linux)
     platform=linux
@@ -53,6 +53,22 @@ ffmpeg="$helpers/ffmpeg$exe"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 native_work=$(native_path "$work")
+
+if [[ "$platform" == macos ]]; then
+  echo "::group::Architectures"
+  echo "Running on $(uname -m)"
+  site_packages=$(echo "$resources"/python/lib/python3.*/site-packages)
+  for file in "$helpers"/{ffmpeg,ffprobe,realesrgan-ncnn-vulkan} "$resources"/python/bin/python3.*[0-9] \
+    "$resources"/python/lib/libpython3.*.dylib "$site_packages"/vapoursynth/{vspipe,libvsscript.dylib} \
+    "$site_packages"/vapoursynth/plugins/*.dylib; do
+    slices=$(lipo -archs "$file")
+    echo "$(basename "$file"): $slices"
+    for wanted in arm64 x86_64; do
+      tr ' ' '\n' <<<"$slices" | grep -qx "$wanted" || fail "$file has no $wanted slice"
+    done
+  done
+  echo "::endgroup::"
+fi
 
 echo "::group::ffmpeg"
 "$ffmpeg" -hide_banner -version

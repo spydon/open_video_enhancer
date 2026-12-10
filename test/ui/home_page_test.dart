@@ -100,6 +100,27 @@ void main() {
     );
   });
 
+  testWidgets('says when the bundled ffmpeg did not start', (tester) async {
+    Future<void> pumpView({required bool bundledFailed}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MissingToolsView(
+            onRetry: () {},
+            onChooseDirectory: () {},
+            bundledFailed: bundledFailed,
+          ),
+        ),
+      ),
+    );
+    final message = find.textContaining('could not start on this computer');
+
+    await pumpView(bundledFailed: false);
+    expect(message, findsNothing);
+
+    await pumpView(bundledFailed: true);
+    expect(message, findsOneWidget);
+  });
+
   testWidgets('invites to open a movie', (tester) async {
     await pumpApp(tester);
 

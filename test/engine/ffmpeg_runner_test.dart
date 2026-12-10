@@ -815,6 +815,28 @@ Filters:
         expect(tools!.ffmpeg, p.join(helpers.path, 'ffmpeg'));
       });
 
+      test('tells whether an ffmpeg is bundled, running or not', () {
+        final contents = p.join(root.path, 'Enhancer.app', 'Contents');
+        final executable = p.join(contents, 'MacOS', 'Enhancer');
+        Directory(p.dirname(executable)).createSync(recursive: true);
+        bool bundled() => FfmpegTools.hasBundledFfmpeg(
+          executable: executable,
+          operatingSystem: 'macos',
+        );
+
+        expect(bundled(), isFalse);
+        Directory(p.join(contents, 'Helpers')).createSync();
+        File(p.join(contents, 'Helpers', 'ffmpeg')).writeAsStringSync('');
+        expect(bundled(), isTrue);
+        expect(
+          FfmpegTools.hasBundledFfmpeg(
+            executable: p.join(root.path, 'dart'),
+            operatingSystem: 'macos',
+          ),
+          isFalse,
+        );
+      });
+
       test('finds nothing when no ffmpeg runs', () {
         expect(
           FfmpegTools.locate(

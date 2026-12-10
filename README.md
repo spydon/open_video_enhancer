@@ -34,7 +34,7 @@ install.
 
 | Platform | Download                              | Runs on                                   |
 | -------- | ------------------------------------- | ----------------------------------------- |
-| macOS    | `...-macos.dmg` disk image            | macOS on Apple silicon                    |
+| macOS    | `...-macos.dmg` disk image            | macOS 12 or later, Apple silicon or Intel |
 | Windows  | `...-windows-x64-setup.exe` installer | Windows 10 or 11, 64 bit                  |
 | Linux    | `...-linux-x64.tar.gz` archive        | x86_64 with GTK 3 and glibc 2.28 or later |
 | Linux    | `...-linux-amd64.deb` package         | Debian, Ubuntu and derivatives on x86_64  |

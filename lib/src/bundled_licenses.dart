@@ -57,12 +57,16 @@ abstract final class BundledLicenses {
   }
 
   /// The name the license page shows for the license file [fileName].
-  static String packageName(String fileName) =>
-      switch (p.basenameWithoutExtension(fileName)) {
-        'THIRD_PARTY_NOTICES' => 'Bundled tools',
-        'ffmpeg-build-versions' => 'FFmpeg build versions',
-        final name => name,
-      };
+  static String packageName(String fileName) {
+    final name = p.basenameWithoutExtension(fileName);
+    return switch (name) {
+      'THIRD_PARTY_NOTICES' => 'Bundled tools',
+      'ffmpeg-build-versions' => 'FFmpeg build versions',
+      'ffmpeg-build-versions-arm64' => 'FFmpeg build versions (Apple silicon)',
+      'ffmpeg-build-versions-x86_64' => 'FFmpeg build versions (Intel)',
+      _ => name,
+    };
+  }
 }
 
 /// A license entry that keeps every line of the text, for notices written
