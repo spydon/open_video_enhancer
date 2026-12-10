@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
@@ -85,19 +86,30 @@ class FfmpegRunner {
     Duration total = Duration.zero,
   }) => _start(arguments, total: total);
 
-  Future<_ProcessRun> _start(
+  Future<_StepRun> _start(
     List<String> arguments, {
     Duration total = Duration.zero,
     bool keepsLog = false,
     String? executable,
     ExternalCommand? producer,
+    ChunkedFrames? chunks,
   }) async {
     final program = executable ?? tools.ffmpeg;
+    if (chunks != null) {
+      return _ChunkedRun(
+        this,
+        ExternalCommand(program, arguments),
+        total,
+        chunks,
+        keepsLog: keepsLog,
+      );
+    }
     if (producer == null) {
       final process = await Process.start(program, arguments);
       return _ProcessRun(process, total, keepsLog: keepsLog, program: program);
     }
-    final source = await Process.start(producer.executable, producer.arguments);
+    final sourceProgram = _programOf(producer);
+    final source = await Process.start(sourceProgram, producer.arguments);
     final Process process;
     try {
       process = await Process.start(program, arguments);
@@ -110,9 +122,12 @@ class FfmpegRunner {
       total,
       keepsLog: keepsLog,
       program: program,
-      producer: (process: source, program: producer.executable),
+      producer: (process: source, program: sourceProgram),
     );
   }
+
+  String _programOf(ExternalCommand command) =>
+      command.executable ?? tools.ffmpeg;
 
   /// Runs the steps of [plan] one after the other as a single run, whose
   /// progress covers the whole plan. Values that a step captures are handed
@@ -172,6 +187,7 @@ class _PlanRun implements FfmpegRun {
           keepsLog: capture != null,
           executable: step.executable,
           producer: step.producer,
+          chunks: step.chunks,
         );
         _current = run;
         if (_cancelled) {
@@ -195,10 +211,7 @@ class _PlanRun implements FfmpegRun {
         ..._plan.temporaryFiles,
         ..._plan.preparedFiles.keys,
       ]) {
-        final file = File(path);
-        if (file.existsSync()) {
-          file.deleteSync();
-        }
+        _delete(path);
       }
       await _progress.close();
     }
@@ -224,6 +237,22 @@ class _PlanRun implements FfmpegRun {
     _cancelled = true;
     _current?.cancel();
   }
+}
+
+/// Deletes the file or the directory with everything in it at [path].
+void _delete(String path) {
+  final type = FileSystemEntity.typeSync(path, followLinks: false);
+  if (type == FileSystemEntityType.directory) {
+    Directory(path).deleteSync(recursive: true);
+  } else if (type != FileSystemEntityType.notFound) {
+    File(path).deleteSync();
+  }
+}
+
+/// A run of one step of a plan.
+abstract interface class _StepRun implements FfmpegRun {
+  /// Every line the step printed to its error output, when it keeps them.
+  String get fullLog;
 }
 
 /// A process whose error output is kept, the last lines of it or all.
@@ -261,11 +290,11 @@ class _Watched {
     process.kill();
   }
 
-  FfmpegException failure(int exitCode) =>
-      FfmpegException(exitCode, _log.join('\n'), program: name);
+  FfmpegException failure(int exitCode, [String? reason]) =>
+      FfmpegException(exitCode, [..._log, ?reason].join('\n'), program: name);
 }
 
-class _ProcessRun implements FfmpegRun {
+class _ProcessRun implements _StepRun {
   _ProcessRun(
     Process process,
     Duration total, {
@@ -320,7 +349,7 @@ class _ProcessRun implements FfmpegRun {
   /// only failed to write output that nobody needs anymore.
   var _mainSucceeded = false;
 
-  /// Every line ffmpeg printed to its error output, when the run keeps them.
+  @override
   String get fullLog => _main.fullLog.toString();
 
   @override
@@ -363,5 +392,350 @@ class _ProcessRun implements FfmpegRun {
     _cancelled = true;
     _main.stop();
     _producer?.stop();
+  }
+}
+
+/// A step whose standard input is made by [ChunkedFrames]: the source
+/// programs, the programs of the current chunk and the step itself run side
+/// by side, and the source waits while a finished chunk is still waiting.
+class _ChunkedRun implements _StepRun {
+  _ChunkedRun(
+    this._runner,
+    this._command,
+    this._total,
+    this._chunks, {
+    required this._keepsLog,
+  }) {
+    done = _run();
+  }
+
+  static const _tick = Duration(milliseconds: 500);
+
+  final FfmpegRunner _runner;
+  final ExternalCommand _command;
+  final Duration _total;
+  final ChunkedFrames _chunks;
+  final bool _keepsLog;
+  final _progress = StreamController<EnhanceProgress>.broadcast();
+  final _running = <_Watched>{};
+  final _failures = <FfmpegException>[];
+  final _ready = Queue<FrameChunk>();
+  final _stopwatch = Stopwatch();
+  _Watched? _main;
+  Completer<void>? _change;
+  var _cancelled = false;
+  var _halted = false;
+  var _sourceEnded = false;
+  var _framesDone = 0;
+  var _framesShown = 0;
+  (FrameChunk, String)? _counted;
+
+  @override
+  late final Future<void> done;
+
+  @override
+  Stream<EnhanceProgress> get progress => _progress.stream;
+
+  @override
+  String get fullLog => _main?.fullLog.toString() ?? '';
+
+  @override
+  void cancel() {
+    _cancelled = true;
+    _halt();
+  }
+
+  Future<void> _run() async {
+    final root = Directory(_chunks.directory);
+    Timer? ticker;
+    try {
+      root.createSync(recursive: true);
+      _stopwatch.start();
+      final main = _main = await _launch(_command, keepsLog: _keepsLog);
+      unawaited(main.process.stdout.drain<void>());
+      final sources = <_Watched>[];
+      for (final command in _chunks.source) {
+        final source = await _launch(command);
+        if (sources.lastOrNull case final previous?) {
+          unawaited(
+            previous.process.stdout
+                .pipe(source.process.stdin)
+                .then<void>((_) {}, onError: (Object _) {}),
+          );
+        } else {
+          unawaited(source.process.stdin.close());
+        }
+        sources.add(source);
+      }
+      ticker = Timer.periodic(_tick, (_) => _report());
+      await Future.wait([
+        _exit(main),
+        for (final source in sources) _exit(source),
+        if (sources.lastOrNull case final last?) _cut(last.process.stdout),
+        _work(main.process.stdin),
+      ]);
+      if (!_cancelled && _failures.isEmpty) {
+        final rate = _framesPerSecond(_framesDone);
+        _progress.add(
+          EnhanceProgress(
+            position: _total,
+            total: _total,
+            framesPerSecond: rate,
+            speed: rate / _chunks.frameRate,
+          ),
+        );
+      }
+    } on Object {
+      _halt();
+      rethrow;
+    } finally {
+      ticker?.cancel();
+      await Future.wait([
+        for (final watched in [..._running]) watched.process.exitCode,
+      ]);
+      if (root.existsSync()) {
+        root.deleteSync(recursive: true);
+      }
+      await _progress.close();
+    }
+    if (_cancelled) {
+      throw const FfmpegCancelledException();
+    }
+    if (_failures.firstOrNull case final failure?) {
+      throw failure;
+    }
+  }
+
+  bool get _stopping => _cancelled || _halted;
+
+  Future<_Watched> _launch(
+    ExternalCommand command, {
+    bool keepsLog = false,
+  }) async {
+    final program = _runner._programOf(command);
+    final watched = _Watched(
+      await Process.start(program, command.arguments),
+      program,
+      keepsLog: keepsLog,
+    );
+    _running.add(watched);
+    if (_stopping) {
+      watched.stop();
+    }
+    return watched;
+  }
+
+  /// Waits for [watched] to exit. A failure that was not caused on purpose
+  /// stops every other program, and so does the end of the step itself.
+  Future<int> _exit(_Watched watched) async {
+    final exitCode = await watched.process.exitCode;
+    await watched.logged;
+    _running.remove(watched);
+    if (exitCode != 0 && !watched.stopped && !_halted) {
+      _failures.add(watched.failure(exitCode));
+      _halt();
+    } else if (watched == _main) {
+      _halt();
+    }
+    return exitCode;
+  }
+
+  void _halt() {
+    _halted = true;
+    for (final watched in [..._running]) {
+      watched.stop();
+    }
+    _signal();
+  }
+
+  void _signal() {
+    final change = _change;
+    _change = null;
+    change?.complete();
+  }
+
+  Future<void> _changed() => (_change ??= Completer<void>()).future;
+
+  /// Cuts the raw [frames] into chunks. A new chunk is only started once
+  /// the one before it was taken by [_work].
+  Future<void> _cut(Stream<List<int>> frames) async {
+    final chunkBytes = _chunks.frameBytes * _chunks.chunkFrames;
+    var index = 0;
+    var firstFrame = 0;
+    var written = 0;
+    RandomAccessFile? file;
+    String directory() => p.join(_chunks.directory, 'chunk_$index');
+
+    Future<void> handOn() async {
+      await file?.close();
+      file = null;
+      final frameCount = written ~/ _chunks.frameBytes;
+      written = 0;
+      if (frameCount == 0) {
+        return;
+      }
+      _ready.add(
+        FrameChunk(
+          index: index,
+          firstFrame: firstFrame,
+          frameCount: frameCount,
+          directory: directory(),
+        ),
+      );
+      _signal();
+      index++;
+      firstFrame += frameCount;
+    }
+
+    try {
+      await for (final data in frames) {
+        var offset = 0;
+        while (offset < data.length) {
+          if (file == null) {
+            while (_ready.isNotEmpty && !_stopping) {
+              await _changed();
+            }
+            if (_stopping) {
+              return;
+            }
+            Directory(directory()).createSync();
+            file = await File(p.join(directory(), ChunkedFrames.framesFile))
+                .open(mode: FileMode.write);
+          }
+          final end = math.min(data.length, offset + chunkBytes - written);
+          await file!.writeFrom(data, offset, end);
+          written += end - offset;
+          offset = end;
+          if (written == chunkBytes) {
+            await handOn();
+          }
+        }
+        if (_stopping) {
+          return;
+        }
+      }
+      await handOn();
+    } on Object {
+      _halt();
+      rethrow;
+    } finally {
+      await file?.close();
+      _sourceEnded = true;
+      _signal();
+    }
+  }
+
+  /// Runs the commands of every chunk in turn and hands the output of the
+  /// last of them to [input].
+  Future<void> _work(IOSink input) async {
+    unawaited(input.done.then<void>((_) {}, onError: (Object _) {}));
+    try {
+      while (true) {
+        while (_ready.isEmpty && !_sourceEnded && !_stopping) {
+          await _changed();
+        }
+        if (_stopping || _ready.isEmpty) {
+          return;
+        }
+        final chunk = _ready.removeFirst();
+        _signal();
+        try {
+          await _process(chunk, input);
+        } finally {
+          _delete(chunk.directory);
+        }
+        if (_stopping) {
+          return;
+        }
+        _framesDone = chunk.firstFrame + chunk.frameCount;
+        _report();
+      }
+    } finally {
+      await input.close().then<void>((_) {}, onError: (Object _) {});
+    }
+  }
+
+  Future<void> _process(FrameChunk chunk, IOSink input) async {
+    for (final name in _chunks.directories) {
+      Directory(chunk.path(name)).createSync(recursive: true);
+    }
+    final commands = _chunks.commands(chunk);
+    for (final (index, command) in commands.indexed) {
+      if (_stopping) {
+        return;
+      }
+      final watched = await _launch(command.command);
+      unawaited(
+        watched.process.stdin.close().then<void>((_) {}, onError: (_) {}),
+      );
+      final output = command.output;
+      _counted = output == null ? null : (chunk, output);
+      final handedOn = index == commands.length - 1
+          ? input.addStream(watched.process.stdout)
+          : watched.process.stdout.drain<void>();
+      final (exitCode, _) = await (
+        _exit(watched),
+        handedOn.then<void>((_) {}, onError: (Object _) {}),
+      ).wait;
+      _counted = null;
+      if (exitCode != 0 || _stopping) {
+        return;
+      }
+      if (output != null) {
+        final written = _count(output);
+        if (written < chunk.frameCount) {
+          _failures.add(
+            watched.failure(
+              exitCode,
+              'It wrote $written of the ${chunk.frameCount} frames of '
+              'chunk ${chunk.index + 1}.',
+            ),
+          );
+          _halt();
+          return;
+        }
+      }
+      for (final path in command.consumes) {
+        _delete(path);
+      }
+    }
+  }
+
+  static int _count(String directory) {
+    try {
+      return Directory(directory).listSync().length;
+    } on FileSystemException {
+      return 0;
+    }
+  }
+
+  double _framesPerSecond(int frames) {
+    final seconds = _stopwatch.elapsedMicroseconds / 1e6;
+    return seconds > 0 ? frames / seconds : 0;
+  }
+
+  /// Reports the frames that are done, counting the files that the command
+  /// with an output has written so far. The count never goes back.
+  void _report() {
+    if (_progress.isClosed) {
+      return;
+    }
+    var frames = math.max(_framesDone, _framesShown);
+    if (_counted case (final chunk, final directory)) {
+      frames = math.max(frames, chunk.firstFrame + _count(directory));
+    }
+    _framesShown = frames;
+    final rate = _framesPerSecond(frames);
+    final position = Duration(
+      microseconds: (frames / _chunks.frameRate * 1e6).round(),
+    );
+    _progress.add(
+      EnhanceProgress(
+        position: position < _total ? position : _total,
+        total: _total,
+        framesPerSecond: rate,
+        speed: rate / _chunks.frameRate,
+      ),
+    );
   }
 }

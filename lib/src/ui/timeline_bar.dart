@@ -46,7 +46,7 @@ class TimelineBar extends StatelessWidget {
                   onPressed: isRenderingClip ? null : controller.renderClip,
                   icon: const Icon(Icons.play_arrow),
                   label: Text(
-                    'Play ${AppController.clipLength.inSeconds} second preview',
+                    'Play ${controller.previewClipLength.inSeconds} second preview',
                   ),
                 )
               else

@@ -6,6 +6,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -155,16 +156,31 @@ class FakeRun implements FfmpegRun {
   }
 }
 
+/// The Real-ESRGAN of [FakeRunner], which does not exist.
+const fakeUpscaler = RealEsrgan(
+  executable: '/tools/realesrgan-ncnn-vulkan',
+  models: '/tools/models',
+);
+
 class FakeRunner implements FfmpegRunner {
+  /// A runner whose tools offer what is asked for. With [hasUpscaler] the
+  /// tools come with Real-ESRGAN, which runs when [learnedUpscaling] is true
+  /// and is probed when it is null.
   FakeRunner({
     Set<String> filters = const {'vidstabdetect', 'vidstabtransform'},
     bool motionCompensation = false,
+    bool hasUpscaler = false,
+    bool? learnedUpscaling = false,
   }) : tools = FfmpegTools(
          ffmpeg: 'ffmpeg',
          ffprobe: 'ffprobe',
          vspipe: motionCompensation ? '/tools/vspipe' : null,
+         upscaler: hasUpscaler || (learnedUpscaling ?? false)
+             ? fakeUpscaler
+             : null,
          filters: filters,
          motionCompensation: motionCompensation,
+         learnedUpscaling: learnedUpscaling,
        );
 
   /// Whether runs finish on their own right after they start.

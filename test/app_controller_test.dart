@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
@@ -452,6 +453,94 @@ void main() {
     });
   });
 
+  group('learned upscaling', () {
+    late FakeRunner upscaling;
+    late AppController upscaled;
+
+    setUp(() {
+      upscaling = FakeRunner(learnedUpscaling: true);
+      upscaled = AppController(
+        workDirectory: directory,
+        analyzer: FakeAnalyzer(tapeAnalysis),
+        runner: upscaling,
+        previewDelay: const Duration(milliseconds: 10),
+      );
+      addTearDown(upscaled.dispose);
+    });
+
+    bool runsUpscaler(FakeRun run) => run.plan.steps.any(
+      (step) =>
+          step.executable == fakeUpscaler.executable ||
+          (step.chunks
+                  ?.commands(_chunk)
+                  .any(
+                    (command) =>
+                        command.command.executable == fakeUpscaler.executable,
+                  ) ??
+              false),
+    );
+
+    test('is off in the presets and upscales once it is chosen', () async {
+      expect(upscaled.learnedUpscaling, isTrue);
+      await upscaled.openVideo('/movies/tape.mov');
+      await settle();
+      expect(upscaled.settings.learnedUpscale, 0);
+      expect(runsUpscaler(upscaling.runs.last), isFalse);
+      expect(upscaled.previewClipLength, AppController.clipLength);
+
+      upscaled.updateSettings(upscaled.settings.copyWith(learnedUpscale: 50));
+      await settle();
+      expect(upscaled.builder!.upscalesLearned, isTrue);
+      expect(runsUpscaler(upscaling.runs.last), isTrue);
+      expect(upscaled.previewClipLength, AppController.upscaledClipLength);
+
+      await upscaled.renderClip();
+      final clip = upscaling.runs.last;
+      expect(runsUpscaler(clip), isTrue);
+      expect(clip.plan.total, AppController.upscaledClipLength);
+
+      await upscaled.exportTo(p.join(directory.path, 'out.mp4'));
+      expect(runsUpscaler(upscaling.runs.last), isTrue);
+
+      upscaled.selectPreset(.vhs, .strong);
+      expect(upscaled.settings.learnedUpscale, 0);
+    });
+
+    test('uses the ordinary enlargement when it cannot run', () async {
+      final fake = FakeRunner(hasUpscaler: true);
+      final plain = AppController(
+        workDirectory: directory,
+        analyzer: FakeAnalyzer(tapeAnalysis),
+        runner: fake,
+        previewDelay: const Duration(milliseconds: 10),
+      );
+      addTearDown(plain.dispose);
+      expect(plain.hasUpscaler, isTrue);
+      expect(plain.learnedUpscaling, isFalse);
+      await plain.openVideo('/movies/tape.mov');
+      plain.updateSettings(plain.settings.copyWith(learnedUpscale: 50));
+      await settle();
+
+      expect(plain.builder!.upscalesLearned, isFalse);
+      expect(runsUpscaler(fake.runs.last), isFalse);
+      expect(plain.previewClipLength, AppController.clipLength);
+    });
+
+    test('is found out in the background', () async {
+      final fake = FakeRunner(hasUpscaler: true, learnedUpscaling: null);
+      final probing = AppController(
+        workDirectory: directory,
+        analyzer: FakeAnalyzer(tapeAnalysis),
+        runner: fake,
+      );
+      addTearDown(probing.dispose);
+      expect(probing.learnedUpscaling, isNull);
+      await fake.tools.learnedUpscaling;
+      await settle();
+      expect(probing.learnedUpscaling, isFalse);
+    });
+  });
+
   group('exporting', () {
     late String output;
 
@@ -523,3 +612,10 @@ void main() {
     });
   });
 }
+
+const _chunk = FrameChunk(
+  index: 0,
+  firstFrame: 0,
+  frameCount: 10,
+  directory: '/scratch/chunk_0',
+);

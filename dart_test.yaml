@@ -1,6 +1,6 @@
 # Tests that run real tools carry tags. Leave them out with, for example:
 #   flutter test --exclude-tags vapoursynth
-#   flutter test --exclude-tags ffmpeg,vapoursynth
+#   flutter test --exclude-tags ffmpeg,vapoursynth,realesrgan
 tags:
   ffmpeg:
     description: Runs the real ffmpeg, which has to be installed.
@@ -8,3 +8,8 @@ tags:
     description: >-
       Runs the bundled VapourSynth. Needs tool/fetch_tools.sh and
       OPEN_VIDEO_ENHANCER_TOOLS pointing at vendor/Helpers.
+  realesrgan:
+    description: >-
+      Runs the bundled Real-ESRGAN, which needs a graphics processor that
+      Vulkan can use. Needs tool/fetch_tools.sh and OPEN_VIDEO_ENHANCER_TOOLS
+      pointing at vendor/Helpers.

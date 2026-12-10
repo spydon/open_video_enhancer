@@ -44,6 +44,7 @@ class AmountSetting extends StatelessWidget {
     this.divisions,
     this.fractionDigits = 0,
     this.unit = '',
+    this.enabled = true,
     super.key,
   });
 
@@ -51,6 +52,7 @@ class AmountSetting extends StatelessWidget {
   final double value;
   final ValueChanged<double> onChanged;
   final String? help;
+  final bool enabled;
   final double min;
   final double max;
   final int? divisions;
@@ -72,7 +74,7 @@ class AmountSetting extends StatelessWidget {
               max: max,
               divisions: divisions ?? (max - min).round(),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              onChanged: onChanged,
+              onChanged: enabled ? onChanged : null,
             ),
           ),
           SizedBox(

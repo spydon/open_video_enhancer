@@ -242,6 +242,89 @@ void main() {
     expect(offersMotion(), isTrue);
   });
 
+  /// Scrolls the settings until [finder] is visible.
+  Future<void> scrollTo(WidgetTester tester, Finder finder) =>
+      tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(SettingsPanel),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+
+  Slider learnedUpscaling(WidgetTester tester) => tester.widget<Slider>(
+    find.descendant(
+      of: find.widgetWithText(AmountSetting, 'Learned upscaling'),
+      matching: find.byType(Slider),
+    ),
+  );
+
+  testWidgets('offers learned upscaling with a time estimate', (tester) async {
+    runner = FakeRunner(learnedUpscaling: true);
+    await pumpApp(tester);
+    await openTape(tester);
+    await scrollTo(tester, find.text('Learned upscaling'));
+
+    expect(learnedUpscaling(tester).onChanged, isNotNull);
+    expect(learnedUpscaling(tester).value, 0);
+    expect(find.textContaining('Takes about'), findsNothing);
+    expect(find.text('Play 5 second preview'), findsOneWidget);
+
+    controller.updateSettings(controller.settings.copyWith(learnedUpscale: 50));
+    await tester.pump();
+    expect(
+      find.text(
+        'Takes about 42 minutes for the whole movie, 15000 frames at about '
+        '6.0 frames per second.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Play 2 second preview'), findsOneWidget);
+    expect(find.textContaining('Not recommended for film'), findsNothing);
+
+    controller.updateSettings(
+      controller.settings.copyWith(outputHeight: OutputHeight.original),
+    );
+    await tester.pump();
+    expect(find.textContaining('does not enlarge the picture'), findsOneWidget);
+    expect(find.textContaining('Takes about'), findsNothing);
+    expect(find.text('Play 5 second preview'), findsOneWidget);
+
+    controller.selectPreset(.film, .balanced);
+    await tester.pump();
+    expect(find.textContaining('Not recommended for film'), findsOneWidget);
+  });
+
+  testWidgets('explains when learned upscaling is not available', (
+    tester,
+  ) async {
+    runner = FakeRunner(hasUpscaler: true);
+    await pumpApp(tester);
+    await openTape(tester);
+    await scrollTo(tester, find.text('Learned upscaling'));
+
+    expect(learnedUpscaling(tester).onChanged, isNull);
+    expect(
+      find.textContaining('could not run on the graphics processor'),
+      findsOneWidget,
+    );
+
+    controller.useTools(FakeRunner().tools);
+    await tester.pump();
+    expect(
+      find.textContaining('needs the Real-ESRGAN that comes with the app'),
+      findsOneWidget,
+    );
+
+    controller.useTools(FakeRunner(learnedUpscaling: true).tools);
+    await tester.pump();
+    expect(learnedUpscaling(tester).onChanged, isNotNull);
+    expect(find.textContaining('Real-ESRGAN'), findsNothing);
+  });
+
   testWidgets('shows the sound settings with what was measured', (
     tester,
   ) async {

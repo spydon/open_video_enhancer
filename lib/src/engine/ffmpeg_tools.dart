@@ -1,18 +1,22 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:path/path.dart' as p;
 
 /// The locations of the ffmpeg and ffprobe executables, and of the `vspipe`
-/// of VapourSynth when it is bundled with them.
+/// of VapourSynth and of Real-ESRGAN when they are bundled with them.
 class FfmpegTools {
   FfmpegTools({
     required this.ffmpeg,
     required this.ffprobe,
     this.vspipe,
+    this.upscaler,
     this._filters,
     bool? motionCompensation,
-  }) : knownMotionCompensation = motionCompensation;
+    bool? learnedUpscaling,
+  }) : knownMotionCompensation = motionCompensation,
+       knownLearnedUpscaling = learnedUpscaling;
 
   final String ffmpeg;
   final String ffprobe;
@@ -21,11 +25,18 @@ class FfmpegTools {
   /// next to [ffmpeg].
   final String? vspipe;
 
+  /// The bundled Real-ESRGAN, null when it is not next to [ffmpeg].
+  final RealEsrgan? upscaler;
+
   Set<String>? _filters;
   Future<bool>? _motionCompensation;
+  Future<bool>? _learnedUpscaling;
 
   /// The answer of [motionCompensation] once it is known.
   bool? knownMotionCompensation;
+
+  /// The answer of [learnedUpscaling] once it is known.
+  bool? knownLearnedUpscaling;
 
   /// How long VapourSynth may take to start for [motionCompensation], which
   /// includes the first launch after installation.
@@ -70,6 +81,19 @@ class FfmpegTools {
     final vspipe = this.vspipe;
     return knownMotionCompensation = await (_motionCompensation ??=
         vspipe == null ? Future.value(false) : probeVapourSynth(vspipe));
+  }
+
+  /// Whether [upscaler] runs on this computer, which needs a graphics
+  /// processor with Vulkan, asked from Real-ESRGAN the first time it is
+  /// needed.
+  Future<bool> get learnedUpscaling async {
+    if (knownLearnedUpscaling case final known?) {
+      return known;
+    }
+    final upscaler = this.upscaler;
+    return knownLearnedUpscaling = await (_learnedUpscaling ??= upscaler == null
+        ? Future.value(false)
+        : upscaler.probe());
   }
 
   static p.Context _pathContext(String operatingSystem) =>
@@ -183,6 +207,7 @@ class FfmpegTools {
           ffmpeg: ffmpeg,
           ffprobe: ffprobe,
           vspipe: File(vspipe).existsSync() ? vspipe : null,
+          upscaler: RealEsrgan.nextTo(directory, operatingSystem: system),
         );
       }
     }

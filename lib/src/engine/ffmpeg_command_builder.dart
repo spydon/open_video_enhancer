@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -61,6 +62,14 @@ class OutputGeometry {
 /// then writes everything up to the noise removal to a lossless file, which
 /// `vspipe` reads and pipes into a second ffmpeg run that does the rest.
 /// White balance moves behind the noise removal in that case.
+///
+/// Learned upscaling replaces the ordinary enlargement. The cleaned picture,
+/// with everything up to the color and the clarity, leaves ffmpeg as raw
+/// frames, which are cut into chunks of pictures. Real-ESRGAN enlarges every
+/// chunk four times, a short ffmpeg run reduces the result to the output
+/// size and mixes it with the ordinary enlargement, and a last ffmpeg run
+/// sharpens, adds grain and encodes the frames. The network sees no
+/// sharpening and no added grain, which it would otherwise draw as detail.
 class FfmpegCommandBuilder {
   FfmpegCommandBuilder({
     required this.analysis,
@@ -68,6 +77,7 @@ class FfmpegCommandBuilder {
     this.range = const TimeRange(),
     this.stabilizer = Stabilizer.deshake,
     this.vspipe,
+    this.upscaler,
     String? temporaryDirectory,
   }) : temporaryDirectory = temporaryDirectory ?? Directory.systemTemp.path;
 
@@ -81,6 +91,10 @@ class FfmpegCommandBuilder {
   /// falls back to [DenoiseQuality.best].
   final String? vspipe;
 
+  /// Real-ESRGAN when learned upscaling is available, null when it is not.
+  /// Without it the ordinary enlargement is used.
+  final RealEsrgan? upscaler;
+
   /// Where steps of a plan leave files for the steps after them.
   final String temporaryDirectory;
 
@@ -88,6 +102,7 @@ class FfmpegCommandBuilder {
   static const preparingLabel = 'Preparing the frames';
   static const enhancingLabel = 'Enhancing';
   static const previewLabel = 'Rendering the preview';
+  static const upscalingLabel = 'Upscaling';
 
   /// The longest stretch of movie before and after a previewed spot that the
   /// two pass stabilizer looks at, which keeps a still preview quick.
@@ -140,6 +155,33 @@ class FfmpegCommandBuilder {
 
   MotionDegrain get _degrain => MotionDegrain(settings.denoise);
 
+  /// Whether the output height enlarges the picture, which learned
+  /// upscaling needs to do anything.
+  bool get enlarges => geometry.height > _picture.height;
+
+  /// Whether Real-ESRGAN draws part of the enlargement.
+  bool get upscalesLearned =>
+      upscaler != null && settings.learnedUpscale > 0 && enlarges;
+
+  /// The number of frames of the exported movie.
+  int get outputFrames =>
+      (outputDuration.inMicroseconds / 1e6 * geometry.frameRate).round();
+
+  /// The frames per second that learned upscaling is assumed to reach.
+  double get learnedUpscaleFramesPerSecond =>
+      RealEsrgan.framesPerSecond(_picture.width, _picture.height);
+
+  /// How long learned upscaling takes for the exported movie.
+  Duration get learnedUpscaleEstimate =>
+      Duration(seconds: (outputFrames / learnedUpscaleFramesPerSecond).round());
+
+  /// The space that the chunks of learned upscaling take at most.
+  int get upscaleBytes =>
+      RealEsrgan.chunkSpace(_picture.width, _picture.height) + spaceReserve;
+
+  /// The part of the source frame that is kept.
+  CropRect get _picture => geometry.crop ?? _info.fullFrame;
+
   /// The space the lossless frames of [length] of movie take at most.
   int intermediateBytes(Duration length) {
     final picture = geometry.crop ?? _info.fullFrame;
@@ -153,7 +195,8 @@ class FfmpegCommandBuilder {
   /// [motionFile] is where the first pass of the two pass stabilizer wrote
   /// the camera motion.
   String videoFilterGraph([String? motionFile]) =>
-      '${_timingChain()},${_enhanceChain(_outputFormat, motionFile)}';
+      '${_timingChain()},'
+      '${_enhanceChain(_finishingFilters(_outputFormat), motionFile)}';
 
   /// Escapes [value] for use as an option value inside a filter graph, which
   /// is parsed twice: once as the graph and once as the options of a filter.
@@ -186,7 +229,7 @@ class FfmpegCommandBuilder {
           '-vn',
           ...input,
           '-filter_complex',
-          '${_degrainedGraph(_outputFormat)}[vout]',
+          '${_degrainedGraph(_finishingFilters(_outputFormat))}[vout]',
           '-map',
           '[vout]',
           ..._videoEncoderArguments,
@@ -197,6 +240,34 @@ class FfmpegCommandBuilder {
           ),
           '-map_metadata',
           '$_originalInput',
+          '-movflags',
+          '+faststart',
+          '-progress',
+          'pipe:1',
+          '-nostats',
+          outputPath,
+        ],
+      ),
+      upscaled: (
+        clean: (motionFile) => _cleanArguments(
+          input,
+          '[0:v:0]${_timingChain()},${_enhanceChain(_cleanedFilters, motionFile)}',
+        ),
+        cleanDegrained: (intermediate) =>
+            _cleanDegrainedArguments(intermediate),
+        finish: (values) => [
+          ..._globalArguments,
+          ..._upscaledInput,
+          '-vn',
+          ...input,
+          '-filter_complex',
+          '[0:v]${[_renumber, _outputColors, ..._detailFilters(_outputFormat)].join(',')}[vout]',
+          '-map',
+          '[vout]',
+          ..._videoEncoderArguments,
+          ..._audioArguments(values, alwaysEncode: false, input: 1),
+          '-map_metadata',
+          '1',
           '-movflags',
           '+faststart',
           '-progress',
@@ -236,10 +307,88 @@ class FfmpegCommandBuilder {
 
   /// Renders the frame at [position] twice, untouched and enhanced, at the
   /// same size so that the two pictures can be laid over each other.
+  ///
+  /// With learned upscaling the cleaned frame is written first and then
+  /// enlarged by Real-ESRGAN and finished in two more steps.
   FfmpegPlan previewFramePlan({
     required Duration position,
     required String beforePath,
     required String afterPath,
+  }) {
+    final upscaler = this.upscaler;
+    if (upscaler == null || !upscalesLearned) {
+      return _previewFramePlan(
+        position: position,
+        beforePath: beforePath,
+        afterPath: afterPath,
+        finishing: _finishingFilters(_workingFormat),
+      );
+    }
+    final serial = ++_serial;
+    String temporary(String name) =>
+        p.join(temporaryDirectory, '${name}_${pid}_$serial');
+    final cleaned = '${temporary('cleaned')}.pgmyuv';
+    final picture = '${temporary('cleaned')}.png';
+    final upscaled = '${temporary('upscaled')}.png';
+    final plan = _previewFramePlan(
+      position: position,
+      beforePath: beforePath,
+      afterPath: cleaned,
+      finishing: _cleanedFilters,
+    );
+    final upscale = upscaler.command(picture, upscaled);
+    return FfmpegPlan(
+      [
+        ...plan.steps,
+        FfmpegStep(
+          label: upscalingLabel,
+          duration: plan.total,
+          weight: 0.1,
+          arguments: [
+            ..._globalArguments,
+            '-i',
+            cleaned,
+            '-vf',
+            _toRgb,
+            '-compression_level',
+            '1',
+            picture,
+          ],
+        ),
+        FfmpegStep(
+          label: upscalingLabel,
+          duration: plan.total,
+          weight: 0.5,
+          executable: upscale.executable,
+          arguments: upscale.arguments,
+        ),
+        FfmpegStep(
+          label: previewLabel,
+          duration: plan.total,
+          weight: 0.1,
+          arguments: [
+            ..._globalArguments,
+            '-i',
+            upscaled,
+            '-i',
+            cleaned,
+            '-filter_complex',
+            '${_mixGraph()},${_detailFilters(_workingFormat).join(',')}[after]',
+            ..._pictureOutput('after', afterPath),
+          ],
+        ),
+      ],
+      temporaryFiles: [...plan.temporaryFiles, cleaned, picture, upscaled],
+      preparedFiles: plan.preparedFiles,
+      space: plan.space,
+    );
+  }
+
+  FfmpegPlan _previewFramePlan({
+    required Duration position,
+    required String beforePath,
+    required String afterPath,
+    required List<String> finishing,
   }) {
     const filterLeadIn = Duration(milliseconds: 500);
     const leadOut = Duration(milliseconds: 300);
@@ -261,6 +410,7 @@ class FfmpegCommandBuilder {
         filtered: filtered,
         beforePath: beforePath,
         afterPath: afterPath,
+        finishing: finishing,
       );
     }
     return _plan(
@@ -275,7 +425,7 @@ class FfmpegCommandBuilder {
         '-filter_complex',
         '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
             '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain()].join(',')}[before];'
-            '[pv_a]${_enhanceChain(_workingFormat, motionFile, window == null ? null : 'trim=start=${_seconds(window.from)}:end=${_seconds(window.to)}')}[after]',
+            '[pv_a]${_enhanceChain(finishing, motionFile, window == null ? null : 'trim=start=${_seconds(window.from)}:end=${_seconds(window.to)}')}[after]',
         ..._pictureOutput('before', beforePath),
         ..._pictureOutput('after', afterPath),
       ],
@@ -305,6 +455,7 @@ class FfmpegCommandBuilder {
     required Duration filtered,
     required String beforePath,
     required String afterPath,
+    required List<String> finishing,
   }) {
     final rate = geometry.frameRate;
     final shownFrame = (shown.inMicroseconds / 1e6 * rate - 1e-6).ceil();
@@ -334,7 +485,7 @@ class FfmpegCommandBuilder {
           ..._globalArguments,
           ..._degrainedInputs(intermediate),
           '-filter_complex',
-          '${_degrainedGraph(_workingFormat, endFrame: shownFrame - firstFrame)}[after]',
+          '${_degrainedGraph(finishing, endFrame: shownFrame - firstFrame)}[after]',
           ..._pictureOutput('after', afterPath),
         ],
       ),
@@ -346,6 +497,10 @@ class FfmpegCommandBuilder {
   ///
   /// A [disposable] clip is encoded as fast as possible at a high bit rate,
   /// which suits a clip that is played once and then deleted.
+  ///
+  /// With learned upscaling the frames that only lead the stabilizer in are
+  /// dropped before they reach Real-ESRGAN, and the untouched picture and
+  /// the sound are read once more for the last run.
   FfmpegPlan previewClipPlan({
     required Duration position,
     required Duration length,
@@ -358,13 +513,16 @@ class FfmpegCommandBuilder {
       start: position - leadIn,
       length: length + leadIn,
     );
+    final sound = _inputArguments(start: position, length: length);
+    final skipped = math.max(
+      0,
+      (leadIn.inMicroseconds / 1e6 * geometry.frameRate - 1e-6).ceil(),
+    );
+    final skip = skipped > 0 ? 'trim=start_frame=$skipped' : null;
     return _plan(
       input: input,
       analyzedLength: length + leadIn,
-      sound: (
-        input: _inputArguments(start: position, length: length),
-        length: length,
-      ),
+      sound: (input: sound, length: length),
       label: previewLabel,
       duration: length,
       arguments: (motionFile, values) => _previewClipArguments(
@@ -390,6 +548,229 @@ class FfmpegCommandBuilder {
           intermediate: intermediate,
         ),
       ),
+      upscaled: (
+        clean: (motionFile) => _cleanArguments(
+          input,
+          '[0:v:0]${_timingChain()},${_enhanceChain(_cleanedFilters, motionFile, skip)}',
+        ),
+        cleanDegrained: (intermediate) =>
+            _cleanDegrainedArguments(intermediate, startFrame: skipped),
+        finish: (values) => _upscaledClipArguments(
+          input: input,
+          sound: sound,
+          skip: skip,
+          outputPath: outputPath,
+          disposable: disposable,
+          values: values,
+        ),
+      ),
+    );
+  }
+
+  /// The arguments of the clip that reads the upscaled frames from its
+  /// standard input, next to the untouched [input] and the [sound].
+  List<String> _upscaledClipArguments({
+    required List<String> input,
+    required List<String> sound,
+    required String? skip,
+    required String outputPath,
+    required bool disposable,
+    required PlanValues values,
+  }) {
+    final cap = geometry.height > 1080 ? ',scale=-2:1080:flags=bicubic' : '';
+    final before = [_timingChain(), ?skip, _renumber, _beforeChain()];
+    final after = [_renumber, _outputColors, ..._detailFilters(_workingFormat)];
+    return [
+      ..._globalArguments,
+      ..._upscaledInput,
+      ...input,
+      '-vn',
+      ...sound,
+      '-filter_complex',
+      '[1:v:0]${before.join(',')}$cap[pv_l];'
+          '[0:v]${after.join(',')}$cap[pv_r];'
+          '[pv_l][pv_r]hstack=inputs=2:shortest=1[vout]',
+      '-map',
+      '[vout]',
+      ..._clipEncoderArguments(disposable),
+      ..._audioArguments(values, alwaysEncode: true, input: 2),
+      '-movflags',
+      '+faststart',
+      '-progress',
+      'pipe:1',
+      '-nostats',
+      outputPath,
+    ];
+  }
+
+  List<String> _clipEncoderArguments(bool disposable) => [
+    '-c:v',
+    'libx264',
+    '-preset',
+    disposable ? 'ultrafast' : 'medium',
+    '-crf',
+    disposable ? '14' : '20',
+    '-pix_fmt',
+    _workingFormat,
+  ];
+
+  /// Writes the cleaned frames that [graph] makes from [input] as raw
+  /// pictures to the standard output, for learned upscaling.
+  List<String> _cleanArguments(List<String> input, String graph) => [
+    ..._globalArguments,
+    ...input,
+    '-an',
+    '-filter_complex',
+    '$graph[cleaned]',
+    '-map',
+    '[cleaned]',
+    ..._rawOutput(_workingFormat),
+  ];
+
+  /// Writes the cleaned frames that come out of `vspipe` as raw pictures to
+  /// the standard output, without the first [startFrame] frames.
+  List<String> _cleanDegrainedArguments(
+    String intermediate, {
+    int startFrame = 0,
+  }) => [
+    ..._globalArguments,
+    ..._degrainedInputs(intermediate),
+    '-filter_complex',
+    '${_degrainedGraph(_cleanedFilters, startFrame: startFrame)}[cleaned]',
+    '-map',
+    '[cleaned]',
+    ..._rawOutput(_workingFormat),
+  ];
+
+  /// Writes every frame once, without the frames that a constant frame rate
+  /// would repeat, as raw pictures to the standard output.
+  static List<String> _rawOutput(String pixelFormat) => [
+    '-fps_mode',
+    'passthrough',
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    pixelFormat,
+    '-',
+  ];
+
+  String get _frameRateText =>
+      '${geometry.frameRateNumerator}/${geometry.frameRateDenominator}';
+
+  /// The upscaled frames at the output size from the standard input.
+  List<String> get _upscaledInput => [
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    _workingFormat,
+    '-video_size',
+    '${geometry.width}x${geometry.height}',
+    '-framerate',
+    _frameRateText,
+    '-i',
+    'pipe:0',
+  ];
+
+  /// The raw cleaned frames of a chunk at the size of the picture.
+  List<String> _rawInput(String path) => [
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    _workingFormat,
+    '-video_size',
+    '${_picture.width}x${_picture.height}',
+    '-framerate',
+    _frameRateText,
+    '-i',
+    path,
+  ];
+
+  /// The pictures in [directory], numbered from 0, as an input.
+  List<String> _pictureInput(String directory) => [
+    '-framerate',
+    _frameRateText,
+    '-start_number',
+    '0',
+    '-i',
+    p.join(directory, _pictureNames),
+  ];
+
+  static const _pictureNames = '%08d.png';
+
+  /// Reduces the RGB picture that Real-ESRGAN drew, the first input, to the
+  /// output size and mixes it with the ordinary enlargement of the cleaned
+  /// picture, the second input, by the amount of learned upscaling. The
+  /// ordinary enlargement never passes through RGB, which would clip the
+  /// strongest colors of a tape, and `mix` rounds where `blend` would cut
+  /// off and darken the picture by half a level.
+  String _mixGraph() {
+    String enlarge(String input, String colors) =>
+        '[$input]scale=${geometry.width}:${geometry.height}'
+        ':flags=lanczos+accurate_rnd+full_chroma_int$colors'
+        ':out_color_matrix=$_outputMatrix:out_range=tv,'
+        'format=$_workingFormat';
+    final network = enlarge('0:v', '');
+    final amount = _unit(settings.learnedUpscale);
+    final mixed = amount >= 1
+        ? network
+        : '$network[ul_n];'
+              '${enlarge('1:v', ':in_color_matrix=$_inputMatrix:in_range=tv')}[ul_o];'
+              '[ul_n][ul_o]mix=inputs=2'
+              ':weights=${_number(amount)} ${_number(1 - amount)}';
+    return '$mixed,$_outputColors';
+  }
+
+  /// Turns the raw frames of every chunk into pictures, upscales them with
+  /// Real-ESRGAN and hands them on mixed and at the output size.
+  ChunkedFrames _chunked(
+    RealEsrgan upscaler,
+    List<ExternalCommand> source,
+    String directory,
+  ) {
+    final picture = _picture;
+    return ChunkedFrames(
+      source: source,
+      frameBytes: picture.width * picture.height * 3 ~/ 2,
+      chunkFrames: RealEsrgan.chunkFrames(picture.width, picture.height),
+      frameRate: geometry.frameRate,
+      directory: directory,
+      directories: const ['cleaned', 'upscaled'],
+      commands: (chunk) => [
+        ChunkCommand(
+          ExternalCommand.ffmpeg([
+            ..._globalArguments,
+            ..._rawInput(chunk.framesFile),
+            '-vf',
+            _toRgb,
+            '-compression_level',
+            '1',
+            '-fps_mode',
+            'passthrough',
+            '-start_number',
+            '0',
+            '-nostats',
+            p.join(chunk.path('cleaned'), _pictureNames),
+          ]),
+        ),
+        ChunkCommand(
+          upscaler.command(chunk.path('cleaned'), chunk.path('upscaled')),
+          output: chunk.path('upscaled'),
+          consumes: [chunk.path('cleaned')],
+        ),
+        ChunkCommand(
+          ExternalCommand.ffmpeg([
+            ..._globalArguments,
+            ..._pictureInput(chunk.path('upscaled')),
+            ..._rawInput(chunk.framesFile),
+            '-filter_complex',
+            '${_mixGraph()}[mixed]',
+            '-map',
+            '[mixed]',
+            '-nostats',
+            ..._rawOutput(_workingFormat),
+          ]),
+        ),
+      ],
     );
   }
 
@@ -415,22 +796,15 @@ class FfmpegCommandBuilder {
       if (intermediate == null)
         '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
             '[pv_b]${_beforeChain()}$cap[pv_l];'
-            '[pv_a]${_enhanceChain(_workingFormat, motionFile)}$cap[pv_r];'
+            '[pv_a]${_enhanceChain(_finishingFilters(_workingFormat), motionFile)}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2[vout]'
       else
         '[$original:v:0]${_timingChain()},$_renumber,${_beforeChain()}$cap[pv_l];'
-            '${_degrainedGraph(_workingFormat)}$cap[pv_r];'
+            '${_degrainedGraph(_finishingFilters(_workingFormat))}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2[vout]',
       '-map',
       '[vout]',
-      '-c:v',
-      'libx264',
-      '-preset',
-      disposable ? 'ultrafast' : 'medium',
-      '-crf',
-      disposable ? '14' : '20',
-      '-pix_fmt',
-      _workingFormat,
+      ..._clipEncoderArguments(disposable),
       ..._audioArguments(values, alwaysEncode: true, input: original),
       if (leadIn > Duration.zero) ...['-ss', _seconds(leadIn)],
       '-movflags',
@@ -466,6 +840,10 @@ class FfmpegCommandBuilder {
   /// With motion compensated noise removal the last step is replaced by the
   /// two steps of [degrained]: one that writes the lossless frames in front
   /// of the noise removal and one that reads them from `vspipe`.
+  ///
+  /// With learned upscaling the run that would finish the picture writes
+  /// the cleaned frames of [upscaled] instead, which are upscaled in chunks
+  /// and handed to the last step of [upscaled].
   FfmpegPlan _plan({
     required List<String> input,
     required Duration analyzedLength,
@@ -474,6 +852,7 @@ class FfmpegCommandBuilder {
     List<String> Function(String? motionFile, PlanValues values)? arguments,
     ({List<String> input, Duration length})? sound,
     _DegrainedArguments? degrained,
+    _UpscaledArguments? upscaled,
   }) {
     final serial = ++_serial;
     String temporary(String name) =>
@@ -485,6 +864,22 @@ class FfmpegCommandBuilder {
     final (intermediate, script) = degrained != null && degrainsWithMotion
         ? ('${temporary('frames')}.mkv', '${temporary('degrain')}.vpy')
         : (null, null);
+    final upscaler = this.upscaler;
+    final chunks = upscaled != null && upscaler != null && upscalesLearned
+        ? temporary('upscale')
+        : null;
+    FfmpegStep upscaledStep(List<ExternalCommand> source) =>
+        FfmpegStep.dependent(
+          label: label,
+          duration: duration,
+          weight: 8,
+          arguments: upscaled!.finish,
+          chunks: _chunked(upscaler!, source, chunks!),
+        );
+    final spaceNeeded = [
+      if (intermediate != null) intermediateBytes(analyzedLength),
+      if (chunks != null) upscaleBytes,
+    ].fold(0, (sum, bytes) => sum + bytes);
     return FfmpegPlan(
       [
         if (motionFile != null)
@@ -519,33 +914,44 @@ class FfmpegCommandBuilder {
             weight: 0.4,
             arguments: degrained.prepare(motionFile, intermediate),
           ),
-          FfmpegStep.dependent(
-            label: label,
-            duration: duration,
-            arguments: (values) => degrained.finish(intermediate, values),
-            producer: degrain.command(
-              vspipe: vspipe,
-              script: script,
-              source: intermediate,
-              frameRateNumerator: geometry.frameRateNumerator,
-              frameRateDenominator: geometry.frameRateDenominator,
+          if (upscaled != null && chunks != null)
+            upscaledStep([
+              degrain.command(
+                vspipe: vspipe,
+                script: script,
+                source: intermediate,
+                frameRateNumerator: geometry.frameRateNumerator,
+                frameRateDenominator: geometry.frameRateDenominator,
+              ),
+              ExternalCommand.ffmpeg(upscaled.cleanDegrained(intermediate)),
+            ])
+          else
+            FfmpegStep.dependent(
+              label: label,
+              duration: duration,
+              arguments: (values) => degrained.finish(intermediate, values),
+              producer: degrain.command(
+                vspipe: vspipe,
+                script: script,
+                source: intermediate,
+                frameRateNumerator: geometry.frameRateNumerator,
+                frameRateDenominator: geometry.frameRateDenominator,
+              ),
             ),
-          ),
-        ] else if (arguments != null)
+        ] else if (upscaled != null && chunks != null)
+          upscaledStep([ExternalCommand.ffmpeg(upscaled.clean(motionFile))])
+        else if (arguments != null)
           FfmpegStep.dependent(
             label: label,
             duration: duration,
             arguments: (values) => arguments(motionFile, values),
           ),
       ],
-      temporaryFiles: [?motionFile, ?intermediate],
+      temporaryFiles: [?motionFile, ?intermediate, ?chunks],
       preparedFiles: {?script: MotionDegrain.script},
-      space: intermediate == null
+      space: spaceNeeded == 0
           ? null
-          : SpaceNeed(
-              directory: temporaryDirectory,
-              bytes: intermediateBytes(analyzedLength),
-            ),
+          : SpaceNeed(directory: temporaryDirectory, bytes: spaceNeeded),
     );
   }
 
@@ -600,12 +1006,17 @@ class FfmpegCommandBuilder {
   ];
 
   /// The filters behind the motion compensated noise removal, starting at
-  /// the inputs of [_degrainedInputs]. An [endFrame] keeps only the frames
-  /// before it.
-  String _degrainedGraph(String pixelFormat, {int? endFrame}) {
+  /// the inputs of [_degrainedInputs] and ending with [finishing]. Only the
+  /// frames from [startFrame] up to [endFrame] are kept.
+  String _degrainedGraph(
+    List<String> finishing, {
+    int startFrame = 0,
+    int? endFrame,
+  }) {
     final start = [
       _renumber,
-      if (endFrame != null) 'trim=end_frame=$endFrame',
+      if (startFrame > 0 || endFrame != null)
+        'trim=${[if (startFrame > 0) 'start_frame=$startFrame', if (endFrame != null) 'end_frame=$endFrame'].join(':')}',
     ].join(',');
     final spatial = _degrain.spatialStrength;
     final chroma = _unit(settings.chromaDenoise);
@@ -622,7 +1033,7 @@ class FfmpegCommandBuilder {
     final rest = [
       if (settings.autoWhiteBalance > 0)
         _whiteBalanceGraph(_unit(settings.autoWhiteBalance)),
-      ..._finishingFilters(pixelFormat),
+      ...finishing,
     ];
     return '$denoised,${rest.join(',')}';
   }
@@ -811,11 +1222,12 @@ class FfmpegCommandBuilder {
     'format=$_workingFormat',
   ].join(',');
 
-  /// The enhancing filters. A [window] filter keeps only the frames inside
-  /// it once the picture is stabilized, which spares the slow filters after
-  /// the stabilizer the frames it only needed to find the camera path.
+  /// The enhancing filters, ending with [finishing]. A [window] filter keeps
+  /// only the frames inside it once the picture is stabilized, which spares
+  /// the slow filters after the stabilizer the frames it only needed to find
+  /// the camera path.
   String _enhanceChain(
-    String pixelFormat, [
+    List<String> finishing, [
     String? motionFile,
     String? window,
   ]) => [
@@ -823,7 +1235,7 @@ class FfmpegCommandBuilder {
     if (settings.autoWhiteBalance > 0)
       _whiteBalanceGraph(_unit(settings.autoWhiteBalance)),
     ?_denoiseGraph(),
-    ..._finishingFilters(pixelFormat),
+    ...finishing,
   ].join(',');
 
   /// The filters in front of the white balance and the noise removal, which
@@ -849,26 +1261,54 @@ class FfmpegCommandBuilder {
 
   /// The filters behind the noise removal: color, scale, sharpen and grain.
   List<String> _finishingFilters(String pixelFormat) {
-    final picture = geometry.crop ?? _info.fullFrame;
+    final picture = _picture;
     final needsScale =
         picture.width != geometry.width ||
         picture.height != geometry.height ||
         _inputMatrix != _outputMatrix;
     return [
-      ..._colorFilters(),
-      if (settings.clarity > 0)
-        _clarityFilter(_unit(settings.clarity), picture.height),
+      ..._pictureFilters(),
       if (needsScale)
         'scale=${geometry.width}:${geometry.height}'
             ':flags=lanczos+accurate_rnd+full_chroma_int'
             '${_inputMatrix == _outputMatrix ? '' : ':in_color_matrix=$_inputMatrix:out_color_matrix=$_outputMatrix'}',
-      if (settings.sharpen > 0)
-        'cas=strength=${_number(0.9 * _unit(settings.sharpen))}:planes=1',
-      if (settings.grain > 0) _grainGraph(_unit(settings.grain)),
-      'setsar=1',
-      'format=$pixelFormat',
+      ..._detailFilters(pixelFormat),
     ];
   }
+
+  /// Color and clarity, which work on the picture before it is enlarged.
+  List<String> _pictureFilters() => [
+    ..._colorFilters(),
+    if (settings.clarity > 0)
+      _clarityFilter(_unit(settings.clarity), _picture.height),
+  ];
+
+  /// Sharpening and grain, which work on the enlarged picture.
+  List<String> _detailFilters(String pixelFormat) => [
+    if (settings.sharpen > 0)
+      'cas=strength=${_number(0.9 * _unit(settings.sharpen))}:planes=1',
+    if (settings.grain > 0) _grainGraph(_unit(settings.grain)),
+    'setsar=1',
+    'format=$pixelFormat',
+  ];
+
+  /// The filters that finish the cleaned picture in front of learned
+  /// upscaling.
+  List<String> get _cleanedFilters => [
+    ..._pictureFilters(),
+    'format=$_workingFormat',
+  ];
+
+  /// Turns the cleaned picture into the RGB that Real-ESRGAN reads.
+  String get _toRgb =>
+      'scale=in_color_matrix=$_inputMatrix:in_range=tv,format=rgb24';
+
+  /// Tags frames that arrive without color information with the colors of
+  /// the output, so that the encoder does not convert them.
+  String get _outputColors => _outputMatrix == 'bt709'
+      ? 'setparams=range=tv:color_primaries=bt709:color_trc=bt709'
+            ':colorspace=bt709'
+      : 'setparams=range=tv';
 
   String _deblockFilter(double amount) {
     final edge = _number(0.04 + 0.2 * amount);
@@ -1083,6 +1523,16 @@ class FfmpegCommandBuilder {
   static String _seconds(Duration duration) =>
       (duration.inMicroseconds / 1e6).toStringAsFixed(3);
 }
+
+/// How a plan with learned upscaling makes the arguments of the run that
+/// writes the cleaned frames, from the movie or, with motion compensated
+/// noise removal, from `vspipe`, and of the last step that reads the
+/// upscaled frames.
+typedef _UpscaledArguments = ({
+  List<String> Function(String? motionFile) clean,
+  List<String> Function(String intermediate) cleanDegrained,
+  List<String> Function(PlanValues values) finish,
+});
 
 /// How a plan with motion compensated noise removal makes the arguments of
 /// its two last steps from the temporary file of lossless frames.

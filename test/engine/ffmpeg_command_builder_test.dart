@@ -1,5 +1,7 @@
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
@@ -841,6 +843,469 @@ void main() {
       expect(
         render.arguments,
         containsAllInOrder(['-ss', '1.000', '-movflags', '+faststart']),
+      );
+    });
+  });
+
+  group('learned upscaling', () {
+    const upscaler = RealEsrgan(
+      executable: '/tools/realesrgan-ncnn-vulkan',
+      models: '/tools/models',
+    );
+    const upscale = EnhanceSettings(
+      denoise: 30,
+      clarity: 10,
+      sharpen: 25,
+      grain: 6,
+      outputHeight: OutputHeight.h1080,
+      learnedUpscale: 50,
+    );
+    const chunk = FrameChunk(
+      index: 2,
+      firstFrame: 400,
+      frameCount: 200,
+      directory: '/scratch/upscale/chunk_2',
+    );
+
+    FfmpegCommandBuilder upscaling(
+      EnhanceSettings settings, {
+      TimeRange range = const TimeRange(),
+      Stabilizer stabilizer = Stabilizer.deshake,
+      String? vspipe,
+    }) => FfmpegCommandBuilder(
+      analysis: _tape,
+      settings: settings,
+      range: range,
+      stabilizer: stabilizer,
+      vspipe: vspipe,
+      upscaler: upscaler,
+      temporaryDirectory: '/scratch',
+    );
+
+    test('falls back to the ordinary enlargement', () {
+      final plain = _builder(
+        _tape,
+        upscale.copyWith(learnedUpscale: 0),
+      ).exportPlan('out.mp4');
+      for (final builder in [
+        _builder(_tape, upscale),
+        upscaling(upscale.copyWith(learnedUpscale: 0)),
+      ]) {
+        expect(builder.upscalesLearned, isFalse);
+        final plan = builder.exportPlan('out.mp4');
+        expect(plan.steps.single.chunks, isNull);
+        expect(plan.steps.single.arguments, plain.steps.single.arguments);
+        expect(plan.space, isNull);
+      }
+    });
+
+    test('does nothing when the height does not enlarge the picture', () {
+      final builder = upscaling(
+        upscale.copyWith(outputHeight: OutputHeight.original),
+      );
+      expect(builder.enlarges, isFalse);
+      expect(builder.upscalesLearned, isFalse);
+      expect(builder.exportPlan('out.mp4').steps.single.chunks, isNull);
+      expect(
+        builder
+            .previewFramePlan(
+              position: const Duration(seconds: 60),
+              beforePath: 'before.png',
+              afterPath: 'after.png',
+            )
+            .steps
+            .single
+            .executable,
+        isNull,
+      );
+      expect(upscaling(upscale).enlarges, isTrue);
+    });
+
+    test('cleans the picture and writes it as raw frames', () {
+      final builder = upscaling(upscale);
+      expect(builder.upscalesLearned, isTrue);
+      final step = builder.exportPlan('out.mp4').steps.single;
+      final chunks = step.chunks!;
+      final clean = chunks.source.single;
+      expect(clean.executable, isNull);
+      expect(clean.arguments.sublist(clean.arguments.length - 7), [
+        '-fps_mode',
+        'passthrough',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'yuv420p',
+        '-',
+      ]);
+      final graph = _valueAfter(clean.arguments, '-filter_complex');
+      expect(graph, contains('atadenoise'));
+      expect(graph, contains('unsharp='));
+      expect(graph, endsWith(',format=yuv420p[cleaned]'));
+      expect(graph, isNot(contains('cas=')));
+      expect(graph, isNot(contains('noise=c0s')));
+      expect(graph, isNot(contains('scale=')));
+      expect(clean.arguments, contains('-an'));
+    });
+
+    test('upscales the frames in chunks of bounded size', () {
+      final builder = upscaling(upscale);
+      final plan = builder.exportPlan('out.mp4');
+      final chunks = plan.steps.single.chunks!;
+      expect(chunks.frameBytes, 474 * 356 * 3 ~/ 2);
+      expect(chunks.chunkFrames, RealEsrgan.chunkFrames(474, 356));
+      expect(chunks.frameRate, 25);
+      expect(p.dirname(chunks.directory), '/scratch');
+      expect(chunks.directories, ['cleaned', 'upscaled']);
+      expect(plan.temporaryFiles, [chunks.directory]);
+      expect(plan.space!.directory, '/scratch');
+      expect(plan.space!.bytes, builder.upscaleBytes);
+      expect(builder.upscaleBytes, lessThan(1.5e9));
+      expect(
+        upscaling(
+          upscale,
+          range: const TimeRange(end: Duration(seconds: 10)),
+        ).exportPlan('out.mp4').space!.bytes,
+        plan.space!.bytes,
+      );
+
+      final [toPictures, network, mix] = chunks.commands(chunk);
+      expect(toPictures.command.executable, isNull);
+      expect(
+        toPictures.command.arguments,
+        containsAllInOrder([
+          '-video_size',
+          '474x356',
+          '-framerate',
+          '25/1',
+          '-i',
+          '/scratch/upscale/chunk_2/frames.raw',
+          '-vf',
+          'scale=in_color_matrix=bt709:in_range=tv,format=rgb24',
+        ]),
+      );
+      expect(
+        toPictures.command.arguments.last,
+        '/scratch/upscale/chunk_2/cleaned/%08d.png',
+      );
+
+      expect(network.command.executable, '/tools/realesrgan-ncnn-vulkan');
+      expect(network.command.arguments, [
+        '-i',
+        '/scratch/upscale/chunk_2/cleaned',
+        '-o',
+        '/scratch/upscale/chunk_2/upscaled',
+        '-m',
+        '/tools/models',
+        '-n',
+        'RealESRGAN_General_x4_v3',
+        '-s',
+        '4',
+        '-f',
+        'png',
+        '-j',
+        '2:4:4',
+      ]);
+      expect(network.output, '/scratch/upscale/chunk_2/upscaled');
+      expect(network.consumes, ['/scratch/upscale/chunk_2/cleaned']);
+
+      final width = builder.geometry.width;
+      expect(
+        mix.command.arguments,
+        containsAllInOrder([
+          '/scratch/upscale/chunk_2/upscaled/%08d.png',
+          '-f',
+          'rawvideo',
+          '-i',
+          '/scratch/upscale/chunk_2/frames.raw',
+        ]),
+      );
+      final graph = _valueAfter(mix.command.arguments, '-filter_complex');
+      expect(
+        graph,
+        startsWith(
+          '[0:v]scale=$width:1080:flags=lanczos+accurate_rnd+full_chroma_int'
+          ':out_color_matrix=bt709:out_range=tv,format=yuv420p[ul_n];'
+          '[1:v]scale=$width:1080:flags=lanczos+accurate_rnd+full_chroma_int'
+          ':in_color_matrix=bt709:in_range=tv',
+        ),
+      );
+      expect(graph, contains('[ul_n][ul_o]mix=inputs=2:weights=0.5 0.5,'));
+      expect(mix.command.arguments.last, '-');
+      expect(mix.output, isNull);
+    });
+
+    test('uses only the network at the full amount', () {
+      final graph = _valueAfter(
+        upscaling(upscale.copyWith(learnedUpscale: 100))
+            .exportPlan('out.mp4')
+            .steps
+            .single
+            .chunks!
+            .commands(chunk)
+            .last
+            .command
+            .arguments,
+        '-filter_complex',
+      );
+      expect(graph, startsWith('[0:v]scale='));
+      expect(graph, isNot(contains('mix=')));
+      expect(graph, isNot(contains('[1:v]')));
+    });
+
+    test('sharpens, adds grain and encodes in the last step', () {
+      final builder = upscaling(upscale);
+      final step = builder.exportPlan('out.mp4').steps.single;
+      expect(step.label, FfmpegCommandBuilder.enhancingLabel);
+      expect(step.weight, greaterThan(1));
+      final arguments = step.arguments;
+      expect(
+        arguments,
+        containsAllInOrder([
+          '-f',
+          'rawvideo',
+          '-pix_fmt',
+          'yuv420p',
+          '-video_size',
+          '${builder.geometry.width}x1080',
+          '-framerate',
+          '25/1',
+          '-i',
+          'pipe:0',
+          '-vn',
+          '-i',
+          'tape.mov',
+        ]),
+      );
+      final graph = _valueAfter(arguments, '-filter_complex');
+      expect(
+        graph,
+        startsWith(
+          '[0:v]settb=1/25,setpts=N,setparams=range=tv:color_primaries=bt709'
+          ':color_trc=bt709:colorspace=bt709,cas=',
+        ),
+      );
+      expect(graph, contains('noise=c0s='));
+      expect(graph, isNot(contains('atadenoise')));
+      expect(arguments, containsAllInOrder(['-map', '1:a:0']));
+      expect(_valueAfter(arguments, '-map_metadata'), '1');
+      expect(arguments.last, 'out.mp4');
+    });
+
+    test('keeps the camera motion pass and the selected range', () {
+      final plan = upscaling(
+        upscale.copyWith(stabilize: 40),
+        stabilizer: Stabilizer.vidStab,
+        range: const TimeRange(
+          start: Duration(seconds: 30),
+          end: Duration(seconds: 45),
+        ),
+      ).exportPlan('out.mp4');
+      final [analysis, enhance] = plan.steps;
+      expect(analysis.label, FfmpegCommandBuilder.analyzingLabel);
+      final motionFile = plan.temporaryFiles.first;
+      final chunks = enhance.chunks!;
+      expect(plan.temporaryFiles, [motionFile, chunks.directory]);
+      final clean = chunks.source.single.arguments;
+      expect(
+        _valueAfter(clean, '-filter_complex'),
+        contains('vidstabtransform=input=$motionFile'),
+      );
+      for (final arguments in [analysis.arguments, clean, enhance.arguments]) {
+        expect(_valueAfter(arguments, '-ss'), '30.000');
+        expect(_valueAfter(arguments, '-t'), '15.000');
+      }
+      expect(enhance.duration, const Duration(seconds: 15));
+    });
+
+    test('reads the frames of the motion compensated noise removal', () {
+      final builder = upscaling(
+        upscale.copyWith(denoiseQuality: DenoiseQuality.motion),
+        vspipe: '/tools/vspipe',
+      );
+      final plan = builder.exportPlan('out.mp4');
+      final [prepare, enhance] = plan.steps;
+      expect(prepare.label, FfmpegCommandBuilder.preparingLabel);
+      final intermediate = prepare.arguments.last;
+      final chunks = enhance.chunks!;
+      final [degrain, clean] = chunks.source;
+      expect(degrain.executable, '/tools/vspipe');
+      expect(degrain.arguments, contains('source=$intermediate'));
+      expect(
+        clean.arguments,
+        containsAllInOrder(['-f', 'yuv4mpegpipe', '-i', 'pipe:0']),
+      );
+      final graph = _valueAfter(clean.arguments, '-filter_complex');
+      expect(graph, startsWith('[0:v]settb=1/25,setpts=N,'));
+      expect(graph, endsWith(',format=yuv420p[cleaned]'));
+      expect(enhance.producer, isNull);
+      expect(plan.temporaryFiles, [intermediate, chunks.directory]);
+      expect(
+        plan.space!.bytes,
+        builder.intermediateBytes(_tape.info.duration) + builder.upscaleBytes,
+      );
+    });
+
+    test('renders a still preview through Real-ESRGAN', () {
+      final plan = upscaling(upscale).previewFramePlan(
+        position: const Duration(seconds: 60),
+        beforePath: 'before.png',
+        afterPath: 'after.png',
+      );
+      final [render, toPicture, network, finish] = plan.steps;
+      final cleaned = render.arguments.last;
+      expect(cleaned, endsWith('.pgmyuv'));
+      expect(render.arguments, containsAllInOrder(['[before]', 'before.png']));
+      expect(
+        _valueAfter(render.arguments, '-filter_complex'),
+        isNot(contains('cas=')),
+      );
+      expect(toPicture.arguments, containsAllInOrder(['-i', cleaned]));
+      final picture = toPicture.arguments.last;
+      expect(picture, endsWith('.png'));
+      expect(network.executable, '/tools/realesrgan-ncnn-vulkan');
+      expect(network.label, FfmpegCommandBuilder.upscalingLabel);
+      expect(network.arguments, containsAllInOrder(['-i', picture, '-o']));
+      final upscaled = _valueAfter(network.arguments, '-o');
+      expect(
+        finish.arguments,
+        containsAllInOrder(['-i', upscaled, '-i', cleaned]),
+      );
+      final graph = _valueAfter(finish.arguments, '-filter_complex');
+      expect(graph, contains('mix=inputs=2'));
+      expect(graph, contains('cas='));
+      expect(finish.arguments, containsAllInOrder(['[after]', 'after.png']));
+      expect(plan.temporaryFiles, [cleaned, picture, upscaled]);
+      for (final path in plan.temporaryFiles) {
+        expect(p.dirname(path), '/scratch');
+      }
+    });
+
+    test('renders a still preview from the motion compensated frames', () {
+      final plan =
+          upscaling(
+            upscale.copyWith(denoiseQuality: DenoiseQuality.motion),
+            vspipe: '/tools/vspipe',
+          ).previewFramePlan(
+            position: const Duration(seconds: 60),
+            beforePath: 'before.png',
+            afterPath: 'after.png',
+          );
+      final [prepare, render, _, network, _] = plan.steps;
+      expect(prepare.arguments, contains('before.png'));
+      expect(render.producer, isNotNull);
+      expect(render.arguments.last, endsWith('.pgmyuv'));
+      expect(network.executable, '/tools/realesrgan-ncnn-vulkan');
+    });
+
+    test('drops the lead in of a preview clip before upscaling', () {
+      final plan =
+          upscaling(
+            upscale.copyWith(stabilize: 20),
+            stabilizer: Stabilizer.vidStab,
+          ).previewClipPlan(
+            position: const Duration(seconds: 10),
+            length: const Duration(seconds: 2),
+            outputPath: 'clip.mp4',
+          );
+      final [_, render] = plan.steps;
+      expect(render.duration, const Duration(seconds: 2));
+      final clean = render.chunks!.source.single.arguments;
+      expect(
+        _valueAfter(clean, '-filter_complex'),
+        matches(RegExp(r'vidstabtransform=[^,]*,trim=start_frame=25,')),
+      );
+      final arguments = render.arguments;
+      expect(
+        arguments,
+        containsAllInOrder([
+          'pipe:0',
+          '-ss',
+          '9.000',
+          '-t',
+          '3.000',
+          '-i',
+          'tape.mov',
+          '-vn',
+          '-ss',
+          '10.000',
+          '-t',
+          '2.000',
+          '-i',
+          'tape.mov',
+        ]),
+      );
+      final graph = _valueAfter(arguments, '-filter_complex');
+      expect(
+        graph,
+        startsWith(
+          '[1:v:0]decimate=cycle=6,format=yuv420p,trim=start_frame=25,'
+          'settb=1/25,setpts=N,',
+        ),
+      );
+      expect(graph, contains('[0:v]settb=1/25,setpts=N,setparams='));
+      expect(graph, endsWith('hstack=inputs=2:shortest=1[vout]'));
+      expect(arguments, containsAllInOrder(['-map', '2:a:0']));
+      expect(
+        arguments.indexOf('-ss', arguments.indexOf('-filter_complex')),
+        -1,
+      );
+    });
+
+    test('drops the lead in of the motion compensated frames', () {
+      final plan =
+          upscaling(
+            upscale.copyWith(
+              stabilize: 20,
+              denoiseQuality: DenoiseQuality.motion,
+            ),
+            stabilizer: Stabilizer.vidStab,
+            vspipe: '/tools/vspipe',
+          ).previewClipPlan(
+            position: const Duration(seconds: 10),
+            length: const Duration(seconds: 2),
+            outputPath: 'clip.mp4',
+          );
+      final clean = plan.steps.last.chunks!.source.last.arguments;
+      expect(
+        _valueAfter(clean, '-filter_complex'),
+        startsWith('[0:v]settb=1/25,setpts=N,trim=start_frame=25,'),
+      );
+    });
+
+    test('estimates the time from the frames and the picture size', () {
+      final builder = upscaling(
+        upscale,
+        range: const TimeRange(end: Duration(minutes: 1)),
+      );
+      expect(builder.outputFrames, 1500);
+      expect(
+        builder.learnedUpscaleFramesPerSecond,
+        RealEsrgan.pixelsPerSecond / (474 * 356),
+      );
+      expect(
+        builder.learnedUpscaleEstimate.inSeconds,
+        (1500 / builder.learnedUpscaleFramesPerSecond).round(),
+      );
+    });
+  });
+
+  group('RealEsrgan', () {
+    test('keeps a chunk within its budget for every picture size', () {
+      for (final (width, height) in [(474, 356), (720, 576), (1440, 1080)]) {
+        final frames = RealEsrgan.chunkFrames(width, height);
+        expect(frames, inInclusiveRange(8, 500));
+        expect(
+          RealEsrgan.chunkSpace(width, height),
+          lessThanOrEqualTo(RealEsrgan.chunkBudget),
+        );
+      }
+      expect(RealEsrgan.chunkFrames(64, 48), 500);
+    });
+
+    test('assumes a lower speed for a larger picture', () {
+      expect(
+        RealEsrgan.framesPerSecond(474, 356),
+        greaterThan(RealEsrgan.framesPerSecond(720, 576)),
       );
     });
   });

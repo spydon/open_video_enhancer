@@ -75,7 +75,7 @@ class AppController extends ChangeNotifier {
     bool? playsClipsAsFrames,
   }) : playsClipsAsFrames = playsClipsAsFrames ?? Platform.isLinux {
     if (_runner case final runner?) {
-      _checkMotionCompensation(runner.tools);
+      _checkTools(runner.tools);
     }
   }
 
@@ -90,6 +90,10 @@ class AppController extends ChangeNotifier {
   }
 
   static const clipLength = Duration(seconds: 5);
+
+  /// The length of a preview clip with learned upscaling, which takes about
+  /// as long to render as the plain clip takes to play.
+  static const upscaledClipLength = Duration(seconds: 2);
 
   /// Where preview pictures and clips are written.
   final Directory workDirectory;
@@ -106,6 +110,7 @@ class AppController extends ChangeNotifier {
   FfmpegRunner? _runner;
   bool? _motionCompensation;
   Future<void>? _motionCompensationCheck;
+  bool? _learnedUpscaling;
 
   String? _sourcePath;
   VideoAnalysis? _analysis;
@@ -146,6 +151,17 @@ class AppController extends ChangeNotifier {
   /// Whether motion compensated noise removal is available, null while
   /// that is being found out.
   bool? get motionCompensation => _motionCompensation;
+
+  /// Whether Real-ESRGAN runs on this computer, null while that is being
+  /// found out.
+  bool? get learnedUpscaling => _learnedUpscaling;
+
+  /// Whether Real-ESRGAN comes with the tools in use.
+  bool get hasUpscaler => _runner?.tools.upscaler != null;
+
+  /// How long a preview clip is with the current settings.
+  Duration get previewClipLength =>
+      builder?.upscalesLearned ?? false ? upscaledClipLength : clipLength;
 
   String? get sourcePath => _sourcePath;
 
@@ -200,6 +216,7 @@ class AppController extends ChangeNotifier {
       range: _range,
       stabilizer: stabilizer,
       vspipe: _motionCompensation ?? false ? _runner?.tools.vspipe : null,
+      upscaler: _learnedUpscaling ?? false ? _runner?.tools.upscaler : null,
       temporaryDirectory: workDirectory.path,
     );
   }
@@ -207,8 +224,33 @@ class AppController extends ChangeNotifier {
   void useTools(FfmpegTools tools) {
     _analyzer = VideoAnalyzer(tools);
     _runner = FfmpegRunner(tools);
-    _checkMotionCompensation(tools);
+    _checkTools(tools);
     notifyListeners();
+  }
+
+  void _checkTools(FfmpegTools tools) {
+    _checkMotionCompensation(tools);
+    _checkLearnedUpscaling(tools);
+  }
+
+  void _checkLearnedUpscaling(FfmpegTools tools) {
+    _learnedUpscaling = tools.knownLearnedUpscaling;
+    if (_learnedUpscaling != null) {
+      return;
+    }
+    unawaited(
+      tools.learnedUpscaling.then((available) {
+        if (_runner?.tools != tools) {
+          return;
+        }
+        _learnedUpscaling = available;
+        if (available && _settings.learnedUpscale > 0) {
+          closeClip();
+          _schedulePreview();
+        }
+        notifyListeners();
+      }),
+    );
   }
 
   void _checkMotionCompensation(FfmpegTools tools) {
@@ -360,6 +402,7 @@ class AppController extends ChangeNotifier {
     final generation = _clipGeneration;
     final path = p.join(workDirectory.path, 'clip_$generation.mp4');
     final remaining = duration - _position;
+    final clipLength = previewClipLength;
     final length = remaining < clipLength ? remaining : clipLength;
     _clipProgress = EnhanceProgress(
       position: Duration.zero,

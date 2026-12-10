@@ -146,6 +146,7 @@ class EnhanceSettings {
     this.midtones = 0,
     this.warmth = 0,
     this.outputHeight = OutputHeight.original,
+    this.learnedUpscale = 0,
     this.sharpen = 0,
     this.clarity = 0,
     this.keepTexture = 0,
@@ -409,6 +410,7 @@ class EnhanceSettings {
         OutputHeight.values,
         defaults.outputHeight,
       ),
+      learnedUpscale: integer('learnedUpscale', defaults.learnedUpscale),
       sharpen: integer('sharpen', defaults.sharpen),
       clarity: integer('clarity', defaults.clarity),
       keepTexture: integer('keepTexture', defaults.keepTexture),
@@ -451,6 +453,11 @@ class EnhanceSettings {
   final int warmth;
 
   final OutputHeight outputHeight;
+
+  /// How much of the enlargement Real-ESRGAN draws, mixed with the ordinary
+  /// enlargement. 0 turns it off.
+  final int learnedUpscale;
+
   final int sharpen;
   final int clarity;
 
@@ -492,6 +499,7 @@ class EnhanceSettings {
     int? midtones,
     int? warmth,
     OutputHeight? outputHeight,
+    int? learnedUpscale,
     int? sharpen,
     int? clarity,
     int? keepTexture,
@@ -531,6 +539,7 @@ class EnhanceSettings {
       midtones: midtones ?? this.midtones,
       warmth: warmth ?? this.warmth,
       outputHeight: outputHeight ?? this.outputHeight,
+      learnedUpscale: learnedUpscale ?? this.learnedUpscale,
       sharpen: sharpen ?? this.sharpen,
       clarity: clarity ?? this.clarity,
       keepTexture: keepTexture ?? this.keepTexture,
@@ -571,6 +580,7 @@ class EnhanceSettings {
     'midtones': midtones,
     'warmth': warmth,
     'outputHeight': outputHeight.name,
+    'learnedUpscale': learnedUpscale,
     'sharpen': sharpen,
     'clarity': clarity,
     'keepTexture': keepTexture,

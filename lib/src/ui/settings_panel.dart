@@ -3,6 +3,7 @@ import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
+import 'package:open_video_enhancer/src/ui/format.dart';
 import 'package:open_video_enhancer/src/ui/setting_controls.dart';
 
 /// The column with every enhancement setting.
@@ -166,6 +167,19 @@ class SettingsPanel extends StatelessWidget {
               labelOf: (height) => height.label,
               onChanged: (v) => update(settings.copyWith(outputHeight: v)),
             ),
+            AmountSetting(
+              label: 'Learned upscaling',
+              help:
+                  'A neural network redraws fine detail such as eyes, hair '
+                  'and edges while the picture is enlarged, mixed with the '
+                  'ordinary enlargement by this amount. It is slow, about four '
+                  'times as long as the movie plays or longer. Best around 50.',
+              value: settings.learnedUpscale.toDouble(),
+              enabled: controller.learnedUpscaling ?? false,
+              onChanged: (v) =>
+                  update(settings.copyWith(learnedUpscale: v.round())),
+            ),
+            LearnedUpscaleNotes(controller: controller),
             AmountSetting(
               label: 'Clarity',
               help: 'Raises contrast between neighboring areas.',
@@ -335,6 +349,47 @@ class SettingsPanel extends StatelessWidget {
     );
   }
 }
+
+/// What learned upscaling can do for the current movie and settings.
+class LearnedUpscaleNotes extends StatelessWidget {
+  const LearnedUpscaleNotes({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final builder = controller.builder;
+    final amount = controller.settings.learnedUpscale;
+    final available = controller.learnedUpscaling ?? false;
+    final notes = [
+      if (controller.hasTools && controller.learnedUpscaling == false)
+        controller.hasUpscaler
+            ? 'Learned upscaling could not run on the graphics processor of '
+                  'this computer, so the ordinary enlargement is used.'
+            : 'Learned upscaling needs the Real-ESRGAN that comes with the '
+                  'app, so the ordinary enlargement is used.',
+      if (available && controller.medium == .film)
+        'Not recommended for film, because it sharpens the grain into wormy '
+            'streaks.',
+      if (available && amount > 0 && builder != null)
+        if (!builder.enlarges)
+          'The chosen height does not enlarge the picture, so learned '
+              'upscaling does nothing. Choose a larger height.'
+        else
+          'Takes about ${describeDuration(builder.learnedUpscaleEstimate)} '
+              'for ${controller.range.isEmpty ? 'the whole movie' : 'the selected part'}, '
+              '${builder.outputFrames} frames at about '
+              '${_rate(builder.learnedUpscaleFramesPerSecond)} frames per second.',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (final note in notes) SettingNote(note)],
+    );
+  }
+}
+
+String _rate(double framesPerSecond) =>
+    framesPerSecond.toStringAsFixed(framesPerSecond < 10 ? 1 : 0);
 
 /// The settings that clean the sound, with what was measured in it.
 class SoundSection extends StatelessWidget {

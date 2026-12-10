@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:args/args.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
@@ -77,6 +79,8 @@ Future<void> main(List<String> arguments) async {
   );
   final motionCompensation = await tools.motionCompensation;
   final settings = _settings(options, motionCompensation: motionCompensation);
+  final learnedUpscaling =
+      settings.learnedUpscale > 0 && await tools.learnedUpscaling;
   final analyzer = VideoAnalyzer(tools);
   final info = await analyzer.probe(input);
   final (pictures, sound) = await (
@@ -90,6 +94,7 @@ Future<void> main(List<String> arguments) async {
     range: range,
     stabilizer: Stabilizer.available(tools.filters),
     vspipe: motionCompensation ? tools.vspipe : null,
+    upscaler: learnedUpscaling ? tools.upscaler : null,
   );
   final geometry = builder.geometry;
 
@@ -114,6 +119,7 @@ Future<void> main(List<String> arguments) async {
       'Noise removal: ${builder.denoiseMethod.label}'
       '${motionCompensation ? '' : ' (motion compensation is not available)'}',
     )
+    ..writeln('Learned upscaling: ${_describeUpscaling(settings, builder)}')
     ..writeln('Sound: ${_describeSound(analysis)}');
 
   final compare = options.flag('compare');
@@ -144,16 +150,43 @@ Future<void> main(List<String> arguments) async {
         in plan.preparedFiles.entries) {
       stdout.writeln("cat > ${_quote(path)} <<'EOF'\n${contents}EOF");
     }
+    String line(ExternalCommand command) => [
+      command.executable ?? tools.ffmpeg,
+      ...command.arguments,
+    ].map(_quote).join(' ');
     for (final step in plan.steps) {
-      String line(String executable, List<String> arguments) =>
-          [executable, ...arguments].map(_quote).join(' ');
-      stdout.writeln(
-        [
-          if (step.producer case final producer?)
-            line(producer.executable, producer.arguments),
-          line(step.executable ?? tools.ffmpeg, step.arguments),
-        ].join(' | '),
+      final main = line(
+        ExternalCommand(step.executable ?? tools.ffmpeg, step.arguments),
       );
+      if (step.chunks case final chunks?) {
+        final chunk = FrameChunk(
+          index: 0,
+          firstFrame: 0,
+          frameCount: chunks.chunkFrames,
+          directory: p.join(chunks.directory, 'chunk_0'),
+        );
+        stdout
+          ..writeln(
+            '# The raw frames of this pipeline are cut into chunks of '
+            '${chunks.chunkFrames} frames in ${chunks.directory}:',
+          )
+          ..writeln(chunks.source.map(line).join(' | '))
+          ..writeln(
+            '# For every chunk, the output of the last command feeding the '
+            'standard input of the step after:',
+          );
+        for (final command in chunks.commands(chunk)) {
+          stdout.writeln(line(command.command));
+        }
+        stdout.writeln(main);
+      } else {
+        stdout.writeln(
+          [
+            if (step.producer case final producer?) line(producer),
+            main,
+          ].join(' | '),
+        );
+      }
     }
     return;
   }
@@ -175,6 +208,25 @@ Future<void> main(List<String> arguments) async {
   } finally {
     await printer.cancel();
   }
+}
+
+String _describeUpscaling(
+  EnhanceSettings settings,
+  FfmpegCommandBuilder builder,
+) {
+  if (settings.learnedUpscale == 0) {
+    return 'off';
+  }
+  if (builder.upscaler == null) {
+    return 'not available on this computer, the ordinary enlargement is used';
+  }
+  if (!builder.enlarges) {
+    return 'no effect, because the output height does not enlarge the picture';
+  }
+  final estimate = builder.learnedUpscaleEstimate;
+  return '${settings.learnedUpscale} percent of ${RealEsrgan.model}, '
+      'about ${estimate.inMinutes} minutes ${estimate.inSeconds % 60} seconds '
+      'for ${builder.outputFrames} frames';
 }
 
 String _describeSound(VideoAnalysis analysis) {

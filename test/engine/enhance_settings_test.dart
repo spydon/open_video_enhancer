@@ -28,6 +28,36 @@ void main() {
       expect(settings, isNot(settings.copyWith(denoiseQuality: .best)));
     });
 
+    test('keeps learned upscaling through JSON and off in presets', () {
+      const settings = EnhanceSettings(
+        outputHeight: OutputHeight.h1080,
+        learnedUpscale: 50,
+      );
+      expect(settings.toJson(), containsPair('learnedUpscale', 50));
+      expect(EnhanceSettings.fromJson(settings.toJson()), settings);
+      expect(settings, isNot(settings.copyWith(learnedUpscale: 0)));
+      expect(
+        settings.hashCode,
+        isNot(settings.copyWith(learnedUpscale: 0).hashCode),
+      );
+      expect(settings.copyWith(), settings);
+      expect(EnhanceSettings.fromJson(const {}).learnedUpscale, 0);
+      for (final medium in Medium.values) {
+        for (final strength in Strength.values) {
+          for (final motionCompensation in [false, true]) {
+            expect(
+              EnhanceSettings.preset(
+                medium,
+                strength,
+                motionCompensation: motionCompensation,
+              ).learnedUpscale,
+              0,
+            );
+          }
+        }
+      }
+    });
+
     test('keeps the stabilization settings through JSON', () {
       const settings = EnhanceSettings(
         stabilize: 35,

@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -201,6 +203,212 @@ void main() {
     });
   });
 
+  group('chunked frames', () {
+    late String network;
+    late String output;
+    late String root;
+    late String log;
+
+    setUp(() {
+      network = p.join(directory.path, 'realesrgan-ncnn-vulkan');
+      Link(network).createSync('/bin/sh');
+      output = p.join(directory.path, 'output');
+      root = p.join(directory.path, 'chunks');
+      log = p.join(directory.path, 'log');
+    });
+
+    /// Five frames of four bytes, cut into chunks of two frames. The network
+    /// stand in runs [upscale] with the raw frames, the directory it writes
+    /// one file per frame to and the directory of all chunks, and the last
+    /// command hands the frames in those files on.
+    FfmpegPlan chunked(
+      String upscale, {
+      String source = 'printf AAAABBBBCCCCDDDDEEEE',
+      String consume = 'cat > "\$0"; $finished',
+    }) => FfmpegPlan(
+      [
+        FfmpegStep(
+          label: 'Upscaling',
+          arguments: ['-c', consume, output],
+          duration: const Duration(seconds: 5),
+          chunks: ChunkedFrames(
+            source: [
+              ExternalCommand.ffmpeg(['-c', source]),
+            ],
+            frameBytes: 4,
+            chunkFrames: 2,
+            frameRate: 1,
+            directory: root,
+            directories: const ['upscaled'],
+            commands: (chunk) => [
+              ChunkCommand(
+                ExternalCommand(network, [
+                  '-c',
+                  upscale,
+                  chunk.framesFile,
+                  chunk.path('upscaled'),
+                  root,
+                ]),
+                output: chunk.path('upscaled'),
+                consumes: [chunk.framesFile],
+              ),
+              ChunkCommand(
+                ExternalCommand.ffmpeg([
+                  '-c',
+                  'ls "\$0" >> "\$1"; cat "\$0"/upscaled/*',
+                  chunk.directory,
+                  log,
+                ]),
+              ),
+            ],
+          ),
+        ),
+      ],
+      temporaryFiles: [root],
+    );
+
+    const upscaleAll =
+        r'ls "$2" | wc -l >> "$2/../counts"; split -b 4 "$0" "$1/"';
+
+    bool runs(int pid) =>
+        Process.runSync('/bin/kill', ['-0', '$pid']).exitCode == 0;
+
+    test('hand every frame on in order and clean up', () async {
+      final run = await runner.run(chunked(upscaleAll));
+      final progress = run.progress.toList();
+      await run.done;
+
+      expect(File(output).readAsStringSync(), 'AAAABBBBCCCCDDDDEEEE');
+      expect((await progress).last.fraction, 1);
+      expect(Directory(root).existsSync(), isFalse);
+      final listings = File(log).readAsLinesSync();
+      expect(listings, ['upscaled', 'upscaled', 'upscaled']);
+    });
+
+    test('keep the files of at most two chunks', () async {
+      final counts = p.join(directory.path, 'counts');
+      final run = await runner.run(chunked('sleep 0.2; $upscaleAll'));
+      await run.done;
+      final chunkCounts = File(counts)
+          .readAsLinesSync()
+          .map((line) => int.parse(line.trim()));
+      expect(chunkCounts, hasLength(3));
+      expect(chunkCounts, everyElement(lessThanOrEqualTo(2)));
+    });
+
+    test('report the frames the network has written so far', () async {
+      final run = await runner.run(chunked('sleep 0.6; $upscaleAll'));
+      final progress = run.progress.toList();
+      await run.done;
+      final fractions = [for (final update in await progress) update.fraction];
+      expect(
+        fractions.where((fraction) => fraction > 0 && fraction < 1),
+        isNotEmpty,
+      );
+      for (final (index, fraction) in fractions.indexed.skip(1)) {
+        expect(fraction, greaterThanOrEqualTo(fractions[index - 1]));
+      }
+      expect(fractions.last, 1);
+    });
+
+    test('stop every program and clean up when cancelled', () async {
+      final pid = p.join(directory.path, 'pid');
+      final run = await runner.run(
+        chunked('echo \$\$ > "$pid"; exec sleep 30'),
+      );
+      await waitFor(pid);
+      final stopwatch = Stopwatch()..start();
+      run.cancel();
+      await expectLater(run.done, throwsA(isA<FfmpegCancelledException>()));
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(runs(int.parse(File(pid).readAsStringSync().trim())), isFalse);
+      expect(Directory(root).existsSync(), isFalse);
+    });
+
+    test('report a failing upscaler with its error output', () async {
+      final run = await runner.run(
+        chunked('echo "vkCreateInstance failed -9" >&2; exit 255'),
+      );
+      await expectLater(
+        run.done,
+        throwsA(
+          isA<FfmpegException>()
+              .having(
+                (error) => error.program,
+                'program',
+                'realesrgan-ncnn-vulkan',
+              )
+              .having((error) => error.exitCode, 'exitCode', 255)
+              .having(
+                (error) => error.log,
+                'log',
+                contains('vkCreateInstance'),
+              ),
+        ),
+      );
+      expect(Directory(root).existsSync(), isFalse);
+    });
+
+    test('fail when the upscaler leaves frames out', () async {
+      final run = await runner.run(
+        chunked(r'echo "decode image failed" >&2; head -c 4 "$0" > "$1/aa"'),
+      );
+      await expectLater(
+        run.done,
+        throwsA(
+          isA<FfmpegException>()
+              .having(
+                (error) => error.program,
+                'program',
+                'realesrgan-ncnn-vulkan',
+              )
+              .having(
+                (error) => error.log,
+                'log',
+                allOf(
+                  contains('decode image failed'),
+                  contains('It wrote 1 of the 2 frames of chunk 1.'),
+                ),
+              ),
+        ),
+      );
+      expect(Directory(root).existsSync(), isFalse);
+    });
+
+    test('report a failing source and a failing last step', () async {
+      final source = await runner.run(
+        chunked(
+          upscaleAll,
+          source: 'printf AAAA; echo "No such filter" >&2; exit 8',
+        ),
+      );
+      await expectLater(
+        source.done,
+        throwsA(
+          isA<FfmpegException>()
+              .having((error) => error.exitCode, 'exitCode', 8)
+              .having((error) => error.log, 'log', contains('No such filter')),
+        ),
+      );
+      final consumer = await runner.run(
+        chunked(upscaleAll, consume: 'echo "Invalid argument" >&2; exit 4'),
+      );
+      await expectLater(
+        consumer.done,
+        throwsA(
+          isA<FfmpegException>()
+              .having((error) => error.exitCode, 'exitCode', 4)
+              .having(
+                (error) => error.log,
+                'log',
+                contains('Invalid argument'),
+              ),
+        ),
+      );
+      expect(Directory(root).existsSync(), isFalse);
+    });
+  });
+
   group('plans', () {
     test('write prepared files first and delete them afterwards', () async {
       final script = p.join(directory.path, 'script.vpy');
@@ -352,6 +560,127 @@ void main() {
   });
 
   group('FfmpegTools', () {
+    group('learned upscaling', () {
+      late Directory root;
+
+      setUp(() => root = Directory.systemTemp.createTempSync('upscale_test'));
+
+      tearDown(() => root.deleteSync(recursive: true));
+
+      String helpers() {
+        final helpers = Directory(p.join(root.path, 'vendor', 'Helpers'))
+          ..createSync(recursive: true);
+        for (final tool in ['ffmpeg', 'ffprobe']) {
+          File(p.join(helpers.path, tool)).writeAsStringSync('');
+        }
+        return helpers.path;
+      }
+
+      RealEsrgan script(String body) {
+        final file = File(p.join(root.path, 'realesrgan-ncnn-vulkan'))
+          ..writeAsStringSync('#!/bin/sh\n$body\n');
+        Process.runSync('/bin/chmod', ['+x', file.path]);
+        return RealEsrgan(executable: file.path, models: root.path);
+      }
+
+      test('is found next to ffmpeg with its models', () {
+        final directory = helpers();
+        FfmpegTools? locate() => FfmpegTools.locate(
+          preferredDirectory: directory,
+          environment: const {},
+          runs: (_) => true,
+        );
+        File(p.join(directory, RealEsrgan.executableName))
+            .writeAsStringSync('');
+        expect(locate()!.upscaler, isNull);
+
+        final models = p.join(
+          root.path,
+          'vendor',
+          'Resources',
+          'realesrgan',
+          'models',
+        );
+        for (final extension in ['param', 'bin']) {
+          File(p.join(models, '${RealEsrgan.model}.$extension'))
+              .createSync(recursive: true);
+        }
+        final upscaler = locate()!.upscaler!;
+        expect(
+          upscaler.executable,
+          p.join(directory, RealEsrgan.executableName),
+        );
+        expect(upscaler.models, models);
+        expect(locate()!.knownLearnedUpscaling, isNull);
+      });
+
+      test(
+        'is available when a picture comes out four times as large',
+        () async {
+          final source = p.join(root.path, 'large.png');
+          final header = Uint8List(33)
+            ..setRange(0, 8, [137, 80, 78, 71, 13, 10, 26, 10]);
+          ByteData.sublistView(header)
+            ..setUint32(16, 64)
+            ..setUint32(20, 64);
+          File(source).writeAsBytesSync(header);
+          final upscaler = script(
+            '[ "\$7" = -n ] && [ "\$8" = ${RealEsrgan.model} ] && '
+            '[ "\${10}" = 4 ] && cp "$source" "\$4"',
+          );
+          expect(await upscaler.probe(), isTrue);
+          final tools = FfmpegTools(
+            ffmpeg: 'ffmpeg',
+            ffprobe: 'ffprobe',
+            upscaler: upscaler,
+          );
+          expect(await tools.learnedUpscaling, isTrue);
+          expect(tools.knownLearnedUpscaling, isTrue);
+        },
+      );
+
+      test('is unavailable without a usable graphics processor', () async {
+        expect(
+          await script('echo "invalid gpu device" >&2; exit 255').probe(),
+          isFalse,
+        );
+        expect(await script('touch "\$4"').probe(), isFalse);
+        expect(
+          await RealEsrgan(
+            executable: p.join(root.path, 'missing'),
+            models: root.path,
+          ).probe(),
+          isFalse,
+        );
+        expect(
+          await FfmpegTools(
+            ffmpeg: 'ffmpeg',
+            ffprobe: 'ffprobe',
+          ).learnedUpscaling,
+          isFalse,
+        );
+      });
+
+      test('gives up on a hanging upscaler', () async {
+        final stopwatch = Stopwatch()..start();
+        expect(
+          await script('exec sleep 30')
+              .probe(timeout: const Duration(milliseconds: 200)),
+          isFalse,
+        );
+        expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
+      });
+
+      test('can be injected', () async {
+        final tools = FfmpegTools(
+          ffmpeg: 'ffmpeg',
+          ffprobe: 'ffprobe',
+          learnedUpscaling: false,
+        );
+        expect(await tools.learnedUpscaling, isFalse);
+      });
+    });
+
     test('reads the filter names from the filter list', () {
       const output = '''
 Filters:
