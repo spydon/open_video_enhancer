@@ -26,7 +26,7 @@ releases="https://github.com/$repository/releases"
 version="coming soon"
 details="The first release is on its way."
 platforms=(macos windows linux)
-suffixes=(-macos.dmg -windows-x64.zip -linux-x64.tar.gz)
+suffixes=(-macos.dmg -windows-x64-setup.exe -linux-x64.tar.gz)
 urls=("$releases" "$releases" "$releases")
 sizes=("" "" "")
 

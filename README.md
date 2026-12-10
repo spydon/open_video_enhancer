@@ -30,20 +30,21 @@ Download the file for your platform from the
 Everything it needs is inside the application, there is nothing else to
 install.
 
-| Platform | Download                       | Runs on                                   |
-| -------- | ------------------------------ | ----------------------------------------- |
-| macOS    | `...-macos.dmg` disk image     | macOS on Apple silicon                    |
-| Windows  | `...-windows-x64.zip` archive  | Windows 10 or 11, 64 bit                  |
-| Linux    | `...-linux-x64.tar.gz` archive | x86_64 with GTK 3 and glibc 2.28 or later |
+| Platform | Download                              | Runs on                                   |
+| -------- | ------------------------------------- | ----------------------------------------- |
+| macOS    | `...-macos.dmg` disk image            | macOS on Apple silicon                    |
+| Windows  | `...-windows-x64-setup.exe` installer | Windows 10 or 11, 64 bit                  |
+| Linux    | `...-linux-x64.tar.gz` archive        | x86_64 with GTK 3 and glibc 2.28 or later |
 
 - macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
   The application is not notarized by Apple. The first time, macOS refuses to
   open it: open System Settings, go to "Privacy & Security" and choose "Open
   Anyway". Motion compensated noise removal needs macOS 15 or later, on older
   systems the application uses the other noise methods.
-- Windows: extract the archive and start `open_video_enhancer.exe`. The
-  application is not signed, so Windows may warn about it the first time:
-  choose "More info" and then "Run anyway".
+- Windows: run the installer. It installs for your user without asking for
+  administrator rights, adds Open Video Enhancer to the Start menu and can be
+  removed again from "Installed apps". The installer is not signed, so Windows
+  may warn about it: choose "More info" and then "Run anyway".
 - Linux: extract the archive and start
   `open-video-enhancer/open_video_enhancer`. The moving preview plays without
   sound, the exported movie has it.
@@ -171,9 +172,14 @@ start with a type such as `feat:` or `fix:`. To make a release, run the
 from the commits since the last release, updates `pubspec.yaml` and
 `CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
 workflow tags the release, builds the application for macOS, Windows and Linux,
-packages it as a DMG, a zip archive and a tar archive, and publishes a GitHub
-release with the changelog and all three attached. The "CI" workflow builds
-and verifies all three on every pull request.
+packages it as a DMG, a Windows installer and a tar archive, and publishes a
+GitHub release with the changelog and all three attached. The "CI" workflow
+builds and verifies all three on every pull request.
+
+The Windows installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php)
+from [windows/installer.iss](windows/installer.iss). On Windows, in Git Bash,
+`tool/build_installer.sh <bundle> <installer.exe>` builds it from a bundle
+prepared with `tool/bundle_tools.sh`.
 
 ## Website
 

@@ -123,6 +123,7 @@ jobs:
         shell: bash
     env:
       BUNDLE: build/windows/x64/runner/Release
+      INSTALLER: build/windows/installer/Open-Video-Enhancer-setup.exe
     steps:
       - uses: actions/checkout@v7
       - name: Read the minimum Flutter version from pubspec.yaml
@@ -147,3 +148,11 @@ jobs:
         run: tool/verify_tools.sh "$BUNDLE"
       - name: Inspect the bundle
         run: du -sh "$BUNDLE" "$BUNDLE/helpers" "$BUNDLE/resources"
+      - name: Build the installer
+        run: tool/build_installer.sh "$BUNDLE" "$INSTALLER"
+      - name: Install silently and verify the bundled tools
+        run: |
+          target="$RUNNER_TEMP/installed"
+          MSYS2_ARG_CONV_EXCL='*' "$INSTALLER" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER "/DIR=$(cygpath -w "$target")"
+          tool/verify_tools.sh "$target"
+          du -sh "$INSTALLER" "$target"
