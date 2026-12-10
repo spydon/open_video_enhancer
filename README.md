@@ -181,6 +181,13 @@ from [windows/installer.iss](windows/installer.iss). On Windows, in Git Bash,
 `tool/build_installer.sh <bundle> <installer.exe>` builds it from a bundle
 prepared with `tool/bundle_tools.sh`.
 
+When the repository variables `SIGNPATH_ORGANIZATION_ID`,
+`SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` and the secret
+`SIGNPATH_API_TOKEN` are set, the release workflow has the application and the
+installer signed by SignPath, using the artifact configurations in
+[windows/signpath](windows/signpath). Each signing request waits for an approver
+to approve it in SignPath. Without them, the release is built unsigned.
+
 ## Website
 
 [openvideoenhancer.org](https://openvideoenhancer.org) is plain HTML, CSS and
@@ -190,6 +197,33 @@ Windows and Linux download links of the latest release and writes the site to
 workflow builds it on every change and after every release, and commits the
 result to the `website` branch. Cloudflare Pages serves that branch as it is,
 without a build command.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate
+by [SignPath Foundation](https://signpath.org).
+
+Only the Windows application and its installer are signed, and only when they
+are built from this repository by the "Publish release" workflow. The bundled
+third party programs keep the signatures of their own authors, or none.
+
+| Role      | Members                                              |
+| --------- | ---------------------------------------------------- |
+| Authors   | [Lukas Klingsbo (spydon)](https://github.com/spydon) |
+| Reviewers | [Lukas Klingsbo (spydon)](https://github.com/spydon) |
+| Approvers | [Lukas Klingsbo (spydon)](https://github.com/spydon) |
+
+Changes from people outside the team are reviewed by a team member before they
+are merged, and every signing request is approved by an approver.
+
+### Privacy policy
+
+Open Video Enhancer works on your computer only. Your movies, settings and
+anything about you never leave it. The one connection it makes on its own is
+the check for a newer version when it opens, which asks GitHub for the latest
+release of this repository and sends nothing else. Downloading the application
+and its updates from GitHub is subject to the
+[GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Credits
 

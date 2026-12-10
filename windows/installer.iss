@@ -1,6 +1,9 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+#ifndef NumericVersion
+  #define NumericVersion "0.0.0"
+#endif
 #ifndef SourceDir
   #define SourceDir "..\build\windows\x64\runner\Release"
 #endif
@@ -15,6 +18,8 @@
 AppId={{56D643DD-6D97-496C-8A52-65CCD87AAD90}
 AppName=Open Video Enhancer
 AppVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
+VersionInfoProductName=Open Video Enhancer
 AppPublisher=The Open Video Enhancer contributors
 AppPublisherURL=https://github.com/spydon/open_video_enhancer
 DefaultDirName={autopf}\Open Video Enhancer

@@ -54,6 +54,7 @@ output_dir="$(cd "$(dirname "$installer")" && pwd)"
 
 MSYS2_ARG_CONV_EXCL='*' "$compiler" /Q \
   "/DAppVersion=$version" \
+  "/DNumericVersion=${version%%-*}" \
   "/DSourceDir=$(cygpath -w "$(cd "$bundle" && pwd)")" \
   "/DOutputDir=$(cygpath -w "$output_dir")" \
   "/DOutputBaseFilename=$(basename "$installer" .exe)" \

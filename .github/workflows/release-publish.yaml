@@ -179,8 +179,9 @@ jobs:
     name: Build Windows installer
     needs: tag
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     permissions:
+      actions: read
       contents: read
     defaults:
       run:
@@ -215,8 +216,56 @@ jobs:
           tool/bundle_tools.sh "$bundle"
       - name: Verify the bundled tools
         run: tool/verify_tools.sh "$RUNNER_TEMP/bundle"
+      - name: Upload the unsigned application for signing
+        id: unsigned-application
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned-application
+          path: ${{ runner.temp }}/bundle/open_video_enhancer.exe
+          if-no-files-found: error
+      - name: Sign the application
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: application
+          github-artifact-id: ${{ steps.unsigned-application.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/signed-application
+      - name: Use the signed application
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        run: cp "$RUNNER_TEMP/signed-application/open_video_enhancer.exe" "$RUNNER_TEMP/bundle/open_video_enhancer.exe"
       - name: Build the installer
         run: tool/build_installer.sh "$RUNNER_TEMP/bundle" "$INSTALLER" "$VERSION"
+      - name: Upload the unsigned installer for signing
+        id: unsigned-installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned-installer
+          path: ${{ env.INSTALLER }}
+          if-no-files-found: error
+      - name: Sign the installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/signed-installer
+      - name: Use the signed installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        run: cp "$RUNNER_TEMP/signed-installer/$INSTALLER" "$INSTALLER"
       - name: Install silently and verify the bundled tools
         run: |
           target="$RUNNER_TEMP/installed"
