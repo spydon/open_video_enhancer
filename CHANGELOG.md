@@ -1,3 +1,10 @@
+## 1.4.0+5
+
+ - **FEAT**: run the macOS application with its bundled tools on Intel Macs. ([1295216c](https://github.com/spydon/open_video_enhancer/commit/1295216c0724c17adde59ce4d20d9d045c7c4ac1))
+ - **FEAT**: show the version and the licenses of the bundled tools in an about dialog. ([2da4fc92](https://github.com/spydon/open_video_enhancer/commit/2da4fc92cba36399e448717ca1b32ba0f6c6f819))
+ - **DOCS**: show the current color restoration in the screenshot. ([27538618](https://github.com/spydon/open_video_enhancer/commit/2753861853e5ae28a24344e97182087217d9b4be))
+ - **DOCS**: keep the Microsoft Store listing and its images. ([d921f034](https://github.com/spydon/open_video_enhancer/commit/d921f0343011fff399e00eb867f3a3981a93c45d))
+
 ## 1.3.0+4
 
  - **FEAT**: add a plain privacy policy to the website. ([df5c0a15](https://github.com/spydon/open_video_enhancer/commit/df5c0a159bc7967da5421d834161397071a4fedd))
