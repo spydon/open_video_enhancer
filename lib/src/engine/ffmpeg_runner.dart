@@ -67,6 +67,13 @@ abstract interface class FfmpegRun {
   Stream<EnhanceProgress> get progress;
 
   void cancel();
+
+  /// Halts the programs of the run until [resume]. Only has an effect where
+  /// [FfmpegRunner.canPause] is true.
+  void pause();
+
+  /// Lets the programs halted by [pause] go on.
+  void resume();
 }
 
 /// Starts ffmpeg processes.
@@ -78,6 +85,10 @@ class FfmpegRunner {
   /// Reports the bytes that are free in a directory, null when that cannot
   /// be found out.
   final Future<int?> Function(String directory) freeSpace;
+
+  /// Whether a run can be paused, which needs the stop and continue signals
+  /// that Windows does not have.
+  bool get canPause => !Platform.isWindows;
 
   /// Starts ffmpeg with [arguments]. [total] is the length of the output,
   /// which progress is measured against.
@@ -161,6 +172,7 @@ class _PlanRun implements FfmpegRun {
   final _progress = StreamController<EnhanceProgress>.broadcast();
   FfmpegRun? _current;
   var _cancelled = false;
+  var _paused = false;
 
   @override
   late final Future<void> done;
@@ -192,6 +204,8 @@ class _PlanRun implements FfmpegRun {
         _current = run;
         if (_cancelled) {
           run.cancel();
+        } else if (_paused) {
+          run.pause();
         }
         final updates = run.progress.listen(
           (progress) => _progress.add(_plan.overallProgress(index, progress)),
@@ -236,6 +250,18 @@ class _PlanRun implements FfmpegRun {
   void cancel() {
     _cancelled = true;
     _current?.cancel();
+  }
+
+  @override
+  void pause() {
+    _paused = true;
+    _current?.pause();
+  }
+
+  @override
+  void resume() {
+    _paused = false;
+    _current?.resume();
   }
 }
 
@@ -285,9 +311,28 @@ class _Watched {
   /// meaningless.
   var stopped = false;
 
+  var _paused = false;
+
   void stop() {
     stopped = true;
     process.kill();
+    // A halted process only acts on the termination once it goes on.
+    if (_paused) {
+      resume();
+    }
+  }
+
+  void pause() {
+    if (!_paused && !stopped && !Platform.isWindows) {
+      _paused = Process.killPid(process.pid, ProcessSignal.sigstop);
+    }
+  }
+
+  void resume() {
+    if (_paused) {
+      _paused = false;
+      Process.killPid(process.pid, ProcessSignal.sigcont);
+    }
   }
 
   FfmpegException failure(int exitCode, [String? reason]) =>
@@ -396,6 +441,18 @@ class _ProcessRun implements _StepRun {
     _main.stop();
     _producer?.stop();
   }
+
+  @override
+  void pause() {
+    _main.pause();
+    _producer?.pause();
+  }
+
+  @override
+  void resume() {
+    _main.resume();
+    _producer?.resume();
+  }
 }
 
 /// A step whose standard input is made by [ChunkedFrames]: the source
@@ -428,6 +485,7 @@ class _ChunkedRun implements _StepRun {
   Completer<void>? _change;
   var _cancelled = false;
   var _halted = false;
+  var _paused = false;
   var _sourceEnded = false;
   var _framesDone = 0;
   var _framesShown = 0;
@@ -448,12 +506,34 @@ class _ChunkedRun implements _StepRun {
     _halt();
   }
 
+  @override
+  void pause() {
+    _paused = true;
+    _stopwatch.stop();
+    for (final watched in _running) {
+      watched.pause();
+    }
+  }
+
+  @override
+  void resume() {
+    _paused = false;
+    for (final watched in _running) {
+      watched.resume();
+    }
+    if (!_stopping) {
+      _stopwatch.start();
+    }
+  }
+
   Future<void> _run() async {
     final root = Directory(_chunks.directory);
     Timer? ticker;
     try {
       root.createSync(recursive: true);
-      _stopwatch.start();
+      if (!_paused) {
+        _stopwatch.start();
+      }
       final main = _main = await _launch(_command, keepsLog: _keepsLog);
       unawaited(main.process.stdout.drain<void>());
       final sources = <_Watched>[];
@@ -524,6 +604,8 @@ class _ChunkedRun implements _StepRun {
     _running.add(watched);
     if (_stopping) {
       watched.stop();
+    } else if (_paused) {
+      watched.pause();
     }
     return watched;
   }

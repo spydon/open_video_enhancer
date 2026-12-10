@@ -1,0 +1,324 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
+
+/// Where an export in the [ExportQueue] is.
+enum ExportStatus {
+  /// Waits for the exports before it.
+  waiting,
+  running,
+  paused,
+  done,
+  failed;
+
+  /// Whether the export is being written, paused or not.
+  bool get isActive => this == running || this == paused;
+
+  /// Whether the export has ended, well or not.
+  bool get isFinished => this == done || this == failed;
+}
+
+/// One movie that the [ExportQueue] writes.
+class QueuedExport {
+  QueuedExport._({
+    required this.sourcePath,
+    required this.outputPath,
+    required this._plan,
+    required Duration total,
+    this._waitingLabel,
+  }) : _progress = EnhanceProgress(position: Duration.zero, total: total);
+
+  /// The movie that is enhanced.
+  final String sourcePath;
+
+  /// Where the enhanced movie is written.
+  final String outputPath;
+
+  /// Makes the plan once the export is next, which may first wait for the
+  /// sound of the movie to be measured.
+  final Future<FfmpegPlan> Function() _plan;
+
+  /// What the export waits for before its plan is ready, if anything.
+  final String? _waitingLabel;
+
+  var _status = ExportStatus.waiting;
+  EnhanceProgress _progress;
+  String? _error;
+  FfmpegRun? _run;
+  final _done = Completer<void>();
+
+  /// The time spent writing, without the pauses.
+  final _active = Stopwatch();
+  var _wasPaused = false;
+
+  ExportStatus get status => _status;
+
+  EnhanceProgress get progress => _progress;
+
+  /// Why the export failed, null unless it did.
+  String? get error => _error;
+
+  /// Completes when the export has ended or was removed from the queue.
+  Future<void> get done => _done.future;
+
+  /// How long the export still takes, null when that is not known.
+  Duration? get remaining {
+    if (!_status.isActive) {
+      return null;
+    }
+    // ffmpeg measures its speed against the clock, which keeps going while
+    // the export is paused, so after a pause the time spent writing tells
+    // more.
+    final fraction = _progress.fraction;
+    if (_wasPaused && fraction > 0.01) {
+      return _active.elapsed * ((1 - fraction) / fraction);
+    }
+    return _progress.remaining;
+  }
+}
+
+/// Writes exports one after the other, in the order of [items].
+class ExportQueue extends ChangeNotifier {
+  ExportQueue({required this._runner, required this._onFailed});
+
+  /// The runner that writes the exports, null while there is no ffmpeg.
+  final FfmpegRunner? Function() _runner;
+
+  /// Called with the export and the reason when an export fails.
+  final void Function(QueuedExport export, Object error) _onFailed;
+
+  final _items = <QueuedExport>[];
+  QueuedExport? _lastFinished;
+  var _disposed = false;
+
+  /// Every export, waiting, active or finished, in the order they run in.
+  List<QueuedExport> get items => List.unmodifiable(_items);
+
+  /// The export that is being written, null when none is.
+  QueuedExport? get current =>
+      _items.where((item) => item.status.isActive).firstOrNull;
+
+  /// The exports that still wait for their turn.
+  Iterable<QueuedExport> get waiting =>
+      _items.where((item) => item.status == ExportStatus.waiting);
+
+  /// Whether an export is being written or waits to be.
+  bool get isBusy => _items.any((item) => !item.status.isFinished);
+
+  bool get hasFinished => _items.any((item) => item.status.isFinished);
+
+  /// The export that ended well last, until [dismissLastFinished].
+  QueuedExport? get lastFinished => _lastFinished;
+
+  /// Whether an export can be paused on this computer.
+  bool get canPause => _runner()?.canPause ?? false;
+
+  /// Adds an export that writes the plan made by [plan] to [outputPath].
+  /// [waitingLabel] says what [plan] waits for, if anything. The returned
+  /// export starts as soon as the exports before it are done.
+  QueuedExport add({
+    required String sourcePath,
+    required String outputPath,
+    required Duration total,
+    required Future<FfmpegPlan> Function() plan,
+    String? waitingLabel,
+  }) {
+    final export = QueuedExport._(
+      sourcePath: sourcePath,
+      outputPath: outputPath,
+      plan: plan,
+      total: total,
+      waitingLabel: waitingLabel,
+    );
+    _items.add(export);
+    notifyListeners();
+    _next();
+    return export;
+  }
+
+  /// Whether an export that has not failed or been removed writes to [path].
+  bool writesTo(String path) => _items.any(
+    (item) => item.status != ExportStatus.failed && item.outputPath == path,
+  );
+
+  /// Moves the export at [from] so that it ends up at [to].
+  void move(int from, int to) {
+    if (from < 0 || from >= _items.length || from == to) {
+      return;
+    }
+    final item = _items.removeAt(from);
+    _items.insert(to.clamp(0, _items.length), item);
+    notifyListeners();
+  }
+
+  /// Removes [export] from the queue, which stops it and deletes what was
+  /// written of it when it is active.
+  void remove(QueuedExport export) {
+    if (!_items.remove(export)) {
+      return;
+    }
+    if (export.status.isActive) {
+      export._run?.cancel();
+      _delete(export.outputPath);
+    }
+    if (_lastFinished == export) {
+      _lastFinished = null;
+    }
+    _end(export);
+    notifyListeners();
+    _next();
+  }
+
+  /// Removes every export that has ended, well or not.
+  void clearFinished() {
+    _items.removeWhere((item) => item.status.isFinished);
+    _lastFinished = null;
+    notifyListeners();
+  }
+
+  void dismissLastFinished() {
+    if (_lastFinished != null) {
+      _lastFinished = null;
+      notifyListeners();
+    }
+  }
+
+  /// Halts the export that is being written.
+  void pause() {
+    final export = current;
+    if (export == null || export.status != ExportStatus.running || !canPause) {
+      return;
+    }
+    export
+      .._status = ExportStatus.paused
+      .._wasPaused = true
+      .._active.stop()
+      .._run?.pause();
+    notifyListeners();
+  }
+
+  /// Lets the paused export go on.
+  void resume() {
+    final export = current;
+    if (export == null || export.status != ExportStatus.paused) {
+      return;
+    }
+    export
+      .._status = ExportStatus.running
+      .._active.start()
+      .._run?.resume();
+    notifyListeners();
+  }
+
+  /// Starts the first waiting export unless one is active.
+  void _next() {
+    if (_disposed || current != null) {
+      return;
+    }
+    final runner = _runner();
+    final export = waiting.firstOrNull;
+    if (export == null || runner == null) {
+      return;
+    }
+    unawaited(_write(export, runner));
+  }
+
+  Future<void> _write(QueuedExport export, FfmpegRunner runner) async {
+    export
+      .._status = ExportStatus.running
+      .._progress = EnhanceProgress(
+        position: Duration.zero,
+        total: export._progress.total,
+        label: export._waitingLabel,
+      )
+      .._active.start();
+    notifyListeners();
+    bool removed() => !_items.contains(export) || _disposed;
+    try {
+      final plan = await export._plan();
+      if (removed()) {
+        return;
+      }
+      final run = export._run = await runner.run(plan);
+      if (removed()) {
+        run.cancel();
+        return;
+      }
+      if (export.status == ExportStatus.paused) {
+        run.pause();
+      }
+      final updates = run.progress.listen((progress) {
+        export._progress = progress;
+        notifyListeners();
+      });
+      try {
+        await run.done;
+      } finally {
+        await updates.cancel();
+      }
+      if (removed()) {
+        return;
+      }
+      export
+        .._status = ExportStatus.done
+        .._progress = EnhanceProgress(
+          position: export._progress.total,
+          total: export._progress.total,
+        );
+      _lastFinished = export;
+    } on FfmpegCancelledException {
+      _delete(export.outputPath);
+      if (removed()) {
+        return;
+      }
+      _items.remove(export);
+    } on Exception catch (error) {
+      _delete(export.outputPath);
+      if (removed()) {
+        return;
+      }
+      export
+        .._status = ExportStatus.failed
+        .._error = '$error';
+      _onFailed(export, error);
+    } finally {
+      _end(export);
+    }
+    if (!_disposed) {
+      notifyListeners();
+      _next();
+    }
+  }
+
+  void _end(QueuedExport export) {
+    export
+      .._run = null
+      .._active.stop();
+    if (!export._done.isCompleted) {
+      export._done.complete();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    for (final item in _items) {
+      if (item.status.isActive) {
+        item._run?.cancel();
+      }
+      _end(item);
+    }
+    super.dispose();
+  }
+
+  static void _delete(String path) {
+    final file = File(path);
+    if (file.existsSync()) {
+      file.deleteSync();
+    }
+  }
+}

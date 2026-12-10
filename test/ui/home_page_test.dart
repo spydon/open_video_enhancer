@@ -607,6 +607,84 @@ void main() {
     expect(dialogs.revealed, [p.join(directory.path, 'result.mp4')]);
   });
 
+  testWidgets('queues exports in a queue tab', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    runner.completesRuns = false;
+    expect(find.text('Queue'), findsNothing);
+
+    dialogs.saveLocation = p.join(directory.path, 'first.mp4');
+    await tester.tap(find.text('Export enhanced movie'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Queue'), findsOneWidget);
+    expect(find.text('Add to export queue'), findsOneWidget);
+
+    dialogs.saveLocation = p.join(directory.path, 'second.mp4');
+    await tester.tap(find.text('Add to export queue'));
+    await tester.pump();
+    await tester.pump();
+    expect(
+      runner.runs.where((run) => run.arguments.last.endsWith('.mp4')),
+      hasLength(1),
+    );
+
+    await tester.tap(find.text('Queue'));
+    await tester.pump();
+    expect(find.text('first.mp4'), findsOneWidget);
+    expect(find.text('second.mp4'), findsOneWidget);
+    expect(find.textContaining('Waiting, number 1 in line'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pause'));
+    await tester.pump();
+    expect(runner.runs.last.isPaused, isTrue);
+    expect(find.textContaining('Paused'), findsOneWidget);
+    await tester.tap(find.byTooltip('Resume'));
+    await tester.pump();
+    expect(runner.runs.last.isPaused, isFalse);
+
+    await tester.runAsync(() async => runner.runs.last.complete());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Done'), findsOneWidget);
+
+    await tester.tap(find.text(FileDialogs.revealLabel));
+    expect(dialogs.revealed, [p.join(directory.path, 'first.mp4')]);
+
+    await tester.tap(find.text('Clear finished'));
+    await tester.pump();
+    expect(find.text('first.mp4'), findsNothing);
+
+    await tester.tap(find.byTooltip('Cancel and remove'));
+    await tester.pump();
+    await tester.pump();
+    expect(runner.runs.last.isCancelled, isTrue);
+    expect(find.text('Queue'), findsNothing);
+    expect(find.text('Export enhanced movie'), findsOneWidget);
+  });
+
+  testWidgets('says that the export goes on while another movie is opened', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    runner.completesRuns = false;
+    dialogs.saveLocation = p.join(directory.path, 'first.mp4');
+    await tester.tap(find.text('Export enhanced movie'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('in the background'), findsNothing);
+    expect(find.text('You can open another movie meanwhile'), findsOneWidget);
+
+    dialogs.movie = '/movies/other.mov';
+    await tester.tap(find.text('Open another movie'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(find.text('Exporting first.mp4 in the background'), findsOneWidget);
+    expect(find.text('You can open another movie meanwhile'), findsNothing);
+  });
+
   testWidgets('shows problems until they are dismissed', (tester) async {
     await pumpApp(tester);
     await openTape(tester);

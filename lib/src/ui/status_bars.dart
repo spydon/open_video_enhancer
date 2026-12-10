@@ -11,11 +11,17 @@ class ExportBar extends StatelessWidget {
     required this.onCancel,
     required this.onReveal,
     required this.onDismiss,
+    this.onPause,
+    this.onResume,
     super.key,
   });
 
   final ExportState export;
   final VoidCallback onCancel;
+
+  /// Pauses the export, null where exports can not be paused.
+  final VoidCallback? onPause;
+  final VoidCallback? onResume;
   final ValueChanged<String> onReveal;
   final VoidCallback onDismiss;
 
@@ -24,36 +30,65 @@ class ExportBar extends StatelessWidget {
     final theme = Theme.of(context);
     return switch (export) {
       ExportIdle() => const SizedBox.shrink(),
-      ExportRunning(:final outputPath, :final progress) => Material(
-        color: theme.colorScheme.surfaceContainerHigh,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            spacing: 16,
-            children: [
-              Text('Exporting ${p.basename(outputPath)}'),
-              Expanded(
-                child: LinearProgressIndicator(
-                  value: progress.fraction,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(3),
+      ExportRunning(
+        :final outputPath,
+        :final progress,
+        :final isPaused,
+        :final remaining,
+        :final waiting,
+        :final inBackground,
+      ) =>
+        Material(
+          color: theme.colorScheme.surfaceContainerHigh,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              spacing: 16,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${isPaused ? 'Paused' : 'Exporting'} '
+                      '${p.basename(outputPath)}'
+                      '${inBackground ? ' in the background' : ''}',
+                    ),
+                    if (!inBackground)
+                      Text(
+                        'You can open another movie meanwhile',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              Text(
-                [
-                  ?progress.label,
-                  '${(progress.fraction * 100).toStringAsFixed(1)} %',
-                  if (progress.framesPerSecond > 0)
-                    '${progress.framesPerSecond.round()} frames per second',
-                  if (progress.remaining case final remaining?)
-                    '${formatDuration(remaining)} left',
-                ].join(', '),
-              ),
-              TextButton(onPressed: onCancel, child: const Text('Cancel')),
-            ],
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: progress.fraction,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                Text(
+                  [
+                    ?progress.label,
+                    '${(progress.fraction * 100).toStringAsFixed(1)} %',
+                    if (progress.framesPerSecond > 0 && !isPaused)
+                      '${progress.framesPerSecond.round()} frames per second',
+                    if (remaining != null) '${formatDuration(remaining)} left',
+                    if (waiting > 0) '$waiting more in the queue',
+                  ].join(', '),
+                ),
+                if (isPaused)
+                  TextButton(onPressed: onResume, child: const Text('Resume'))
+                else if (onPause case final pause?)
+                  TextButton(onPressed: pause, child: const Text('Pause')),
+                TextButton(onPressed: onCancel, child: const Text('Cancel')),
+              ],
+            ),
           ),
         ),
-      ),
       ExportFinished(:final outputPath) => Material(
         color: theme.colorScheme.primaryContainer,
         child: Padding(

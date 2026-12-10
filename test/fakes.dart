@@ -154,6 +154,14 @@ class FakeRun implements FfmpegRun {
       _done.completeError(const FfmpegCancelledException());
     }
   }
+
+  var isPaused = false;
+
+  @override
+  void pause() => isPaused = true;
+
+  @override
+  void resume() => isPaused = false;
 }
 
 /// The Real-ESRGAN of [FakeRunner], which does not exist.
@@ -194,6 +202,9 @@ class FakeRunner implements FfmpegRunner {
   @override
   Future<int?> Function(String directory) get freeSpace =>
       (_) async => null;
+
+  @override
+  bool get canPause => true;
 
   @override
   Future<FfmpegRun> start(

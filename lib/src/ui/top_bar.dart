@@ -24,7 +24,8 @@ class TopBar extends StatelessWidget {
     final path = controller.sourcePath;
     final info = controller.analysis?.info;
     final geometry = controller.builder?.geometry;
-    final canExport = geometry != null && controller.export is! ExportRunning;
+    final canExport = geometry != null;
+    final toQueue = controller.exportsToQueue;
     return Material(
       color: theme.colorScheme.surfaceContainer,
       child: Padding(
@@ -32,10 +33,20 @@ class TopBar extends StatelessWidget {
         child: Row(
           spacing: 12,
           children: [
-            OutlinedButton.icon(
-              onPressed: controller.hasTools ? onOpen : null,
-              icon: const Icon(Icons.folder_open),
-              label: const Text('Open movie'),
+            Tooltip(
+              message: controller.exportsToQueue
+                  ? 'The export keeps running while you open and set up '
+                        'another movie'
+                  : '',
+              child: OutlinedButton.icon(
+                onPressed: controller.hasTools ? onOpen : null,
+                icon: const Icon(Icons.folder_open),
+                label: Text(
+                  controller.exportsToQueue
+                      ? 'Open another movie'
+                      : 'Open movie',
+                ),
+              ),
             ),
             Expanded(
               child: Column(
@@ -65,8 +76,12 @@ class TopBar extends StatelessWidget {
             ),
             FilledButton.icon(
               onPressed: canExport ? onExport : null,
-              icon: const Icon(Icons.movie_creation_outlined),
-              label: const Text('Export enhanced movie'),
+              icon: Icon(
+                toQueue ? Icons.playlist_add : Icons.movie_creation_outlined,
+              ),
+              label: Text(
+                toQueue ? 'Add to export queue' : 'Export enhanced movie',
+              ),
             ),
             IconButton(
               tooltip: 'About Open Video Enhancer',

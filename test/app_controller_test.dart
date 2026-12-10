@@ -9,6 +9,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:open_video_enhancer/src/export_queue.dart';
 import 'package:path/path.dart' as p;
 
 import 'fakes.dart';
@@ -635,14 +636,122 @@ void main() {
       expect(controller.errorMessage, contains('never overwritten'));
     });
 
-    test('runs one export at a time', () async {
+    test('queues exports and runs them one at a time', () async {
       final first = controller.exportTo(output);
       await settle();
-      await controller.exportTo(p.join(directory.path, 'second.mp4'));
+      expect(controller.exportsToQueue, isTrue);
+      final second = controller.exportTo(p.join(directory.path, 'second.mp4'));
+      await settle();
       expect(runner.runs, hasLength(1));
+      expect(controller.queue.items.map((item) => item.status), [
+        ExportStatus.running,
+        ExportStatus.waiting,
+      ]);
+      expect((controller.export as ExportRunning).waiting, 1);
 
       runner.runs.single.complete();
       await first;
+      await settle();
+      expect(runner.runs, hasLength(2));
+      expect(runner.runs.last.arguments.last, endsWith('second.mp4'));
+
+      runner.runs.last.complete();
+      await second;
+      expect(controller.queue.items.map((item) => item.status), [
+        ExportStatus.done,
+        ExportStatus.done,
+      ]);
+      expect(controller.exportsToQueue, isFalse);
+
+      controller.queue.clearFinished();
+      expect(controller.queue.items, isEmpty);
+    });
+
+    test('runs the queue in the order it was arranged in', () async {
+      unawaited(controller.exportTo(output));
+      await settle();
+      unawaited(controller.exportTo(p.join(directory.path, 'second.mp4')));
+      unawaited(controller.exportTo(p.join(directory.path, 'third.mp4')));
+      controller.queue.move(2, 1);
+
+      runner.runs.single.complete();
+      await settle();
+      expect(runner.runs.last.arguments.last, endsWith('third.mp4'));
+    });
+
+    test('keeps the settings an export was queued with', () async {
+      unawaited(controller.exportTo(output));
+      await settle();
+      unawaited(controller.exportTo(p.join(directory.path, 'second.mp4')));
+      controller.updateSettings(
+        controller.settings.copyWith(codec: VideoCodec.hevc),
+      );
+
+      runner.runs.single.complete();
+      await settle();
+      expect(runner.runs.last.arguments, isNot(contains('libx265')));
+      expect(
+        controller.builder!.exportPlan('x.mp4').arguments,
+        contains('libx265'),
+      );
+    });
+
+    test('removes a waiting or a running export', () async {
+      final first = controller.exportTo(output);
+      await settle();
+      final second = controller.exportTo(p.join(directory.path, 'second.mp4'));
+      final third = controller.exportTo(p.join(directory.path, 'third.mp4'));
+
+      controller.queue.remove(controller.queue.items[1]);
+      await second;
+      controller.queue.remove(controller.queue.items.first);
+      await first;
+      await settle();
+
+      expect(runner.runs.first.isCancelled, isTrue);
+      expect(runner.runs.last.arguments.last, endsWith('third.mp4'));
+      expect(controller.queue.items, hasLength(1));
+      runner.runs.last.complete();
+      await third;
+    });
+
+    test('pauses and resumes the running export', () async {
+      unawaited(controller.exportTo(output));
+      await settle();
+      final run = runner.runs.single;
+
+      controller.pauseExport();
+      expect(run.isPaused, isTrue);
+      expect((controller.export as ExportRunning).isPaused, isTrue);
+
+      controller.resumeExport();
+      expect(run.isPaused, isFalse);
+      expect((controller.export as ExportRunning).isPaused, isFalse);
+      run.complete();
+    });
+
+    test('goes on with the queue after a failure', () async {
+      final first = controller.exportTo(output);
+      await settle();
+      unawaited(controller.exportTo(p.join(directory.path, 'second.mp4')));
+      runner.runs.single.fail('Disk full');
+      await first;
+      await settle();
+
+      expect(controller.queue.items.first.status, ExportStatus.failed);
+      expect(controller.queue.items.first.error, contains('Disk full'));
+      expect(runner.runs, hasLength(2));
+      runner.runs.last.complete();
+    });
+
+    test('refuses two exports to the same file', () async {
+      unawaited(controller.exportTo(output));
+      await settle();
+      await controller.exportTo(output);
+
+      expect(controller.queue.items, hasLength(1));
+      expect(controller.errorMessage, contains('already writes'));
+      runner.runs.single.complete();
     });
   });
 

@@ -107,6 +107,75 @@ void main() {
     expect(File(motionFile).existsSync(), isFalse);
   });
 
+  test('halts a paused step until it is resumed', () async {
+    final run = await runner.run(plan('read line; $finished', 'exec sleep 30'));
+    await waitFor(motionFile);
+    run.pause();
+    final pid = int.parse(
+      (await Process.run('pgrep', [
+        '-n',
+        '-f',
+        'read line',
+      ])).stdout.toString().trim(),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final state = (await Process.run('ps', [
+      '-o',
+      'stat=',
+      '-p',
+      '$pid',
+    ])).stdout.toString();
+    expect(state, startsWith('T'));
+
+    run.resume();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final resumed = (await Process.run('ps', [
+      '-o',
+      'stat=',
+      '-p',
+      '$pid',
+    ])).stdout.toString();
+    expect(resumed, isNot(startsWith('T')));
+    run.cancel();
+    await expectLater(run.done, throwsA(isA<FfmpegCancelledException>()));
+  }, testOn: '!windows');
+
+  test('can be cancelled while paused', () async {
+    final run = await runner.run(plan('exec sleep 30', finished));
+    await waitFor(motionFile);
+    run
+      ..pause()
+      ..cancel();
+    await expectLater(
+      run.done.timeout(const Duration(seconds: 5)),
+      throwsA(isA<FfmpegCancelledException>()),
+    );
+  }, testOn: '!windows');
+
+  test('keeps the steps that start while paused halted', () async {
+    final run = await runner.run(plan('', 'exec sleep 31'));
+    run.pause();
+    var pid = '';
+    while (pid.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      pid = (await Process.run('pgrep', [
+        '-n',
+        '-f',
+        'sleep 31',
+      ])).stdout.toString().trim();
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final state = (await Process.run('ps', [
+      '-o',
+      'stat=',
+      '-p',
+      pid,
+    ])).stdout.toString();
+    expect(state, startsWith('T'));
+    run.cancel();
+    await expectLater(run.done, throwsA(isA<FfmpegCancelledException>()));
+  }, testOn: '!windows');
+
   group('piped steps', () {
     late String producer;
     late String output;

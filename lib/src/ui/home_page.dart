@@ -6,6 +6,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/file_dialogs.dart';
 import 'package:open_video_enhancer/src/ui/about.dart';
 import 'package:open_video_enhancer/src/ui/preview_pane.dart';
+import 'package:open_video_enhancer/src/ui/queue_view.dart';
 import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/start_views.dart';
 import 'package:open_video_enhancer/src/ui/status_bars.dart';
@@ -17,7 +18,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 
 /// The single window of the application.
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({
     required this.controller,
     required this.dialogs,
@@ -38,8 +39,22 @@ class HomePage extends StatelessWidget {
   static Future<String> _packageVersion() async =>
       (await PackageInfo.fromPlatform()).version;
 
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  AppController get controller => widget.controller;
+
+  FileDialogs get dialogs => widget.dialogs;
+
+  AppPreferences get preferences => widget.preferences;
+
+  /// Whether the queue is shown instead of the open movie.
+  var _showsQueue = false;
+
   Future<void> _about(BuildContext context) async {
-    final version = await this.version();
+    final version = await widget.version();
     if (context.mounted) {
       showAbout(context, version: version, onOpenPage: dialogs.openPage);
     }
@@ -48,8 +63,15 @@ class HomePage extends StatelessWidget {
   Future<void> _open() async {
     final path = await dialogs.pickMovie();
     if (path != null) {
-      await controller.openVideo(path);
+      await _openVideo(path);
     }
+  }
+
+  Future<void> _openVideo(String path) async {
+    if (_showsQueue) {
+      setState(() => _showsQueue = false);
+    }
+    await controller.openVideo(path);
   }
 
   Future<void> _export() async {
@@ -93,12 +115,18 @@ class HomePage extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final error = controller.errorMessage;
+        final queue = controller.queue;
+        final hasQueue = queue.items.isNotEmpty;
+        final showsQueue = _showsQueue && hasQueue;
+        final pending = queue.items
+            .where((item) => !item.status.isFinished)
+            .length;
         return Scaffold(
           body: DropTarget(
             enable: controller.hasTools,
             onDragDone: (details) {
               if (details.files.firstOrNull case final file?) {
-                controller.openVideo(file.path);
+                _openVideo(file.path);
               }
             },
             child: Column(
@@ -109,37 +137,80 @@ class HomePage extends StatelessWidget {
                   onExport: _export,
                   onAbout: () => _about(context),
                 ),
-                if (updateChecker case final checker?)
+                if (widget.updateChecker case final checker?)
                   UpdateBar(
                     checker: checker,
                     onDownload: () =>
                         dialogs.openPage(UpdateChecker.downloadPage),
                   ),
                 Expanded(
-                  child: !controller.hasTools
-                      ? MissingToolsView(
-                          onRetry: _locateTools,
-                          onChooseDirectory: _chooseToolsDirectory,
-                          bundledFailed: FfmpegTools.hasBundledFfmpeg(),
-                        )
-                      : controller.sourcePath == null
-                      ? WelcomeView(onOpen: _open)
-                      : _Workspace(controller: controller),
+                  child: Row(
+                    children: [
+                      if (hasQueue) ...[
+                        NavigationRail(
+                          selectedIndex: showsQueue ? 1 : 0,
+                          labelType: NavigationRailLabelType.all,
+                          onDestinationSelected: (index) =>
+                              setState(() => _showsQueue = index == 1),
+                          destinations: [
+                            const NavigationRailDestination(
+                              icon: Icon(Icons.tune),
+                              label: Text('Enhance'),
+                            ),
+                            NavigationRailDestination(
+                              icon: Badge(
+                                isLabelVisible: pending > 0,
+                                label: Text('$pending'),
+                                child: const Icon(Icons.queue_outlined),
+                              ),
+                              selectedIcon: Badge(
+                                isLabelVisible: pending > 0,
+                                label: Text('$pending'),
+                                child: const Icon(Icons.queue),
+                              ),
+                              label: const Text('Queue'),
+                            ),
+                          ],
+                        ),
+                        const VerticalDivider(width: 1),
+                      ],
+                      Expanded(
+                        child: showsQueue
+                            ? QueueView(queue: queue, onReveal: dialogs.reveal)
+                            : _editor(),
+                      ),
+                    ],
+                  ),
                 ),
                 if (error != null)
                   ErrorBar(message: error, onDismiss: controller.dismissError),
-                ExportBar(
-                  export: controller.export,
-                  onCancel: controller.cancelExport,
-                  onReveal: dialogs.reveal,
-                  onDismiss: controller.dismissExport,
-                ),
+                if (!showsQueue)
+                  ExportBar(
+                    export: controller.export,
+                    onCancel: controller.cancelExport,
+                    onReveal: dialogs.reveal,
+                    onDismiss: controller.dismissExport,
+                    onPause: queue.canPause ? controller.pauseExport : null,
+                    onResume: controller.resumeExport,
+                  ),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  Widget _editor() {
+    return !controller.hasTools
+        ? MissingToolsView(
+            onRetry: _locateTools,
+            onChooseDirectory: _chooseToolsDirectory,
+            bundledFailed: FfmpegTools.hasBundledFfmpeg(),
+          )
+        : controller.sourcePath == null
+        ? WelcomeView(onOpen: _open)
+        : _Workspace(controller: controller);
   }
 }
 

@@ -13,6 +13,7 @@ import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:open_video_enhancer/src/export_queue.dart';
 import 'package:path/path.dart' as p;
 
 /// The same frame of a movie, untouched and enhanced.
@@ -55,10 +56,27 @@ class ExportIdle extends ExportState {
 }
 
 class ExportRunning extends ExportState {
-  const ExportRunning(this.outputPath, this.progress);
+  const ExportRunning(
+    this.outputPath,
+    this.progress, {
+    this.isPaused = false,
+    this.remaining,
+    this.waiting = 0,
+    this.inBackground = false,
+  });
 
   final String outputPath;
+
+  /// Whether the export is of another movie than the one that is open.
+  final bool inBackground;
   final EnhanceProgress progress;
+  final bool isPaused;
+
+  /// How long the export still takes, null when that is not known.
+  final Duration? remaining;
+
+  /// How many exports wait in the queue after this one.
+  final int waiting;
 }
 
 class ExportFinished extends ExportState {
@@ -80,6 +98,7 @@ class AppController extends ChangeNotifier {
     if (_runner case final runner?) {
       _checkTools(runner.tools);
     }
+    queue.addListener(notifyListeners);
   }
 
   /// Creates a controller that uses the ffmpeg installation in [tools], or
@@ -129,6 +148,9 @@ class AppController extends ChangeNotifier {
   SoundAnalysis? _sound;
   var _isMeasuringSound = false;
   Future<void>? _soundMeasurement;
+
+  /// The sound of the open movie once it is measured.
+  Future<SoundAnalysis?> _measuredSound = Future.value();
   String? _errorMessage;
 
   var _settings = const EnhanceSettings();
@@ -151,8 +173,14 @@ class AppController extends ChangeNotifier {
   var _clipGeneration = 0;
   FfmpegRun? _clipRun;
 
-  ExportState _export = const ExportIdle();
-  FfmpegRun? _exportRun;
+  /// The exports, written one after the other.
+  late final queue = ExportQueue(
+    runner: () => _runner,
+    onFailed: (export, error) {
+      _errorMessage =
+          'The export of ${p.basename(export.outputPath)} failed.\n$error';
+    },
+  );
 
   bool get hasTools => _analyzer != null && _runner != null;
 
@@ -237,7 +265,26 @@ class AppController extends ChangeNotifier {
   /// The progress of the clip that is being rendered, null when none is.
   EnhanceProgress? get clipProgress => _clipProgress;
 
-  ExportState get export => _export;
+  /// The export that is being written, or the one that ended last.
+  ExportState get export {
+    if (queue.current case final current?) {
+      return ExportRunning(
+        current.outputPath,
+        current.progress,
+        isPaused: current.status == ExportStatus.paused,
+        remaining: current.remaining,
+        waiting: queue.waiting.length,
+        inBackground: current.sourcePath != _sourcePath,
+      );
+    }
+    if (queue.lastFinished case final finished?) {
+      return ExportFinished(finished.outputPath);
+    }
+    return const ExportIdle();
+  }
+
+  /// Whether a new export waits in the queue rather than starting at once.
+  bool get exportsToQueue => queue.isBusy;
 
   /// The command builder for the current movie and settings.
   FfmpegCommandBuilder? get builder {
@@ -322,10 +369,10 @@ class AppController extends ChangeNotifier {
     _suggestion = null;
     _isMeasuringSound = false;
     _soundMeasurement = null;
+    _measuredSound = Future.value();
     _frame = null;
     _range = const TimeRange();
     _errorMessage = null;
-    _export = const ExportIdle();
     _isAnalyzing = true;
     notifyListeners();
     try {
@@ -640,10 +687,13 @@ class AppController extends ChangeNotifier {
     ]..sort();
   }
 
+  /// Adds an export of the open movie with the current settings to
+  /// [outputPath] to the queue. Completes once the export has ended or was
+  /// removed from the queue.
   Future<void> exportTo(String outputPath) async {
-    final current = this.builder;
-    final runner = _runner;
-    if (current == null || runner == null || _export is ExportRunning) {
+    final current = builder;
+    final source = _sourcePath;
+    if (current == null || source == null || _runner == null) {
       return;
     }
     if (p.equals(outputPath, current.analysis.info.path)) {
@@ -652,64 +702,51 @@ class AppController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _errorMessage = null;
-    _export = ExportRunning(
-      outputPath,
-      EnhanceProgress(
-        position: Duration.zero,
-        total: current.outputDuration,
-        label: _isMeasuringSound ? soundMeasurementLabel : null,
-      ),
-    );
-    notifyListeners();
-    await _soundMeasurement;
-    if (_export is! ExportRunning) {
+    if (queue.writesTo(outputPath)) {
+      _errorMessage =
+          'Another export in the queue already writes to '
+          '${p.basename(outputPath)}. Choose another name.';
+      notifyListeners();
       return;
     }
-    final builder = this.builder ?? current;
-    try {
-      final run = await runner.run(builder.exportPlan(outputPath));
-      _exportRun = run;
-      final updates = run.progress.listen((progress) {
-        _export = ExportRunning(outputPath, progress);
-        notifyListeners();
-      });
-      try {
-        await run.done;
-      } finally {
-        await updates.cancel();
-      }
-      _export = ExportFinished(outputPath);
-    } on FfmpegCancelledException {
-      _delete(outputPath);
-      _export = const ExportIdle();
-    } on Exception catch (error) {
-      _delete(outputPath);
-      _export = const ExportIdle();
-      _errorMessage = 'The export failed.\n$error';
-    }
-    _exportRun = null;
-    notifyListeners();
+    _errorMessage = null;
+    final sound = _measuredSound;
+    final export = queue.add(
+      sourcePath: source,
+      outputPath: outputPath,
+      total: current.outputDuration,
+      waitingLabel: _isMeasuringSound ? soundMeasurementLabel : null,
+      plan: () async {
+        final analysis = current.analysis.withSound(await sound);
+        return FfmpegCommandBuilder(
+          analysis: analysis,
+          settings: current.settings,
+          range: current.range,
+          stabilizer: current.stabilizer,
+          vspipe: current.vspipe,
+          upscaler: current.upscaler,
+          temporaryDirectory: current.temporaryDirectory,
+        ).exportPlan(outputPath);
+      },
+    );
+    await export.done;
   }
 
   /// What a clip or an export waits for while the sound is measured.
   static const soundMeasurementLabel = 'Measuring the sound';
 
+  /// Stops the export that is being written and removes it from the queue.
   void cancelExport() {
-    if (_exportRun case final run?) {
-      run.cancel();
-    } else if (_export is ExportRunning) {
-      _export = const ExportIdle();
-      notifyListeners();
+    if (queue.current case final current?) {
+      queue.remove(current);
     }
   }
 
-  void dismissExport() {
-    if (_export is ExportFinished) {
-      _export = const ExportIdle();
-      notifyListeners();
-    }
-  }
+  void pauseExport() => queue.pause();
+
+  void resumeExport() => queue.resume();
+
+  void dismissExport() => queue.dismissLastFinished();
 
   void dismissError() {
     _errorMessage = null;
@@ -719,7 +756,9 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _stopPreviews();
-    _exportRun?.cancel();
+    queue
+      ..removeListener(notifyListeners)
+      ..dispose();
     super.dispose();
   }
 
@@ -807,13 +846,15 @@ class AppController extends ChangeNotifier {
       return;
     }
     _isMeasuringSound = true;
-    _soundMeasurement = () async {
-      SoundAnalysis? sound;
+    final measured = _measuredSound = () async {
       try {
-        sound = await analyzer.measureSound(info);
+        return await analyzer.measureSound(info);
       } on Exception {
-        sound = null;
+        return null;
       }
+    }();
+    _soundMeasurement = () async {
+      final sound = await measured;
       if (_sourcePath != info.path) {
         return;
       }
