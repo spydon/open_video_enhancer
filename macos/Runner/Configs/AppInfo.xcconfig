@@ -11,4 +11,4 @@ PRODUCT_NAME = open_video_enhancer
 PRODUCT_BUNDLE_IDENTIFIER = com.openvideoenhancer.openVideoEnhancer
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.openvideoenhancer. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Lukas Klingsbo (spydon)
