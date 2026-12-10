@@ -1,3 +1,7 @@
+## 1.5.0+7
+
+ - **FEAT**: add an export queue with pausing and reordering. ([643fcc7b](https://github.com/spydon/open_video_enhancer/commit/643fcc7b905999c2bc04b4b5d7afff26a78a168b))
+
 ## 1.4.1+6
 
  - **FIX**: keep the noise removal script when the Linux preview plays as frames. ([049b8d93](https://github.com/spydon/open_video_enhancer/commit/049b8d9356dc31f1052dc3c0b1319cd37f3da511))
