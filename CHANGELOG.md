@@ -1,3 +1,10 @@
+## 1.4.1+6
+
+ - **FIX**: keep the noise removal script when the Linux preview plays as frames. ([049b8d93](https://github.com/spydon/open_video_enhancer/commit/049b8d9356dc31f1052dc3c0b1319cd37f3da511))
+ - **FIX**: show movies with upper case extensions in the Linux open dialog. ([c26d06e7](https://github.com/spydon/open_video_enhancer/commit/c26d06e7e04fa66845629fdaa67c7d2eca7ec4cf))
+ - **FIX**: add the Ubuntu archive on Linux runners that come without it. ([d9a1b914](https://github.com/spydon/open_video_enhancer/commit/d9a1b9148d69b3bf86c59ee913cb5fe9e53f7dfa))
+ - **DOCS**: link to Open Video Enhancer in the Microsoft Store. ([6fe4dc29](https://github.com/spydon/open_video_enhancer/commit/6fe4dc299932b3b2b41146a50823f78ed2cd8d87))
+
 ## 1.4.0+5
 
  - **FEAT**: run the macOS application with its bundled tools on Intel Macs. ([1295216c](https://github.com/spydon/open_video_enhancer/commit/1295216c0724c17adde59ce4d20d9d045c7c4ac1))
