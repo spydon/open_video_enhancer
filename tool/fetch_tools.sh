@@ -160,6 +160,26 @@ require_native() {
   esac
 }
 
+native_path() {
+  if command -v cygpath >/dev/null; then
+    cygpath -w "$1"
+  else
+    echo "$1"
+  fi
+}
+
+extract() {
+  local archive=$1 directory=$2
+  mkdir -p "$directory"
+  if command -v unzip >/dev/null; then
+    unzip -q -o "$archive" -d "$directory"
+  elif command -v 7z >/dev/null; then
+    7z x -y -bso0 -bsp0 "$(native_path "$archive")" -o"$(native_path "$directory")"
+  else
+    fail "unzip or 7z is needed to extract $archive"
+  fi
+}
+
 can_run_here() {
   [[ "$platform" == "$(host_platform)" ]] || return 1
   case "$platform" in
@@ -180,20 +200,23 @@ assemble() {
 
   local tool
   if [[ "$platform" == windows ]]; then
-    unzip -q -o -j "$(file_named ffmpeg)" '*/bin/ffmpeg.exe' '*/bin/ffprobe.exe' '*/README.txt' -d "$unpack"
+    extract "$(file_named ffmpeg)" "$unpack/ffmpeg"
+    local build
+    build=$(echo "$unpack"/ffmpeg/ffmpeg-*)
+    [[ -d "$build/bin" ]] || fail "unexpected layout of the FFmpeg archive"
     for tool in ffmpeg ffprobe; do
-      install -m 755 "$unpack/$tool.exe" "$staging/Helpers/$tool.exe"
+      install -m 755 "$build/bin/$tool.exe" "$staging/Helpers/$tool.exe"
     done
-    cp "$unpack/README.txt" "$staging/Resources/licenses/ffmpeg-build-versions.txt"
+    cp "$build/README.txt" "$staging/Resources/licenses/ffmpeg-build-versions.txt"
   else
     for tool in ffmpeg ffprobe; do
-      unzip -q -o "$(file_named "$tool")" "$tool" -d "$unpack"
+      extract "$(file_named "$tool")" "$unpack"
       install -m 755 "$unpack/$tool" "$staging/Helpers/$tool"
     done
     cp "$(file_named ffmpeg-versions)" "$staging/Resources/licenses/ffmpeg-build-versions.txt"
   fi
 
-  unzip -q -o "$(file_named realesrgan)" -d "$unpack/realesrgan"
+  extract "$(file_named realesrgan)" "$unpack/realesrgan"
   install -m 755 "$unpack/realesrgan/realesrgan-ncnn-vulkan$exe" "$staging/Helpers/realesrgan-ncnn-vulkan$exe"
   if [[ "$platform" == windows ]]; then
     cp "$unpack/realesrgan/vcomp140.dll" "$staging/Helpers/"
@@ -219,7 +242,7 @@ assemble() {
   [[ -d "$site_packages" ]] || fail "unexpected layout of the standalone Python archive"
   local wheel
   while read -r wheel; do
-    unzip -q -o "$wheel" -d "$site_packages"
+    extract "$wheel" "$site_packages"
   done < <(files_named wheel)
   if [[ "$platform" != windows ]]; then
     install -m 755 "$root/tool/vspipe.sh" "$staging/Resources/vapoursynth/vspipe"
