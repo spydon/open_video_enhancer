@@ -138,6 +138,7 @@ class EnhanceSettings {
     this.deblock = 0,
     this.dustRemoval = 0,
     this.deflicker = false,
+    this.restoreColors = 0,
     this.autoWhiteBalance = 0,
     this.autoLevels = 0,
     this.brightness = 0,
@@ -207,7 +208,7 @@ class EnhanceSettings {
           denoiseQuality: DenoiseQuality.motion,
           deflicker: true,
           keepTexture: 10,
-          autoLevels: 10,
+          restoreColors: 50,
           grain: 4,
         ),
         .balanced => const EnhanceSettings(
@@ -215,9 +216,9 @@ class EnhanceSettings {
           denoise: 55,
           denoiseQuality: DenoiseQuality.motion,
           deflicker: true,
-          autoWhiteBalance: 25,
-          autoLevels: 15,
-          sharpen: 10,
+          restoreColors: 85,
+          clarity: 10,
+          sharpen: 20,
           grain: 3,
         ),
         .strong => const EnhanceSettings(
@@ -225,10 +226,9 @@ class EnhanceSettings {
           denoise: 90,
           denoiseQuality: DenoiseQuality.motion,
           deflicker: true,
-          autoWhiteBalance: 45,
-          autoLevels: 30,
-          clarity: 20,
-          sharpen: 20,
+          restoreColors: 100,
+          clarity: 25,
+          sharpen: 30,
           grain: 3,
           outputHeight: OutputHeight.h1440,
         ),
@@ -245,7 +245,7 @@ class EnhanceSettings {
           denoise: 30,
           deflicker: true,
           keepTexture: 30,
-          autoLevels: 10,
+          restoreColors: 50,
         ),
         .balanced => const EnhanceSettings(
           stabilize: 40,
@@ -254,9 +254,9 @@ class EnhanceSettings {
           chromaDenoise: 30,
           deflicker: true,
           keepTexture: 15,
-          autoWhiteBalance: 25,
-          autoLevels: 15,
-          sharpen: 10,
+          restoreColors: 85,
+          clarity: 10,
+          sharpen: 20,
           grain: 6,
         ),
         .strong => const EnhanceSettings(
@@ -265,10 +265,9 @@ class EnhanceSettings {
           denoiseQuality: DenoiseQuality.best,
           chromaDenoise: 50,
           deflicker: true,
-          autoWhiteBalance: 45,
-          autoLevels: 30,
-          clarity: 20,
-          sharpen: 20,
+          restoreColors: 100,
+          clarity: 25,
+          sharpen: 30,
           grain: 10,
           outputHeight: OutputHeight.h1440,
         ),
@@ -398,6 +397,7 @@ class EnhanceSettings {
       deblock: integer('deblock', defaults.deblock),
       dustRemoval: integer('dustRemoval', defaults.dustRemoval),
       deflicker: flag('deflicker', defaults.deflicker),
+      restoreColors: integer('restoreColors', defaults.restoreColors),
       autoWhiteBalance: integer('autoWhiteBalance', defaults.autoWhiteBalance),
       autoLevels: integer('autoLevels', defaults.autoLevels),
       brightness: integer('brightness', defaults.brightness),
@@ -443,6 +443,10 @@ class EnhanceSettings {
   final int deblock;
   final int dustRemoval;
   final bool deflicker;
+
+  /// How strongly the colors and the brightness range of every shot are
+  /// restored from what was measured in it. 0 turns it off.
+  final int restoreColors;
 
   final int autoWhiteBalance;
   final int autoLevels;
@@ -491,6 +495,7 @@ class EnhanceSettings {
     int? deblock,
     int? dustRemoval,
     bool? deflicker,
+    int? restoreColors,
     int? autoWhiteBalance,
     int? autoLevels,
     int? brightness,
@@ -531,6 +536,7 @@ class EnhanceSettings {
       deblock: deblock ?? this.deblock,
       dustRemoval: dustRemoval ?? this.dustRemoval,
       deflicker: deflicker ?? this.deflicker,
+      restoreColors: restoreColors ?? this.restoreColors,
       autoWhiteBalance: autoWhiteBalance ?? this.autoWhiteBalance,
       autoLevels: autoLevels ?? this.autoLevels,
       brightness: brightness ?? this.brightness,
@@ -572,6 +578,7 @@ class EnhanceSettings {
     'deblock': deblock,
     'dustRemoval': dustRemoval,
     'deflicker': deflicker,
+    'restoreColors': restoreColors,
     'autoWhiteBalance': autoWhiteBalance,
     'autoLevels': autoLevels,
     'brightness': brightness,

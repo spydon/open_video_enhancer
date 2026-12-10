@@ -1,3 +1,4 @@
+import 'package:open_video_enhancer/src/engine/color_restoration.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
@@ -140,15 +141,20 @@ void main() {
           stabilize: 50,
           stabilizeEdges: StabilizeEdges.fill,
           dustRemoval: 50,
+          autoWhiteBalance: 30,
+          autoLevels: 20,
           warmth: 10,
           contrast: 10,
         ),
-      ).videoFilterGraph();
+      ).videoFilterGraph(null, 'colors.cmd');
       final positions = [
         for (final filter in [
           'decimate=',
           'deblock=',
           'crop=',
+          'sendcmd=f=colors.cmd',
+          'colorcorrect@restore',
+          'eq@restore',
           'deshake=',
           'deflicker=',
           'tmedian=',
@@ -484,6 +490,45 @@ void main() {
       }
     });
 
+    test('measures the colors of every shot in a pass of its own', () {
+      final plan = FfmpegCommandBuilder(
+        analysis: _tape,
+        settings: const EnhanceSettings(restoreColors: 60, stabilize: 40),
+        stabilizer: Stabilizer.vidStab,
+        temporaryDirectory: '/work',
+        range: const TimeRange(
+          start: Duration(seconds: 90),
+          end: Duration(seconds: 120),
+        ),
+      ).exportPlan('out.mp4');
+      final [colors, motion, enhance] = plan.steps;
+      final [motionFile, samples, script] = plan.temporaryFiles;
+      expect(samples, matches(RegExp(r'^/work/colors_\d+_\d+\.yuv$')));
+      expect(script, matches(RegExp(r'^/work/colors_\d+_\d+\.cmd$')));
+
+      expect(colors.label, FfmpegCommandBuilder.measuringColorsLabel);
+      expect(colors.duration, const Duration(seconds: 30));
+      expect(colors.capture, isNotNull);
+      expect(
+        _valueAfter(colors.arguments, '-filter_complex'),
+        '[0:v:0]decimate=cycle=6,format=yuv420p,crop=474:356:0:0,'
+        '${ColorRestoration.measureFilters}',
+      );
+      expect(colors.arguments, containsAllInOrder(['-f', 'rawvideo']));
+      expect(colors.arguments.last, samples);
+      expect(motion.label, FfmpegCommandBuilder.analyzingLabel);
+      expect(
+        _valueAfter(enhance.arguments, '-filter_complex'),
+        contains(
+          'crop=474:356:0:0,${ColorRestoration.filters(script)},'
+          'vidstabtransform=input=$motionFile',
+        ),
+      );
+      for (final step in plan.steps) {
+        expect(_valueAfter(step.arguments, '-ss'), '90.000');
+      }
+    });
+
     test('maps the edge handling and the frame rate to libvidstab', () {
       String transform(VideoAnalysis analysis, EnhanceSettings settings) {
         final graph = FfmpegCommandBuilder(
@@ -629,6 +674,17 @@ void main() {
       vspipe: '/tools/vspipe',
       temporaryDirectory: '/scratch',
     );
+
+    test('restores the colors in front of the lossless frames', () {
+      final plan = degraining(motion.copyWith(restoreColors: 50))
+          .exportPlan('out.mp4');
+      final [colors, prepare, _] = plan.steps;
+      expect(colors.label, FfmpegCommandBuilder.measuringColorsLabel);
+      expect(
+        _valueAfter(prepare.arguments, '-filter_complex'),
+        contains(ColorRestoration.colorFilter),
+      );
+    });
 
     test('falls back to the best ffmpeg method without VapourSynth', () {
       final builder = _builder(_film, motion);

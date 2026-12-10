@@ -186,6 +186,8 @@ void main() {
     'weak dust removal': EnhanceSettings(dustRemoval: 1),
     'full dust removal': EnhanceSettings(dustRemoval: 100),
     'deflicker': EnhanceSettings(deflicker: true),
+    'weakly restored colors': EnhanceSettings(restoreColors: 1),
+    'fully restored colors': EnhanceSettings(restoreColors: 100),
     'white balance': EnhanceSettings(autoWhiteBalance: 100),
     'levels': EnhanceSettings(autoLevels: 100),
     'warm': EnhanceSettings(warmth: 100),
@@ -265,6 +267,17 @@ void main() {
     skip: stabilizer == Stabilizer.vidStab ? false : 'ffmpeg has no libvidstab',
   );
 
+  test('restores colors from a directory with an awkward name', () async {
+    final awkward = Directory(p.join(directory.path, "color dir: it's"))
+      ..createSync();
+    await export(
+      tapeAnalysis,
+      const EnhanceSettings(restoreColors: 60),
+      temporaryDirectory: awkward.path,
+    );
+    expect(awkward.listSync(), isEmpty);
+  });
+
   for (final height in OutputHeight.values) {
     test('exports at ${height.label}', () async {
       await export(
@@ -326,6 +339,64 @@ void main() {
       expect(level, closeTo(frame == 5 ? 76 : 40 + frame * 6, 3));
     }
   });
+
+  test(
+    'restoring the colors removes a blue cast that grows with the light',
+    () async {
+      // A gray ramp whose chroma leans toward blue and cyan the brighter it is,
+      // like film shot in daylight on film made for lamps.
+      final tinted = p.join(directory.path, 'tinted.mp4');
+      await ffmpeg([
+        '-f',
+        'lavfi',
+        '-i',
+        'color=black:size=128x96:rate=20:duration=1,format=yuv444p,'
+            "geq=lum='30+X*1.4':cb='128+0.15*(30+X*1.4)':cr='128-0.12*(30+X*1.4)',"
+            'format=yuv420p',
+        '-c:v',
+        'libx264',
+        '-qp',
+        '0',
+        tinted,
+      ]);
+      final output = p.join(directory.path, 'tinted_out.mp4');
+      final run = await runner.run(
+        FfmpegCommandBuilder(
+          analysis: VideoAnalysis(info: await analyzer.probe(tinted)),
+          settings: const EnhanceSettings(restoreColors: 100, quality: 100),
+          temporaryDirectory: directory.path,
+        ).exportPlan(output),
+      );
+      await run.done;
+
+      Future<({double u, double v})> chroma(String path) async {
+        final result = await Process.run(tools.ffmpeg, [
+          '-v',
+          'error',
+          '-i',
+          path,
+          '-vf',
+          'signalstats,metadata=print:file=-',
+          '-frames:v',
+          '1',
+          '-f',
+          'null',
+          '-',
+        ]);
+        double average(String key) => double.parse(
+          RegExp('$key=([\\d.]+)').firstMatch('${result.stdout}')![1]!,
+        );
+        return (u: average('UAVG'), v: average('VAVG'));
+      }
+
+      final before = await chroma(tinted);
+      expect(before.u, greaterThan(140));
+      expect(before.v, lessThan(118));
+      final after = await chroma(output);
+      expect(after.u, closeTo(128, 4));
+      expect(after.v, closeTo(128, 4));
+    },
+  );
 
   test('exports only the selected range', () async {
     final info = await export(

@@ -96,6 +96,7 @@ for example). The settings are then applied in this order:
 | Cadence   | Deinterlace, original cadence        | `bwdif`, `decimate`                             |
 | Cleanup   | Compression blocks                   | `deblock`                                       |
 | Frame     | Black borders, trim edges            | `cropdetect`, `crop`                            |
+| Color     | Restore colors, measured per shot    | `scdet`, `colorcorrect`, `eq`, `sendcmd`        |
 | Stabilize | Steadiness, moving edges             | `vidstabdetect`, `vidstabtransform`             |
 | Cleanup   | Flicker                              | `deflicker`                                     |
 | Cleanup   | Dust and scratches                   | `tmedian`, `maskedthreshold`                    |
@@ -125,6 +126,15 @@ and edges when a tape is enlarged. It is off by default because it is slow,
 about four times as long as the movie plays, and it is not meant for film
 grain. Mixed half and half with the ordinary enlargement it keeps the look of
 the tape.
+
+Restoring colors measures every shot before anything else is done. A first
+pass writes small sample frames and finds the cuts, then the color of the
+darkest and of the brightest parts of each shot is made neutral and its
+brightness is stretched over the whole range. This works in YUV, before the
+picture ever passes through RGB, so even a blue cast strong enough to push the
+red channel below zero comes off without losing what was under it. Warm
+casts are only partly removed, because lamplight indoors is part of how a
+scene looked.
 
 The sound is measured as well: the noise floor, a noise profile taken from a
 quiet stretch, whether there is 50 or 60 Hz mains hum, and the loudness. The

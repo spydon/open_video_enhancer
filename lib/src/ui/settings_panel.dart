@@ -200,6 +200,15 @@ class SettingsPanel extends StatelessWidget {
           initiallyExpanded: false,
           children: [
             AmountSetting(
+              label: 'Restore colors',
+              help:
+                  'Measures every shot and removes its color cast and '
+                  'restores its range of tones, for faded or tinted film.',
+              value: settings.restoreColors.toDouble(),
+              onChanged: (v) =>
+                  update(settings.copyWith(restoreColors: v.round())),
+            ),
+            AmountSetting(
               label: 'White balance',
               help: 'Pulls a color cast toward neutral, scene by scene.',
               value: settings.autoWhiteBalance.toDouble(),

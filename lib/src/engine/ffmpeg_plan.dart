@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:path/path.dart' as p;
 
@@ -139,8 +141,9 @@ class FfmpegStep {
   final List<String> Function(PlanValues values)? _dependentArguments;
 
   /// Reads values from everything the step printed to its error output.
-  /// They are added to the values that later steps are made from.
-  final PlanValues Function(String log)? capture;
+  /// They are added to the values that later steps are made from. It may
+  /// also turn files that the step wrote into files that later steps read.
+  final FutureOr<PlanValues> Function(String log)? capture;
 
   /// The length of the movie the step processes, which its progress is
   /// measured against.

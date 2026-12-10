@@ -202,7 +202,7 @@ class _PlanRun implements FfmpegRun {
           await updates.cancel();
         }
         if (capture != null) {
-          values.addAll(capture(run.fullLog));
+          values.addAll(await capture(run.fullLog));
         }
       }
     } finally {

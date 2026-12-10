@@ -226,7 +226,7 @@ void main() {
     final step = cleanup.profileStep();
     final result = await Process.run(tools.ffmpeg, step.arguments);
     expect(result.exitCode, 0, reason: '${result.stderr}');
-    final values = step.capture!('${result.stderr}');
+    final values = await step.capture!('${result.stderr}');
     expect(SoundCleanup.profileOf(values), hasLength(15));
   });
 
