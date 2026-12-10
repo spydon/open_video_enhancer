@@ -62,10 +62,15 @@ if [[ "$html" == *"{{"* ]]; then
   echo "index.html has a placeholder that build.sh does not fill in" >&2
   exit 1
 fi
-printf '%s\n' "$html" >"$out/index.html"
 
 cp "$website/style.css" "$website/compare.js" "$website/_headers" "$out/"
 cp "$root/docs/icon.png" "$root/docs/screenshot.jpg" "$out/"
 cp "$website/media/comparison.mp4" "$website/media/comparison.jpg" "$out/"
+
+for asset in style.css compare.js icon.png comparison.mp4 comparison.jpg; do
+  checksum="$(cksum <"$out/$asset" | cut -d ' ' -f 1)"
+  html="${html//=\"$asset\"/=\"$asset?v=$checksum\"}"
+done
+printf '%s\n' "$html" >"$out/index.html"
 
 echo "Built the website for $version into $out"
