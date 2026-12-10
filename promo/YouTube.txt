@@ -1,0 +1,28 @@
+Title:
+Open Video Enhancer: Restore Old Videos for Free (Open Source)
+
+Description:
+Open Video Enhancer cleans up the picture and the sound of old videos without removing the look of what they were recorded on. It has presets for 8 mm film, VHS and DV transfers, and works on any other video too.
+
+What it does:
+• Steadies shaky footage
+• Removes noise, flicker, dust, scratches and color casts
+• Takes hum and hiss out of the sound and evens out the loudness
+• Optional learned upscaling with Real-ESRGAN
+• Lets you compare the original and the enhanced picture side by side with a draggable divider while you adjust the settings
+
+Your original file is never changed, and nothing about you or your movies leaves your computer.
+
+Free and open source under the MIT license, for macOS, Windows and Linux. Everything it needs comes bundled, so there is nothing else to install.
+
+Website: https://openvideoenhancer.org
+Download: https://github.com/spydon/open_video_enhancer/releases/latest
+Source code: https://github.com/spydon/open_video_enhancer
+
+Built on FFmpeg, vid.stab, VapourSynth, MVTools and Real-ESRGAN.
+
+Music: "Dreamer" by Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+http://creativecommons.org/licenses/by/4.0/
+
+#VideoRestoration #OpenSource #HomeMovies
