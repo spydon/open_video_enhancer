@@ -132,9 +132,12 @@ film
 Screenshot alt text: Open Video Enhancer showing a frame of an 8 mm home movie
 of a gingerbread house, split by a draggable divider. The original half on the
 left is grainy with a strong blue color cast; the enhanced half on the right
-has cleaner, warmer, more natural colors. A settings panel on the right shows
-the 8 mm film preset at Balanced strength, with sliders for noise,
-stabilization and grain.
+shows the brown gingerbread, colorful candy and white icing in natural colors.
+A settings panel on the right shows the suggested 8 mm film preset at Balanced
+strength, with sliders for noise, stabilization and grain.
+
+The screenshot is taken from the running application at twice the size of its
+1440 by 900 window, on the gingerbread house at 5:30 of the reel.
 
 The art is made from the 1024 pixel macOS icon with FFmpeg, on the dark brown
 of the icon's frame:
