@@ -408,7 +408,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Play 2 second preview'), findsOneWidget);
-    expect(find.textContaining('Not recommended for film'), findsNothing);
 
     controller.updateSettings(
       controller.settings.copyWith(outputHeight: OutputHeight.original),
@@ -417,10 +416,6 @@ void main() {
     expect(find.textContaining('does not enlarge the picture'), findsOneWidget);
     expect(find.textContaining('Takes about'), findsNothing);
     expect(find.text('Play 5 second preview'), findsOneWidget);
-
-    controller.selectPreset(.film, .balanced);
-    await tester.pump();
-    expect(find.textContaining('Not recommended for film'), findsOneWidget);
   });
 
   testWidgets('explains when learned upscaling is not available', (

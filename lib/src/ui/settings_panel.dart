@@ -377,9 +377,6 @@ class LearnedUpscaleNotes extends StatelessWidget {
                   'this computer, so the ordinary enlargement is used.'
             : 'Learned upscaling needs the Real-ESRGAN that comes with the '
                   'app, so the ordinary enlargement is used.',
-      if (available && (controller.medium?.isFilm ?? false))
-        'Not recommended for film, because it sharpens the grain into wormy '
-            'streaks.',
       if (available && amount > 0 && builder != null)
         if (!builder.enlarges)
           'The chosen height does not enlarge the picture, so learned '

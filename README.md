@@ -121,10 +121,9 @@ average many frames without smearing people or leaving ghosts. It is what the
 film presets use, and it removes far more grain than the other methods.
 
 Learned upscaling lets a neural network redraw fine detail such as eyes, hair
-and edges when a tape is enlarged. It is off by default because it is slow,
-about four times as long as the movie plays, and it is not meant for film
-grain. Mixed half and half with the ordinary enlargement it keeps the look of
-the tape.
+and edges when a movie is enlarged. It is off by default because it is slow,
+about four times as long as the movie plays. Mixed half and half with the
+ordinary enlargement it keeps the look of the original.
 
 Restoring colors measures every shot before anything else is done. A first
 pass writes small sample frames and finds the cuts, then the color of the
