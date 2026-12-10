@@ -35,7 +35,7 @@ if release="$(gh api "repos/$repository/releases/latest" 2>/dev/null)"; then
     asset="$(jq -c --arg suffix "${suffixes[$index]}" \
       '[.assets[] | select(.name | endswith($suffix))][0] // empty' <<<"$release")"
     if [[ -n "$asset" ]]; then
-      version="$(jq -r '.tag_name' <<<"$release")"
+      version="$(jq -r '.tag_name | sub("\\+.*$"; "")' <<<"$release")"
       urls[index]="$(jq -r '.browser_download_url' <<<"$asset")"
       sizes[index]="$(jq -r '.size / 1048576 | round' <<<"$asset") MB"
     fi
