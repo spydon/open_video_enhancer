@@ -1,3 +1,9 @@
+## 1.3.0+4
+
+ - **FEAT**: add a plain privacy policy to the website. ([df5c0a15](https://github.com/spydon/open_video_enhancer/commit/df5c0a159bc7967da5421d834161397071a4fedd))
+ - **FEAT**: build deb, Flatpak and Snap packages and publish to Flathub and the Snap Store ([#4](https://github.com/spydon/open_video_enhancer/issues/4)). ([b85daff4](https://github.com/spydon/open_video_enhancer/commit/b85daff4ad9b076ec2422692a770c88d194fc5c9))
+ - **DOCS**: make clear that any video can be enhanced, with presets for many old formats. ([3a951360](https://github.com/spydon/open_video_enhancer/commit/3a951360e681bc480dee57f9d014c7beb2fcbc64))
+
 ## 1.2.0+3
 
  - **FIX**: offer learned upscaling for film without warning against it. ([5844f72f](https://github.com/spydon/open_video_enhancer/commit/5844f72fdc36a746b3b06ada8bdedfcb124b32be))
