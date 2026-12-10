@@ -124,6 +124,7 @@ jobs:
     env:
       BUNDLE: build/windows/x64/runner/Release
       INSTALLER: build/windows/installer/Open-Video-Enhancer-setup.exe
+      STORE_PACKAGE: build/windows/store/Open-Video-Enhancer.msix
     steps:
       - uses: actions/checkout@v7
       - name: Read the minimum Flutter version from pubspec.yaml
@@ -156,3 +157,16 @@ jobs:
           MSYS2_ARG_CONV_EXCL='*' "$INSTALLER" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER "/DIR=$(cygpath -w "$target")"
           tool/verify_tools.sh "$target"
           du -sh "$INSTALLER" "$target"
+      - name: Build the Microsoft Store package
+        env:
+          MICROSOFT_STORE_IDENTITY_NAME: OpenVideoEnhancer.ContinuousIntegration
+          MICROSOFT_STORE_PUBLISHER: CN=00000000-0000-0000-0000-000000000000
+          MICROSOFT_STORE_PUBLISHER_DISPLAY_NAME: Open Video Enhancer
+        run: |
+          tool/build_store_package.sh "$STORE_PACKAGE"
+          contents="$RUNNER_TEMP/store-package-contents.txt"
+          7z l "$STORE_PACKAGE" > "$contents"
+          grep -q -E 'helpers.ffmpeg\.exe' "$contents"
+          grep -q -E 'resources.python.python\.exe' "$contents"
+          grep -q 'AppxManifest.xml' "$contents"
+          du -sh "$STORE_PACKAGE"

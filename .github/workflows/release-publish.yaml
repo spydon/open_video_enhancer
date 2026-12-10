@@ -27,6 +27,7 @@ jobs:
       dmg: ${{ steps.release.outputs.dmg }}
       linux: ${{ steps.release.outputs.linux }}
       windows: ${{ steps.release.outputs.windows }}
+      store: ${{ steps.release.outputs.store }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,6 +61,7 @@ jobs:
             echo "dmg=Open-Video-Enhancer-${version%%+*}-macos.dmg"
             echo "linux=Open-Video-Enhancer-${version%%+*}-linux-x64.tar.gz"
             echo "windows=Open-Video-Enhancer-${version%%+*}-windows-x64-setup.exe"
+            echo "store=Open-Video-Enhancer-${version%%+*}-microsoft-store.msix"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -179,9 +181,8 @@ jobs:
     name: Build Windows installer
     needs: tag
     runs-on: windows-latest
-    timeout-minutes: 180
+    timeout-minutes: 45
     permissions:
-      actions: read
       contents: read
     defaults:
       run:
@@ -216,56 +217,8 @@ jobs:
           tool/bundle_tools.sh "$bundle"
       - name: Verify the bundled tools
         run: tool/verify_tools.sh "$RUNNER_TEMP/bundle"
-      - name: Upload the unsigned application for signing
-        id: unsigned-application
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: windows-unsigned-application
-          path: ${{ runner.temp }}/bundle/open_video_enhancer.exe
-          if-no-files-found: error
-      - name: Sign the application
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          artifact-configuration-slug: application
-          github-artifact-id: ${{ steps.unsigned-application.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: ${{ runner.temp }}/signed-application
-      - name: Use the signed application
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        run: cp "$RUNNER_TEMP/signed-application/open_video_enhancer.exe" "$RUNNER_TEMP/bundle/open_video_enhancer.exe"
       - name: Build the installer
         run: tool/build_installer.sh "$RUNNER_TEMP/bundle" "$INSTALLER" "$VERSION"
-      - name: Upload the unsigned installer for signing
-        id: unsigned-installer
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: windows-unsigned-installer
-          path: ${{ env.INSTALLER }}
-          if-no-files-found: error
-      - name: Sign the installer
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          artifact-configuration-slug: installer
-          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: ${{ runner.temp }}/signed-installer
-      - name: Use the signed installer
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        run: cp "$RUNNER_TEMP/signed-installer/$INSTALLER" "$INSTALLER"
       - name: Install silently and verify the bundled tools
         run: |
           target="$RUNNER_TEMP/installed"
@@ -275,6 +228,57 @@ jobs:
         with:
           name: windows-installer
           path: ${{ env.INSTALLER }}
+          if-no-files-found: error
+
+  build-store:
+    name: Build Microsoft Store package
+    needs: tag
+    if: vars.MICROSOFT_STORE_IDENTITY_NAME != '' && !contains(needs.tag.outputs.version, '-')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      PACKAGE: ${{ needs.tag.outputs.store }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      BUNDLE: build/windows/x64/runner/Release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(grep -m 1 -E '^  flutter:' pubspec.yaml | tr -dc '0-9.')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
+      - name: Build
+        run: flutter build windows --release --dart-define=OPEN_VIDEO_ENHANCER_MICROSOFT_STORE=true
+      - name: Bundle the tools
+        run: tool/bundle_tools.sh "$BUNDLE"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$BUNDLE"
+      - name: Build the package
+        env:
+          MICROSOFT_STORE_IDENTITY_NAME: ${{ vars.MICROSOFT_STORE_IDENTITY_NAME }}
+          MICROSOFT_STORE_PUBLISHER: ${{ vars.MICROSOFT_STORE_PUBLISHER }}
+          MICROSOFT_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MICROSOFT_STORE_PUBLISHER_DISPLAY_NAME }}
+        run: tool/build_store_package.sh "$PACKAGE" "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: microsoft-store-package
+          path: ${{ env.PACKAGE }}
           if-no-files-found: error
 
   release:

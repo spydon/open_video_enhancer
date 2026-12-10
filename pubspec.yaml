@@ -29,6 +29,14 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   test: ^1.32.0
   melos: ^8.10.2
+  msix: ^3.18.0
+
+msix_config:
+  display_name: Open Video Enhancer
+  logo_path: docs/icon.png
+  languages: en-us
+  store: true
+  build_windows: false
 
 flutter:
   uses-material-design: true

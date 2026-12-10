@@ -7,6 +7,10 @@ import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/update_check.dart';
 
+const _distributedByMicrosoftStore = bool.fromEnvironment(
+  'OPEN_VIDEO_ENHANCER_MICROSOFT_STORE',
+);
+
 void main() {
   final preferences = AppPreferences.standard();
   final tools = FfmpegTools.locate(
@@ -19,7 +23,9 @@ void main() {
     OpenVideoEnhancerApp(
       controller: AppController.withTools(tools, workDirectory),
       preferences: preferences,
-      updateChecker: UpdateChecker.ofThisApplication(),
+      updateChecker: _distributedByMicrosoftStore
+          ? null
+          : UpdateChecker.ofThisApplication(),
     ),
   );
 }
