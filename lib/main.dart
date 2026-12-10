@@ -11,6 +11,15 @@ const _distributedByMicrosoftStore = bool.fromEnvironment(
   'OPEN_VIDEO_ENHANCER_MICROSOFT_STORE',
 );
 
+/// Whether a store or a package manager updates the application, so that it
+/// should not point to the GitHub release itself.
+bool get _updatedByPackageManager {
+  final environment = Platform.environment;
+  return _distributedByMicrosoftStore ||
+      environment.containsKey('FLATPAK_ID') ||
+      environment.containsKey('SNAP');
+}
+
 void main() {
   final preferences = AppPreferences.standard();
   final tools = FfmpegTools.locate(
@@ -27,7 +36,7 @@ void main() {
         preferences: preferences,
       ),
       preferences: preferences,
-      updateChecker: _distributedByMicrosoftStore
+      updateChecker: _updatedByPackageManager
           ? null
           : UpdateChecker.ofThisApplication(),
     ),

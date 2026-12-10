@@ -41,4 +41,4 @@ jobs:
           run-versioning-prerelease: ${{ inputs.prerelease }}
           include-private: true
           create-pr: true
-          pr-body: Prepares the next release of Open Video Enhancer. Merging this pull request tags the release, builds the macOS, Linux and Windows downloads and publishes the GitHub release.
+          pr-body: Prepares the next release of Open Video Enhancer. Merging this pull request tags the release, builds the macOS, Linux and Windows downloads, publishes the GitHub release and publishes the Linux application to Flathub and the Snap Store.

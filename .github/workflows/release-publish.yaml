@@ -26,6 +26,9 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       dmg: ${{ steps.release.outputs.dmg }}
       linux: ${{ steps.release.outputs.linux }}
+      deb: ${{ steps.release.outputs.deb }}
+      flatpak: ${{ steps.release.outputs.flatpak }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
       windows: ${{ steps.release.outputs.windows }}
       store: ${{ steps.release.outputs.store }}
     steps:
@@ -60,6 +63,13 @@ jobs:
             echo "version=$version"
             echo "dmg=Open-Video-Enhancer-${version%%+*}-macos.dmg"
             echo "linux=Open-Video-Enhancer-${version%%+*}-linux-x64.tar.gz"
+            echo "deb=Open-Video-Enhancer-${version%%+*}-linux-amd64.deb"
+            echo "flatpak=Open-Video-Enhancer-${version%%+*}-linux-x64.flatpak"
+            if [[ "${version%%+*}" == *-* ]]; then
+              echo "prerelease=true"
+            else
+              echo "prerelease=false"
+            fi
             echo "windows=Open-Video-Enhancer-${version%%+*}-windows-x64-setup.exe"
             echo "store=Open-Video-Enhancer-${version%%+*}-microsoft-store.msix"
           } >> "$GITHUB_OUTPUT"
@@ -123,7 +133,7 @@ jobs:
           if-no-files-found: error
 
   build-linux:
-    name: Build Linux archive
+    name: Build Linux archive and Debian package
     needs: tag
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -131,6 +141,8 @@ jobs:
       contents: read
     env:
       ARCHIVE: ${{ needs.tag.outputs.linux }}
+      DEB: ${{ needs.tag.outputs.deb }}
+      VERSION: ${{ needs.tag.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -146,7 +158,8 @@ jobs:
       - name: Install the Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libvulkan1
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libvulkan1 \
+            desktop-file-utils appstream
       - uses: actions/cache@v6
         with:
           path: .tools-cache
@@ -161,6 +174,12 @@ jobs:
           mkdir -p "$(dirname "$bundle")"
           cp -R build/linux/x64/release/bundle "$bundle"
           tool/bundle_tools.sh "$bundle"
+          tool/install_linux_desktop_files.sh "$bundle" "$VERSION"
+      - name: Validate the desktop files
+        run: |
+          share="$RUNNER_TEMP/archive/open-video-enhancer/share"
+          desktop-file-validate "$share"/applications/*.desktop
+          appstreamcli validate --no-net --explain "$share"/metainfo/*.metainfo.xml
       - name: Verify the bundled tools
         run: tool/verify_tools.sh "$RUNNER_TEMP/archive/open-video-enhancer"
       - name: Create the archive
@@ -171,10 +190,100 @@ jobs:
           mkdir -p "$extracted"
           tar -xzf "$ARCHIVE" -C "$extracted"
           tool/verify_tools.sh "$extracted/open-video-enhancer"
+      - name: Build the Debian package
+        run: tool/build_deb.sh "$RUNNER_TEMP/archive/open-video-enhancer" "$DEB" "$VERSION"
+      - name: Install the Debian package and verify the bundled tools
+        run: |
+          sudo apt-get install -y "./$DEB"
+          test -x "$(command -v open-video-enhancer)"
+          tool/verify_tools.sh /opt/open-video-enhancer
+          sudo apt-get remove -y open-video-enhancer
       - uses: actions/upload-artifact@v7
         with:
           name: linux-archive
           path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-deb
+          path: ${{ env.DEB }}
+          if-no-files-found: error
+
+  build-flatpak:
+    name: Build Flatpak
+    needs: [tag, build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    env:
+      ARCHIVE: ${{ needs.tag.outputs.linux }}
+      FLATPAK: ${{ needs.tag.outputs.flatpak }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-archive
+      - name: Write the manifest
+        run: tool/flatpak_manifest.sh build/flatpak "$ARCHIVE"
+      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+        with:
+          manifest-path: build/flatpak/org.openvideoenhancer.OpenVideoEnhancer.yml
+          bundle: ${{ env.FLATPAK }}
+          upload-artifact: false
+          cache: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-flatpak
+          path: ${{ env.FLATPAK }}
+          if-no-files-found: error
+
+  build-snap:
+    name: Build Snap
+    needs: [tag, build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      ARCHIVE: ${{ needs.tag.outputs.linux }}
+      VERSION: ${{ needs.tag.outputs.version }}
+    outputs:
+      snap: ${{ steps.build.outputs.snap }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-archive
+      - name: Stage the Snap project
+        run: |
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP"
+          tool/stage_snap.sh "$RUNNER_TEMP/open-video-enhancer" build/snap "$VERSION"
+      - uses: snapcore/action-build@v1
+        id: build
+        with:
+          path: build/snap
+      - name: Check the contents of the Snap
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          command -v unsquashfs >/dev/null || sudo apt-get install -y squashfs-tools
+          unsquashfs -l "$SNAP_FILE" >"$RUNNER_TEMP/snap-contents.txt"
+          for file in lib/open-video-enhancer/open_video_enhancer lib/open-video-enhancer/helpers/ffmpeg \
+            lib/open-video-enhancer/resources/vapoursynth/vspipe meta/gui/icon.png; do
+            grep -q "/$file\$" "$RUNNER_TEMP/snap-contents.txt" || { echo "::error::The Snap has no $file"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-snap
+          path: ${{ steps.build.outputs.snap }}
           if-no-files-found: error
 
   build-windows:
@@ -283,7 +392,7 @@ jobs:
 
   release:
     name: Create GitHub release
-    needs: [tag, build, build-linux, build-windows]
+    needs: [tag, build, build-linux, build-flatpak, build-snap, build-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -293,6 +402,8 @@ jobs:
       VERSION: ${{ needs.tag.outputs.version }}
       DMG: ${{ needs.tag.outputs.dmg }}
       LINUX_ARCHIVE: ${{ needs.tag.outputs.linux }}
+      LINUX_DEB: ${{ needs.tag.outputs.deb }}
+      LINUX_FLATPAK: ${{ needs.tag.outputs.flatpak }}
       WINDOWS_INSTALLER: ${{ needs.tag.outputs.windows }}
     steps:
       - uses: actions/checkout@v7
@@ -304,6 +415,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: linux-archive
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-deb
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-flatpak
       - uses: actions/download-artifact@v8
         with:
           name: windows-installer
@@ -319,8 +436,97 @@ jobs:
           if [[ "${VERSION%%+*}" == *-* ]]; then
             prerelease=(--prerelease)
           fi
-          gh release create "$TAG" "$DMG" "$LINUX_ARCHIVE" "$WINDOWS_INSTALLER" THIRD_PARTY_NOTICES.md "$RUNNER_TEMP"/sources/* \
+          gh release create "$TAG" "$DMG" "$LINUX_ARCHIVE" "$LINUX_DEB" "$LINUX_FLATPAK" "$WINDOWS_INSTALLER" THIRD_PARTY_NOTICES.md "$RUNNER_TEMP"/sources/* \
             --verify-tag \
             --title "Open Video Enhancer $TAG" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
             "${prerelease[@]}"
+
+  publish-snap:
+    name: Publish to the Snap Store
+    needs: [tag, build-snap, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - name: Check for the Snap Store credentials
+        id: credentials
+        run: |
+          if [[ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]]; then
+            echo "::warning::The SNAPCRAFT_STORE_CREDENTIALS secret is not set, so the Snap is not published."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v8
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          name: linux-snap
+      - name: Find the Snap
+        id: snap
+        if: steps.credentials.outputs.present == 'true'
+        env:
+          SNAP_FILE: ${{ needs.build-snap.outputs.snap }}
+        run: echo "file=$(basename "$SNAP_FILE")" >> "$GITHUB_OUTPUT"
+      - uses: snapcore/action-publish@v1
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          snap: ${{ steps.snap.outputs.file }}
+          release: ${{ needs.tag.outputs.prerelease == 'true' && 'beta' || 'stable' }}
+
+  publish-flathub:
+    name: Publish to Flathub
+    needs: [tag, release]
+    if: needs.tag.outputs.prerelease != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      FLATHUB_TOKEN: ${{ secrets.FLATHUB_TOKEN }}
+      FLATHUB_REPOSITORY: flathub/org.openvideoenhancer.OpenVideoEnhancer
+      TAG: ${{ needs.tag.outputs.tag }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      ARCHIVE: ${{ needs.tag.outputs.linux }}
+    steps:
+      - name: Check for the Flathub token
+        id: credentials
+        run: |
+          if [[ -z "$FLATHUB_TOKEN" ]]; then
+            echo "::warning::The FLATHUB_TOKEN secret is not set, so Flathub is not updated."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: actions/checkout@v7
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          repository: ${{ env.FLATHUB_REPOSITORY }}
+          token: ${{ secrets.FLATHUB_TOKEN }}
+          path: flathub
+      - name: Point the Flathub manifest to the release
+        if: steps.credentials.outputs.present == 'true'
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/${TAG//+/%2B}/$ARCHIVE"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/$ARCHIVE" "$url"
+          tool/flatpak_manifest.sh flathub "$RUNNER_TEMP/$ARCHIVE" "$url"
+      - name: Push the update to Flathub
+        if: steps.credentials.outputs.present == 'true'
+        working-directory: flathub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add org.openvideoenhancer.OpenVideoEnhancer.yml flathub.json
+          if git diff --cached --quiet; then
+            echo "Flathub already builds $TAG"
+            exit 0
+          fi
+          git commit -m "Update to $VERSION"
+          git push

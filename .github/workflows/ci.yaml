@@ -113,6 +113,18 @@ jobs:
         run: tool/verify_tools.sh "$BUNDLE"
       - name: Inspect the bundle
         run: du -sh "$BUNDLE" "$BUNDLE/helpers" "$BUNDLE/resources"
+      - name: Install and validate the desktop files
+        run: |
+          sudo apt-get install -y desktop-file-utils appstream
+          tool/install_linux_desktop_files.sh "$BUNDLE" "$(yq '.version' pubspec.yaml)"
+          desktop-file-validate "$BUNDLE"/share/applications/*.desktop
+          appstreamcli validate --no-net --explain "$BUNDLE"/share/metainfo/*.metainfo.xml
+      - name: Build, install and verify the Debian package
+        run: |
+          tool/build_deb.sh "$BUNDLE" build/open-video-enhancer.deb "$(yq '.version' pubspec.yaml)"
+          sudo apt-get install -y ./build/open-video-enhancer.deb
+          test -x "$(command -v open-video-enhancer)"
+          tool/verify_tools.sh /opt/open-video-enhancer
 
   build-windows:
     name: Build Windows application

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Open Video Enhancer
+GenericName=Video Enhancer
+Comment=Enhance old film, VHS and DV movies while keeping their original character
+Exec=open-video-enhancer
+Icon=org.openvideoenhancer.OpenVideoEnhancer
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+Keywords=video;film;VHS;DV;restore;denoise;stabilize;upscale;
+StartupNotify=true
+StartupWMClass=org.openvideoenhancer.OpenVideoEnhancer
+SingleMainWindow=true
