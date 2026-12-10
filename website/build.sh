@@ -63,7 +63,7 @@ if [[ "$html" == *"{{"* ]]; then
   exit 1
 fi
 
-cp "$website/style.css" "$website/compare.js" "$website/_headers" "$out/"
+cp "$website/style.css" "$website/compare.js" "$website/_headers" "$website/privacy.txt" "$out/"
 cp "$root/docs/icon.png" "$root/docs/screenshot.jpg" "$out/"
 cp "$website/media/comparison.mp4" "$website/media/comparison.jpg" "$out/"
 
