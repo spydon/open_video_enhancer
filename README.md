@@ -34,6 +34,8 @@ install.
 | macOS    | `...-macos.dmg` disk image            | macOS on Apple silicon                    |
 | Windows  | `...-windows-x64-setup.exe` installer | Windows 10 or 11, 64 bit                  |
 | Linux    | `...-linux-x64.tar.gz` archive        | x86_64 with GTK 3 and glibc 2.28 or later |
+| Linux    | `...-linux-amd64.deb` package         | Debian, Ubuntu and derivatives on x86_64  |
+| Linux    | `...-linux-x64.flatpak` bundle        | x86_64 with Flatpak                       |
 
 - macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
   The application is not notarized by Apple. The first time, macOS refuses to
@@ -44,13 +46,20 @@ install.
   administrator rights, adds Open Video Enhancer to the Start menu and can be
   removed again from "Installed apps". The installer is not signed, so Windows
   may warn about it: choose "More info" and then "Run anyway".
-- Linux: extract the archive and start
-  `open-video-enhancer/open_video_enhancer`. The moving preview plays without
-  sound, the exported movie has it.
+- Linux: install it from [Flathub](https://flathub.org/apps/org.openvideoenhancer.OpenVideoEnhancer)
+  with `flatpak install flathub org.openvideoenhancer.OpenVideoEnhancer`, from
+  the [Snap Store](https://snapcraft.io/open-video-enhancer) with
+  `sudo snap install open-video-enhancer`, or install the Debian package with
+  `sudo apt install ./Open-Video-Enhancer-*-linux-amd64.deb`. The archive works
+  anywhere: extract it and start `open-video-enhancer/open_video_enhancer`. The
+  Snap reaches removable drives after
+  `sudo snap connect open-video-enhancer:removable-media`. The moving preview
+  plays without sound, the exported movie has it.
 - Learned upscaling needs a graphics processor it can use. Without one the
   ordinary enlargement is used.
 
-When the application opens it asks GitHub for the latest release and shows a
+Installed from Flathub or the Snap Store, the application is updated by them.
+Otherwise, when the application opens it asks GitHub for the latest release and shows a
 notice with a download link when a newer version exists. Nothing about you or
 your movies is sent, and without a connection the check is skipped silently.
 
@@ -180,9 +189,39 @@ start with a type such as `feat:` or `fix:`. To make a release, run the
 from the commits since the last release, updates `pubspec.yaml` and
 `CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
 workflow tags the release, builds the application for macOS, Windows and Linux,
-packages it as a DMG, a Windows installer and a tar archive, and publishes a
-GitHub release with the changelog and all three attached. The "CI" workflow
-builds and verifies all three on every pull request.
+packages it as a DMG, a Windows installer, a tar archive, a Debian package and a
+Flatpak bundle, and publishes a GitHub release with the changelog and all of
+them attached. The "CI" workflow builds and verifies the application on every
+pull request, along with the Debian package.
+
+### Linux packages
+
+All Linux packages are made from the same bundle as the tar archive. The
+desktop entry and the AppStream metainfo are in [linux/packaging](linux/packaging);
+`tool/install_linux_desktop_files.sh` writes them, with the release, into
+`share/` of the bundle. From there:
+
+- `tool/build_deb.sh` builds the Debian package, which installs into
+  `/opt/open-video-enhancer`.
+- `tool/flatpak_manifest.sh` writes the Flatpak manifest, on the GNOME runtime,
+  with the archive as its source. The release workflow builds the `.flatpak`
+  bundle from it and, for releases that are not prereleases, commits the
+  manifest pointing at the released archive to the
+  `flathub/org.openvideoenhancer.OpenVideoEnhancer` repository, which makes
+  Flathub build and publish it. This needs a `FLATHUB_TOKEN` secret: a token
+  that can push to that repository. The first submission to Flathub is a pull
+  request to [flathub/flathub](https://github.com/flathub/flathub) made by
+  hand, with the manifest and `flathub.json` that the script writes.
+- `tool/stage_snap.sh` lays out a snapcraft project from
+  [linux/packaging/snap/snapcraft.yaml](linux/packaging/snap/snapcraft.yaml).
+  The release workflow builds the Snap and publishes it to the `stable`
+  channel, prereleases to `beta`. This needs a `SNAPCRAFT_STORE_CREDENTIALS`
+  secret from `snapcraft export-login --snaps open-video-enhancer --acls
+  package_access,package_push,package_update,package_release -`, and the name
+  `open-video-enhancer` registered with `snapcraft register`.
+
+Without these secrets the publishing is skipped with a warning. Inside a
+Flatpak or a Snap the application does not ask GitHub for updates.
 
 The Windows installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php)
 from [windows/installer.iss](windows/installer.iss). On Windows, in Git Bash,

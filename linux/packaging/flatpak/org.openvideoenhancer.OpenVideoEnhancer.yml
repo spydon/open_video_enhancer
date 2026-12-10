@@ -1,0 +1,32 @@
+# The Flatpak manifest of Open Video Enhancer. tool/flatpak_manifest.sh fills in
+# the source: the Linux archive of a release, which already holds the
+# application, the bundled tools and the desktop files.
+app-id: org.openvideoenhancer.OpenVideoEnhancer
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: open-video-enhancer
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  # Vulkan for learned upscaling.
+  - --device=dri
+  # Movies dropped onto the window are read, and the enhanced movie is
+  # written, by path, also on removable drives.
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+modules:
+  - name: open-video-enhancer
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share /app/bin /app/lib/open-video-enhancer
+      - cp -R share/. /app/share/
+      - rm -rf share
+      - cp -R . /app/lib/open-video-enhancer/
+      - ln -s /app/lib/open-video-enhancer/open_video_enhancer /app/bin/open-video-enhancer
+    sources:
+      - type: archive
+        # SOURCE

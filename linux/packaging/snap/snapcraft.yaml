@@ -1,0 +1,48 @@
+# The Snap of Open Video Enhancer. tool/stage_snap.sh copies it next to a Linux
+# bundle, which already holds the application, the bundled tools and the
+# desktop files, and fills in the version.
+name: open-video-enhancer
+title: Open Video Enhancer
+version: VERSION
+summary: Enhance old film, VHS and DV movies
+description: |
+  Open Video Enhancer cleans up the picture and the sound of any video without
+  removing the look of the medium it was recorded on. It steadies shaking,
+  removes noise, flicker, dust and color casts, and takes hum and hiss out of
+  the sound and evens out its loudness.
+
+  It has presets for 8 mm and 16 mm film, VHS, Video8 and Hi8, DV, DVD, early
+  digital cameras and recent phones and cameras, and you can save your own
+  adjusted settings as presets.
+
+  To enhance movies on removable drives, connect the removable-media interface:
+  snap connect open-video-enhancer:removable-media
+license: MIT
+website: https://openvideoenhancer.org
+source-code: https://github.com/spydon/open_video_enhancer
+issues: https://github.com/spydon/open_video_enhancer/issues
+icon: root/share/icons/hicolor/512x512/apps/org.openvideoenhancer.OpenVideoEnhancer.png
+base: core24
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+
+apps:
+  open-video-enhancer:
+    command: lib/open-video-enhancer/open_video_enhancer
+    desktop: share/applications/org.openvideoenhancer.OpenVideoEnhancer.desktop
+    common-id: org.openvideoenhancer.OpenVideoEnhancer
+    extensions: [gnome]
+    plugs:
+      - home
+      - removable-media
+
+parts:
+  open-video-enhancer:
+    plugin: dump
+    source: root
+    stage-packages:
+      # Real-ESRGAN loads Vulkan and OpenMP.
+      - libvulkan1
+      - libgomp1
