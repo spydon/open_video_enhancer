@@ -6,14 +6,34 @@ import 'package:file_selector/file_selector.dart';
 class FileDialogs {
   const FileDialogs();
 
-  static const _movies = XTypeGroup(
+  static const _movieExtensions = [
+    'mp4',
+    'mov',
+    'm4v',
+    'avi',
+    'mkv',
+    'mpg',
+    'mpeg',
+    'dv',
+    'mts',
+  ];
+
+  /// The movies the open dialog offers. Linux matches extensions with case
+  /// sensitive patterns, so the upper case spelling that cameras often write,
+  /// such as MP4 and MTS, is listed as well.
+  static final movies = XTypeGroup(
     label: 'Movies',
-    uniformTypeIdentifiers: ['public.movie'],
-    extensions: ['mp4', 'mov', 'm4v', 'avi', 'mkv', 'mpg', 'mpeg', 'dv', 'mts'],
+    uniformTypeIdentifiers: const ['public.movie'],
+    extensions: [
+      for (final extension in _movieExtensions) ...[
+        extension,
+        extension.toUpperCase(),
+      ],
+    ],
   );
 
   Future<String?> pickMovie() async {
-    final file = await openFile(acceptedTypeGroups: const [_movies]);
+    final file = await openFile(acceptedTypeGroups: [movies]);
     return file?.path;
   }
 
