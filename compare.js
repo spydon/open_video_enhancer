@@ -13,7 +13,13 @@ function setUpClip(compare, range) {
   const video = compare.querySelector('.clip__video');
   const canvas = compare.querySelector('.clip__canvas');
   const context = canvas.getContext('2d');
-  const toggle = compare.closest('.clip').querySelector('.clip__toggle');
+  const app = compare.closest('.clip');
+  const toggle = app.querySelector('.clip__toggle');
+  const toggleLabel = app.querySelector('.clip__toggle-label');
+  const time = app.querySelector('.clip__time');
+  const progress = app.querySelector('.clip__progress');
+  const movieStart = 325.5;
+  const movieLength = 686;
   let pausedByVisitor = reducedMotion.matches;
   let visible = false;
 
@@ -27,8 +33,15 @@ function setUpClip(compare, range) {
     }
   };
 
+  const showPosition = () => {
+    const seconds = movieStart + video.currentTime;
+    time.textContent = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+    progress.style.width = `${(seconds / movieLength) * 100}%`;
+  };
+
   const drawEveryFrame = () => {
     draw();
+    showPosition();
     if (video.paused) return;
     if ('requestVideoFrameCallback' in video) {
       video.requestVideoFrameCallback(drawEveryFrame);
@@ -38,7 +51,8 @@ function setUpClip(compare, range) {
   };
 
   const update = () => {
-    toggle.textContent = pausedByVisitor ? 'Play' : 'Pause';
+    toggleLabel.textContent = pausedByVisitor ? 'Play preview' : 'Pause preview';
+    app.classList.toggle('is-paused', pausedByVisitor);
     if (visible && !pausedByVisitor) {
       video.play().catch(() => {});
     } else {
