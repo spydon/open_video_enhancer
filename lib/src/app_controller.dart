@@ -9,6 +9,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -134,6 +135,7 @@ class AppController extends ChangeNotifier {
   Medium? _medium;
   var _strength = Strength.balanced;
   SavedPreset? _savedPreset;
+  PresetSuggestion? _suggestion;
   late var _savedPresets = _preferences?.presets ?? const <SavedPreset>[];
   var _range = const TimeRange();
   var _position = Duration.zero;
@@ -194,6 +196,10 @@ class AppController extends ChangeNotifier {
   Medium? get medium => _medium;
 
   Strength get strength => _strength;
+
+  /// The built-in preset that fits the open movie best, null while no movie
+  /// is open.
+  PresetSuggestion? get suggestion => _suggestion;
 
   /// The presets the user saved.
   List<SavedPreset> get savedPresets => List.unmodifiable(_savedPresets);
@@ -313,6 +319,7 @@ class AppController extends ChangeNotifier {
     _sourcePath = path;
     _analysis = null;
     _sound = null;
+    _suggestion = null;
     _isMeasuringSound = false;
     _soundMeasurement = null;
     _frame = null;
@@ -335,10 +342,12 @@ class AppController extends ChangeNotifier {
       if (_sourcePath != path) {
         return;
       }
+      final suggestion = PresetSuggestion.forMovie(analysis);
       _analysis = analysis;
+      _suggestion = suggestion;
       _position = info.duration * 0.1;
       if (_savedPreset == null) {
-        _medium = _suggestMedium(info);
+        _medium = suggestion.medium;
       }
       _settings = _withOutputOf(_settings, _presetSettings!);
       _isAnalyzing = false;
@@ -437,20 +446,6 @@ class AppController extends ChangeNotifier {
 
   static bool _sameName(String a, String b) =>
       a.trim().toLowerCase() == b.trim().toLowerCase();
-
-  /// The built-in preset that most likely fits a movie described by [info].
-  static Medium _suggestMedium(VideoInfo info) {
-    if (info.frameRate < 24.5 && !info.hasAudio) {
-      return Medium.film;
-    }
-    if (info.videoCodec == 'dvvideo') {
-      return Medium.dv;
-    }
-    if (info.height >= 720) {
-      return Medium.recent;
-    }
-    return Medium.vhs;
-  }
 
   void updateSettings(EnhanceSettings settings) {
     if (settings == _settings) {

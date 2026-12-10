@@ -118,6 +118,12 @@ void main() {
     expect(tapeAnalysis.info.hasAudio, isTrue);
   });
 
+  test('measures how the picture changes for the preset suggestion', () {
+    final tape = tapeAnalysis.tape!;
+    expect(tape.colorNoise, greaterThan(0));
+    expect(tape.bottomUnrest, greaterThan(0));
+  });
+
   test('measures interlacing', () async {
     final interlaced = p.join(directory.path, 'interlaced.mp4');
     await ffmpeg([

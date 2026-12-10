@@ -70,12 +70,14 @@ void main() {
       );
       await controller.openVideo('/movies/tape.mov');
       expect(controller.medium, Medium.dv);
+      expect(controller.suggestion?.reason, 'The file holds DV video.');
 
       analyzer.analysis = VideoAnalysis(
         info: _infoLike(tapeAnalysis.info, width: 1920, height: 1080),
       );
       await controller.openVideo('/movies/tape.mov');
       expect(controller.medium, Medium.recent);
+      expect(controller.suggestion?.medium, Medium.recent);
     });
 
     test('keeps a saved preset for the next movie', () async {
@@ -88,6 +90,7 @@ void main() {
       await controller.openVideo('/movies/film.mp4');
 
       expect(controller.savedPreset?.name, 'Warm');
+      expect(controller.suggestion?.medium, Medium.film);
       expect(controller.medium, isNull);
       expect(controller.settings.warmth, 30);
       expect(controller.isCustomized, isFalse);

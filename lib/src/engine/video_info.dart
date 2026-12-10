@@ -176,6 +176,7 @@ class VideoAnalysis {
     this.interlaced = false,
     this.duplicateCycle,
     this.sound,
+    this.tape,
   });
 
   final VideoInfo info;
@@ -193,11 +194,56 @@ class VideoAnalysis {
   /// has no sound or it was not measured yet.
   final SoundAnalysis? sound;
 
+  /// How much the picture looks like it was played from an analog video
+  /// tape, null when that could not be measured.
+  final TapeSigns? tape;
+
+  /// The height of the picture inside the black borders.
+  int get pictureHeight => crop?.height ?? info.height;
+
   VideoAnalysis withSound(SoundAnalysis? sound) => VideoAnalysis(
     info: info,
     crop: crop,
     interlaced: interlaced,
     duplicateCycle: duplicateCycle,
     sound: sound,
+    tape: tape,
   );
+
+  VideoAnalysis withTape(TapeSigns? tape) => VideoAnalysis(
+    info: info,
+    crop: crop,
+    interlaced: interlaced,
+    duplicateCycle: duplicateCycle,
+    sound: sound,
+    tape: tape,
+  );
+}
+
+/// What gives away a picture that was played from an analog video tape.
+///
+/// Both are medians over samples of the movie, and both are ratios, so they
+/// do not depend on how much moves in the picture.
+class TapeSigns {
+  const TapeSigns({required this.colorNoise, required this.bottomUnrest});
+
+  /// Above this [colorNoise] the colors are as noisy as those of a tape.
+  /// Measured as 0.28 on VHS and 0.08 on DV.
+  static const tapeColorNoise = 0.12;
+
+  /// Above this [bottomUnrest] the bottom rows tear like the head switching
+  /// of a tape. Measured as 1.3 on VHS and 0.8 on DV.
+  static const tapeBottomUnrest = 1.0;
+
+  /// How much the colors change from frame to frame compared to the
+  /// brightness.
+  final double colorNoise;
+
+  /// How much the bottom rows change from frame to frame compared to the
+  /// rows in the middle of the picture.
+  final double bottomUnrest;
+
+  bool get hasHeadSwitching => bottomUnrest > tapeBottomUnrest;
+
+  bool get hasTapeColorNoise => colorNoise > tapeColorNoise;
 }

@@ -57,6 +57,101 @@ class SampleMeasurement {
   final int uniqueFrames;
 }
 
+/// How much one sampled stretch of a movie changes from frame to frame, in
+/// the whole picture and in a band of rows at its bottom and its middle.
+class TapeSample {
+  const TapeSample({
+    required this.pictureLuma,
+    required this.pictureColor,
+    required this.bottomLuma,
+    required this.bottomLevel,
+    required this.middleLuma,
+  });
+
+  /// Parses the log of an ffmpeg run that printed the `signalstats` of the
+  /// picture, the bottom and the middle with the `metadata` filters called
+  /// `metadata@picture`, `metadata@bottom` and `metadata@middle`.
+  factory TapeSample.fromLog(String log) {
+    final sums = <String, double>{};
+    final counts = <String, int>{};
+    for (final match in _statPattern.allMatches(log)) {
+      final key = '${match[1]} ${match[2]}';
+      sums[key] = (sums[key] ?? 0) + double.parse(match[3]!);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    double mean(String region, String stat) {
+      final key = '$region $stat';
+      return (sums[key] ?? 0) / (counts[key] ?? 1);
+    }
+
+    return TapeSample(
+      pictureLuma: mean('picture', 'YDIF'),
+      pictureColor: (mean('picture', 'UDIF') + mean('picture', 'VDIF')) / 2,
+      bottomLuma: mean('bottom', 'YDIF'),
+      bottomLevel: mean('bottom', 'YAVG'),
+      middleLuma: mean('middle', 'YDIF'),
+    );
+  }
+
+  static final _statPattern = RegExp(
+    r'\[metadata@(picture|bottom|middle) @ [^\]]*\] '
+    r'lavfi\.signalstats\.([YUV]DIF|YAVG)=([\d.]+)',
+  );
+
+  /// Below this average change a sample is too still to compare.
+  static const _stillLuma = 1.0;
+
+  /// Up to this average brightness the bottom band is a black border, as
+  /// `cropdetect` sees it, which happens when the picture changes size.
+  static const _blackLevel = 24.0;
+
+  /// The average change of the brightness from frame to frame.
+  final double pictureLuma;
+
+  /// The average change of the two color channels from frame to frame.
+  final double pictureColor;
+
+  final double bottomLuma;
+
+  /// The average brightness of the bottom band.
+  final double bottomLevel;
+
+  final double middleLuma;
+
+  /// Combines the [samples] into tape signs, null when every sample was too
+  /// still to tell.
+  static TapeSigns? combine(List<TapeSample> samples) {
+    final colorNoise = [
+      for (final sample in samples)
+        if (sample.pictureLuma >= _stillLuma)
+          sample.pictureColor / sample.pictureLuma,
+    ];
+    final bottomUnrest = [
+      for (final sample in samples)
+        if (sample.middleLuma >= _stillLuma && sample.bottomLevel > _blackLevel)
+          sample.bottomLuma / sample.middleLuma,
+    ];
+    if (colorNoise.isEmpty && bottomUnrest.isEmpty) {
+      return null;
+    }
+    return TapeSigns(
+      colorNoise: _median(colorNoise),
+      bottomUnrest: _median(bottomUnrest),
+    );
+  }
+
+  static double _median(List<double> values) {
+    if (values.isEmpty) {
+      return 0;
+    }
+    final sorted = [...values]..sort();
+    final middle = sorted.length ~/ 2;
+    return sorted.length.isOdd
+        ? sorted[middle]
+        : (sorted[middle - 1] + sorted[middle]) / 2;
+  }
+}
+
 /// Measures the properties of a movie that the enhancement pipeline adapts
 /// to: black borders, interlacing and repeated frames, and the noise and hum
 /// in its sound.
@@ -67,6 +162,7 @@ class VideoAnalyzer {
 
   static const _sampleCount = 6;
   static const _sampleLength = Duration(seconds: 4);
+  static const _tapeSampleLength = Duration(seconds: 2);
 
   /// The sound is measured in up to this many parts at the same time, each
   /// at least [_shortestSoundPart] long.
@@ -108,11 +204,19 @@ class VideoAnalyzer {
   }) async {
     final start = range.startOr(Duration.zero);
     final length = range.lengthWithin(info.duration);
-    final measurements = await Future.wait([
+    final positions = [
       for (var i = 0; i < _sampleCount; i++)
-        _measure(info, start + length * ((i + 0.5) / _sampleCount)),
-    ]);
-    return combine(info, measurements);
+        start + length * ((i + 0.5) / _sampleCount),
+    ];
+    final analysis = combine(
+      info,
+      await Future.wait(positions.map((position) => _measure(info, position))),
+    );
+    final picture = analysis.crop ?? info.fullFrame;
+    final tape = await Future.wait(
+      positions.map((position) => _measureTape(info, picture, position)),
+    );
+    return analysis.withTape(TapeSample.combine(tape));
   }
 
   /// Draws conclusions from the [measurements] taken across a movie.
@@ -331,5 +435,46 @@ class VideoAnalyzer {
       result.stderr as String,
       uniqueFrames: int.parse(frames?[1] ?? '0'),
     );
+  }
+
+  /// Measures how the picture inside [picture] changes from frame to frame
+  /// around [position], as a whole and in bands at its bottom and middle.
+  Future<TapeSample> _measureTape(
+    VideoInfo info,
+    CropRect picture,
+    Duration position,
+  ) async {
+    final band = math.max(4, (picture.height * 0.02).round() ~/ 2 * 2);
+    final result = await Process.run(
+      tools.ffmpeg,
+      [
+        '-hide_banner',
+        '-nostdin',
+        '-ss',
+        _seconds(position),
+        '-t',
+        '${_tapeSampleLength.inSeconds}',
+        '-i',
+        info.path,
+        '-an',
+        '-filter_complex',
+        '[0:v]crop=$picture,split=3[picture][bottom][middle];'
+            '[picture]signalstats,metadata@picture=print[p];'
+            '[bottom]crop=iw:$band:0:ih-$band,signalstats,'
+            'metadata@bottom=print[b];'
+            '[middle]crop=iw:$band:0:(ih-$band)/2,signalstats,'
+            'metadata@middle=print[m]',
+        for (final output in ['[p]', '[b]', '[m]']) ...[
+          '-map',
+          output,
+          '-f',
+          'null',
+          '-',
+        ],
+      ],
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    );
+    return TapeSample.fromLog(result.stderr as String);
   }
 }

@@ -176,4 +176,72 @@ void main() {
       expect(noisy.interlaced, isFalse);
     });
   });
+
+  group('TapeSample', () {
+    TapeSample sample({
+      double picture = 10,
+      double color = 1,
+      double bottom = 5,
+      double level = 100,
+      double middle = 10,
+    }) => TapeSample(
+      pictureLuma: picture,
+      pictureColor: color,
+      bottomLuma: bottom,
+      bottomLevel: level,
+      middleLuma: middle,
+    );
+
+    test('averages the statistics of every region over the frames', () {
+      final tape = TapeSample.fromLog('''
+[metadata@picture @ 0x1] lavfi.signalstats.YDIF=8
+[metadata@picture @ 0x1] lavfi.signalstats.UDIF=1
+[metadata@picture @ 0x1] lavfi.signalstats.VDIF=3
+[metadata@bottom @ 0x2] lavfi.signalstats.YAVG=90.5
+[metadata@bottom @ 0x2] lavfi.signalstats.YDIF=12
+[metadata@middle @ 0x3] lavfi.signalstats.YDIF=4
+[metadata@picture @ 0x1] lavfi.signalstats.YDIF=10
+[metadata@picture @ 0x1] lavfi.signalstats.UDIF=2
+[metadata@picture @ 0x1] lavfi.signalstats.VDIF=2
+[metadata@bottom @ 0x2] lavfi.signalstats.YAVG=89.5
+[metadata@bottom @ 0x2] lavfi.signalstats.YDIF=14
+[metadata@middle @ 0x3] lavfi.signalstats.YDIF=6
+[Parsed_signalstats_1 @ 0x4] lavfi.signalstats.YDIF=99
+''');
+      expect(tape.pictureLuma, 9);
+      expect(tape.pictureColor, 2);
+      expect(tape.bottomLuma, 13);
+      expect(tape.bottomLevel, 90);
+      expect(tape.middleLuma, 5);
+    });
+
+    test('takes the median ratios of the samples', () {
+      final signs = TapeSample.combine([
+        sample(color: 2, bottom: 12),
+        sample(color: 3, bottom: 15),
+        sample(color: 0.5, bottom: 4),
+      ])!;
+      expect(signs.colorNoise, 0.2);
+      expect(signs.bottomUnrest, 1.2);
+      expect(signs.hasTapeColorNoise, isTrue);
+      expect(signs.hasHeadSwitching, isTrue);
+    });
+
+    test('leaves out still samples and black bottom bands', () {
+      final signs = TapeSample.combine([
+        sample(picture: 0.2, color: 0.2, middle: 0.5, bottom: 3),
+        sample(color: 0.7, bottom: 30, level: 16),
+        sample(color: 0.7, bottom: 6),
+      ])!;
+      expect(signs.colorNoise, closeTo(0.07, 1e-9));
+      expect(signs.bottomUnrest, closeTo(0.6, 1e-9));
+      expect(signs.hasTapeColorNoise, isFalse);
+      expect(signs.hasHeadSwitching, isFalse);
+    });
+
+    test('tells nothing when every sample is still', () {
+      expect(TapeSample.combine([sample(picture: 0, middle: 0)]), isNull);
+      expect(TapeSample.combine(const []), isNull);
+    });
+  });
 }

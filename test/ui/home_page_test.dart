@@ -150,6 +150,16 @@ void main() {
       find.textContaining('1524 x 1080, 25 frames per second'),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.text('One in 6 frames is a repeat'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('One in 6 frames is a repeat'), findsOneWidget);
     expect(find.byType(SplitCompare), findsOneWidget);
     expect(find.text('Original'), findsOneWidget);
@@ -178,9 +188,17 @@ void main() {
     await openTape(tester);
     expect(find.text('Presets'), findsOneWidget);
     expect(find.text('Recorded on'), findsNothing);
+    expect(
+      find.text(
+        'Suggested for this movie. A standard definition picture, which '
+        'most often comes from VHS.',
+      ),
+      findsOneWidget,
+    );
 
     await choosePreset(tester, 'DV');
     expect(controller.settings, EnhanceSettings.preset(.dv, .balanced));
+    expect(find.textContaining('Suggested for this movie.'), findsNothing);
 
     await choosePreset(tester, 'Phone or recent camera');
     expect(controller.medium, Medium.recent);

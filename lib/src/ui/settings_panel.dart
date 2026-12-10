@@ -542,6 +542,7 @@ class PresetSelector extends StatelessWidget {
     final medium = controller.medium;
     final saved = controller.savedPreset;
     final hasPreset = medium != null || saved != null;
+    final suggestion = controller.suggestion;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Column(
@@ -567,7 +568,10 @@ class PresetSelector extends StatelessWidget {
                         for (final medium in Medium.values)
                           DropdownMenuItem(
                             value: medium,
-                            child: Text(medium.label),
+                            child: BuiltInPresetLabel(
+                              medium: medium,
+                              isSuggested: medium == suggestion?.medium,
+                            ),
                           ),
                         for (final preset in controller.savedPresets)
                           DropdownMenuItem(
@@ -596,6 +600,13 @@ class PresetSelector extends StatelessWidget {
                 ),
             ],
           ),
+          if (suggestion != null && medium == suggestion.medium)
+            Text(
+              'Suggested for this movie. ${suggestion.reason}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           if (saved == null) ...[
             Text('Enhancement', style: theme.textTheme.labelLarge),
             SegmentedButton<Strength>(
@@ -641,6 +652,37 @@ class PresetSelector extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The name of a built-in preset in the list of presets, marked when it
+/// is the one suggested for the open movie.
+class BuiltInPresetLabel extends StatelessWidget {
+  const BuiltInPresetLabel({
+    required this.medium,
+    required this.isSuggested,
+    super.key,
+  });
+
+  final Medium medium;
+  final bool isSuggested;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      spacing: 8,
+      children: [
+        Flexible(child: Text(medium.label, overflow: TextOverflow.ellipsis)),
+        if (isSuggested)
+          Text(
+            'Suggested',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+          ),
+      ],
     );
   }
 }
