@@ -66,5 +66,6 @@ printf '%s\n' "$html" >"$out/index.html"
 
 cp "$website/style.css" "$website/compare.js" "$website/_headers" "$out/"
 cp "$root/docs/icon.png" "$root/docs/screenshot.jpg" "$out/"
+cp "$website/media/comparison.mp4" "$website/media/comparison.jpg" "$out/"
 
 echo "Built the website for $version into $out"
