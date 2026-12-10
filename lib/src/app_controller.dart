@@ -541,10 +541,7 @@ class AppController extends ChangeNotifier {
       }
       final run = await runner.run(
         playsClipsAsFrames
-            ? FfmpegPlan([
-                ...plan.steps,
-                _framesStep(path, framesDirectory, length),
-              ], temporaryFiles: plan.temporaryFiles)
+            ? plan.followedBy(_framesStep(path, framesDirectory, length))
             : plan,
       );
       if (generation == _clipGeneration) {

@@ -197,6 +197,15 @@ class FfmpegPlan {
   /// A plan with a single step.
   FfmpegPlan.single(FfmpegStep step) : this([step]);
 
+  /// This plan with [step] run after its last step, keeping the files it
+  /// prepares and deletes and the space it needs.
+  FfmpegPlan followedBy(FfmpegStep step) => FfmpegPlan(
+    [...steps, step],
+    temporaryFiles: temporaryFiles,
+    preparedFiles: preparedFiles,
+    space: space,
+  );
+
   final List<FfmpegStep> steps;
 
   /// Files and directories that steps write for later steps. They are
