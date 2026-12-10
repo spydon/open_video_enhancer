@@ -1,3 +1,18 @@
+## 1.2.0+3
+
+ - **FIX**: extract the bundled tools with 7z where unzip is missing. ([de2e542c](https://github.com/spydon/open_video_enhancer/commit/de2e542cb93c6dc329c47f78db296693a76b6adc))
+ - **FIX**: version website asset links so cached files never outlive a deploy. ([4e013d8e](https://github.com/spydon/open_video_enhancer/commit/4e013d8e9d976e6113b9ce15355d74754535e552))
+ - **FIX**: include the FFmpeg license notes that the notices refer to. ([eaf90467](https://github.com/spydon/open_video_enhancer/commit/eaf90467f3f9afb6ad102b226cebac444e92d1dc))
+ - **FEAT**: restore the colors and the tonal range of every shot. ([f25bd6cd](https://github.com/spydon/open_video_enhancer/commit/f25bd6cd14c9650417dbd83ccd7bde509985f235))
+ - **FEAT**: build a Microsoft Store package of the Windows application. ([1d926410](https://github.com/spydon/open_video_enhancer/commit/1d926410d461cd1db97fec1435057e0620c3d92f))
+ - **FEAT**: prepare signing of the Windows release with SignPath. ([90a09a99](https://github.com/spydon/open_video_enhancer/commit/90a09a991ee0d4f91b4960ed60c42955668a1e0a))
+ - **FEAT**: show the comparison clip inside an application frame on the website. ([d5a8777f](https://github.com/spydon/open_video_enhancer/commit/d5a8777f275535b94379d7f1a207610bdf47d859))
+ - **FEAT**: ship a Windows installer instead of a zip archive. ([a4c22332](https://github.com/spydon/open_video_enhancer/commit/a4c22332f67d075dea0b19da2793b63b89d5e102))
+ - **FEAT**: compare the original and the enhanced film in a playing clip on the website. ([92e886f1](https://github.com/spydon/open_video_enhancer/commit/92e886f1dac13d0370b5856bbcdf43a2a610a92d))
+ - **FEAT**: credit the author on the website. ([f79eeefa](https://github.com/spydon/open_video_enhancer/commit/f79eeefa2a1c3d8023501cb8352df10c0dd72547))
+ - **FEAT**: tell about a newer release when the application opens. ([b1cd5d6f](https://github.com/spydon/open_video_enhancer/commit/b1cd5d6fcf9f58856711e1af58e6967af80877fc))
+ - **DOCS**: add the promo video. ([c8b3858c](https://github.com/spydon/open_video_enhancer/commit/c8b3858ca4c3231e161be7b73d28b449755feab3))
+
 ## 1.1.0+2
 
  - **FIX**: stabilize more firmly without exposing the picture edges. ([db48bf11](https://github.com/spydon/open_video_enhancer/commit/db48bf113c868840403e58e6c3b019625b682046))
