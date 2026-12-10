@@ -9,12 +9,14 @@ class TopBar extends StatelessWidget {
     required this.controller,
     required this.onOpen,
     required this.onExport,
+    required this.onAbout,
     super.key,
   });
 
   final AppController controller;
   final VoidCallback onOpen;
   final VoidCallback onExport;
+  final VoidCallback onAbout;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +67,11 @@ class TopBar extends StatelessWidget {
               onPressed: canExport ? onExport : null,
               icon: const Icon(Icons.movie_creation_outlined),
               label: const Text('Export enhanced movie'),
+            ),
+            IconButton(
+              tooltip: 'About Open Video Enhancer',
+              onPressed: onAbout,
+              icon: const Icon(Icons.info_outline),
             ),
           ],
         ),

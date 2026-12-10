@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_video_enhancer/src/app.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
+import 'package:open_video_enhancer/src/bundled_licenses.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/update_check.dart';
 
@@ -21,6 +22,7 @@ bool get _updatedByPackageManager {
 }
 
 void main() {
+  BundledLicenses.register();
   final preferences = AppPreferences.standard();
   final tools = FfmpegTools.locate(
     preferredDirectory: preferences.ffmpegDirectory,

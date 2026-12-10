@@ -4,6 +4,7 @@ import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/file_dialogs.dart';
+import 'package:open_video_enhancer/src/ui/about.dart';
 import 'package:open_video_enhancer/src/ui/preview_pane.dart';
 import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/start_views.dart';
@@ -12,6 +13,7 @@ import 'package:open_video_enhancer/src/ui/timeline_bar.dart';
 import 'package:open_video_enhancer/src/ui/top_bar.dart';
 import 'package:open_video_enhancer/src/ui/update_bar.dart';
 import 'package:open_video_enhancer/src/update_check.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 
 /// The single window of the application.
@@ -21,6 +23,7 @@ class HomePage extends StatelessWidget {
     required this.dialogs,
     required this.preferences,
     this.updateChecker,
+    this.version = _packageVersion,
     super.key,
   });
 
@@ -28,6 +31,19 @@ class HomePage extends StatelessWidget {
   final FileDialogs dialogs;
   final AppPreferences preferences;
   final UpdateChecker? updateChecker;
+
+  /// The version of the application that the about dialog shows.
+  final Future<String> Function() version;
+
+  static Future<String> _packageVersion() async =>
+      (await PackageInfo.fromPlatform()).version;
+
+  Future<void> _about(BuildContext context) async {
+    final version = await this.version();
+    if (context.mounted) {
+      showAbout(context, version: version, onOpenPage: dialogs.openPage);
+    }
+  }
 
   Future<void> _open() async {
     final path = await dialogs.pickMovie();
@@ -91,6 +107,7 @@ class HomePage extends StatelessWidget {
                   controller: controller,
                   onOpen: _open,
                   onExport: _export,
+                  onAbout: () => _about(context),
                 ),
                 if (updateChecker case final checker?)
                   UpdateBar(

@@ -14,6 +14,7 @@ import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/split_compare.dart';
 import 'package:open_video_enhancer/src/ui/start_views.dart';
 import 'package:open_video_enhancer/src/update_check.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 
 import '../fakes.dart';
@@ -133,6 +134,32 @@ void main() {
         'https://github.com/spydon/open_video_enhancer/releases/latest',
       ),
     ]);
+  });
+
+  testWidgets('shows the version, the links and the licenses', (tester) async {
+    PackageInfo.setMockInitialValues(
+      appName: 'Open Video Enhancer',
+      packageName: 'open_video_enhancer',
+      version: '1.2.0',
+      buildNumber: '3',
+      buildSignature: '',
+    );
+    await pumpApp(tester);
+
+    await tester.tap(find.byTooltip('About Open Video Enhancer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1.2.0'), findsOneWidget);
+    expect(find.textContaining('MIT license'), findsOneWidget);
+
+    await tester.tap(find.text('Source code'));
+    expect(dialogs.openedPages, [
+      Uri.parse('https://github.com/spydon/open_video_enhancer'),
+    ]);
+
+    await tester.tap(find.text('View licenses'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
   });
 
   testWidgets('shows the movie, what was measured and the preview', (
