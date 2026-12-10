@@ -254,7 +254,7 @@ jobs:
           name: linux-archive
       - name: Write the manifest
         run: tool/flatpak_manifest.sh build/flatpak "$ARCHIVE"
-      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           manifest-path: build/flatpak/org.openvideoenhancer.OpenVideoEnhancer.yml
           bundle: ${{ env.FLATPAK }}
@@ -289,10 +289,16 @@ jobs:
         run: |
           tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP"
           tool/stage_snap.sh "$RUNNER_TEMP/open-video-enhancer" build/snap "$VERSION"
-      - uses: snapcore/action-build@v1
-        id: build
+      - uses: canonical/setup-lxd@v1
         with:
-          path: build/snap
+          channel: latest/stable
+      - name: Build the Snap
+        id: build
+        run: |
+          sudo snap install snapcraft --classic
+          snap="$PWD/open-video-enhancer_${VERSION#v}_amd64.snap"
+          (cd build/snap && snapcraft pack --use-lxd --output "$snap")
+          echo "snap=$snap" >> "$GITHUB_OUTPUT"
       - name: Check the contents of the Snap
         env:
           SNAP_FILE: ${{ steps.build.outputs.snap }}
@@ -494,11 +500,14 @@ jobs:
         env:
           SNAP_FILE: ${{ needs.build-snap.outputs.snap }}
         run: echo "file=$(basename "$SNAP_FILE")" >> "$GITHUB_OUTPUT"
-      - uses: snapcore/action-publish@v1
+      - name: Upload the Snap to the Snap Store
         if: steps.credentials.outputs.present == 'true'
-        with:
-          snap: ${{ steps.snap.outputs.file }}
-          release: ${{ needs.tag.outputs.prerelease == 'true' && 'beta' || 'stable' }}
+        env:
+          SNAP_FILE: ${{ steps.snap.outputs.file }}
+          CHANNEL: ${{ needs.tag.outputs.prerelease == 'true' && 'beta' || 'stable' }}
+        run: |
+          sudo snap install snapcraft --classic
+          snapcraft upload --release="$CHANNEL" "$SNAP_FILE"
 
   publish-flathub:
     name: Publish to Flathub
