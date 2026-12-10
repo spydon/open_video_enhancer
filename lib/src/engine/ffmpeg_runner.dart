@@ -331,7 +331,7 @@ class _ProcessRun implements _StepRun {
             throw const FfmpegCancelledException();
           }
           if (_failures.firstOrNull case final failure?) {
-            throw failure;
+            throw failure();
           }
         });
   }
@@ -342,7 +342,10 @@ class _ProcessRun implements _StepRun {
   // A broadcast controller never pauses its source. With a single listener
   // controller ffmpeg would stall on a full pipe when nobody listens.
   final _progress = StreamController<EnhanceProgress>.broadcast();
-  final _failures = <FfmpegException>[];
+
+  /// The failures, made once every error output has been read to its end:
+  /// a process can exit before its last lines have arrived.
+  final _failures = <FfmpegException Function()>[];
   var _cancelled = false;
 
   /// Whether the main process ended well, after which a producer that fails
@@ -374,7 +377,7 @@ class _ProcessRun implements _StepRun {
       return;
     }
     if (exitCode != 0) {
-      _failures.add(watched.failure(exitCode));
+      _failures.add(() => watched.failure(exitCode));
       other?.stop();
     } else if (watched == _main && other != null) {
       await other.process.exitCode.timeout(

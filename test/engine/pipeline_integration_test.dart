@@ -294,9 +294,16 @@ void main() {
   }
 
   for (final codec in VideoCodec.values) {
-    test('exports ${codec.label}', () async {
-      await export(tapeAnalysis, EnhanceSettings(codec: codec, grain: 10));
-    });
+    final hardware = codec == .h264Hardware || codec == .hevcHardware;
+    test(
+      'exports ${codec.label}',
+      () async {
+        await export(tapeAnalysis, EnhanceSettings(codec: codec, grain: 10));
+      },
+      skip: hardware && !Platform.isMacOS
+          ? 'The hardware encoders are those of VideoToolbox, on macOS.'
+          : false,
+    );
   }
 
   test('dust removal repairs a speck on the frame it is on', () async {

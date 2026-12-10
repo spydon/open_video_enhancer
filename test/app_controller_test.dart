@@ -32,6 +32,7 @@ void main() {
       analyzer: analyzer,
       runner: runner,
       previewDelay: const Duration(milliseconds: 10),
+      playsClipsAsFrames: false,
     );
   });
 

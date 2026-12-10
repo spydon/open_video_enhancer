@@ -9,6 +9,7 @@ import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:open_video_enhancer/src/file_dialogs.dart';
 import 'package:open_video_enhancer/src/ui/setting_controls.dart';
 import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/split_compare.dart';
@@ -93,7 +94,13 @@ void main() {
     await pumpApp(tester, withTools: false);
 
     expect(find.byType(MissingToolsView), findsOneWidget);
-    expect(find.text('brew install ffmpeg-full'), findsOneWidget);
+    expect(
+      find.text('brew install ffmpeg-full'),
+      Platform.isMacOS ? findsOneWidget : findsNothing,
+    );
+    if (!Platform.isMacOS) {
+      expect(find.textContaining('from ffmpeg.org'), findsOneWidget);
+    }
     expect(
       tester.widget<OutlinedButton>(find.byType(OutlinedButton).first).enabled,
       isFalse,
@@ -596,7 +603,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Saved '), findsOneWidget);
 
-    await tester.tap(find.text('Show in Finder'));
+    await tester.tap(find.text(FileDialogs.revealLabel));
     expect(dialogs.revealed, [p.join(directory.path, 'result.mp4')]);
   });
 
