@@ -21,6 +21,28 @@ void CreateAndAttachConsole() {
   }
 }
 
+void UseAttachedConsoleForOutput() {
+  // A windowed application has no standard output unless it was redirected,
+  // so the console is opened for the streams that were not.
+  for (DWORD stream : {STD_OUTPUT_HANDLE, STD_ERROR_HANDLE}) {
+    HANDLE handle = ::GetStdHandle(stream);
+    if (handle == nullptr || handle == INVALID_HANDLE_VALUE) {
+      HANDLE console = ::CreateFileW(
+          L"CONOUT$", GENERIC_READ | GENERIC_WRITE,
+          FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0,
+          nullptr);
+      if (console != INVALID_HANDLE_VALUE) {
+        ::SetStdHandle(stream, console);
+        FILE *unused;
+        freopen_s(&unused, "CONOUT$", "w",
+                  stream == STD_OUTPUT_HANDLE ? stdout : stderr);
+      }
+    }
+  }
+  std::ios::sync_with_stdio();
+  FlutterDesktopResyncOutputStreams();
+}
+
 std::vector<std::string> GetCommandLineArguments() {
   // Convert the UTF-16 command line arguments to UTF-8 for the Engine to use.
   int argc;

@@ -5,6 +5,7 @@ import 'package:open_video_enhancer/src/app.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/bundled_licenses.dart';
+import 'package:open_video_enhancer/src/command_line.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/update_check.dart';
 
@@ -21,7 +22,14 @@ bool get _updatedByPackageManager {
       environment.containsKey('SNAP');
 }
 
-void main() {
+Future<void> main(List<String> arguments) async {
+  if (arguments.isNotEmpty) {
+    // Started from a terminal with a movie or options: enhance without a
+    // window, the runners do not open one when there are arguments.
+    final code = await runCommandLine(arguments);
+    await (stdout.flush(), stderr.flush()).wait;
+    exit(code);
+  }
   BundledLicenses.register();
   final preferences = AppPreferences.standard();
   final tools = FfmpegTools.locate(

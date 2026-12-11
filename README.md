@@ -89,16 +89,44 @@ your movies is sent, and without a connection the check is skipped silently.
 flutter run -d macos   # or -d windows, -d linux
 ```
 
-The same engine is available from the terminal:
+### From the command line
+
+Started with arguments, the application enhances a movie without opening a
+window:
 
 ```sh
-dart run bin/enhance.dart --medium vhs --strength balanced "tape.mov"
-dart run bin/enhance.dart --medium film --set trimBottom=5.5 --set grain=10 "reel.mp4"
-dart run bin/enhance.dart --medium dv --start 60 --end 90 --compare "clip.mov"
+open_video_enhancer "tape.mov"                         # picks a template, like the app does
+open_video_enhancer -t vhs "tape.mov"                  # a built-in template or a saved preset
+open_video_enhancer -t film --strength strong "reel.mp4"
+open_video_enhancer -s settings.json -o "clean.mp4" "tape.mov"
 ```
 
-`--compare` writes the original and the enhanced picture side by side,
-`--print-command` shows the ffmpeg command without running it.
+`--template` (`-t`) takes a built-in template (`film`, `film16`, `vhs`,
+`video8`, `dv`, `dvd`, `digitalCamera`, `recent`) or the name of a preset saved
+in the app. `--settings` (`-s`) takes a JSON file with the settings, either as
+an object of settings or as a saved preset with a name and settings; settings
+that are left out keep their default. Without either, the template that fits
+the movie best is chosen. `--output` (`-o`) defaults to the name of the movie
+with `_enhanced` before its extension, next to it. The extension is kept when
+that container can hold the chosen codec, otherwise it becomes the codec's own
+(`.mp4` or `.mov`).
+
+On macOS run the binary inside the bundle,
+`"Open Video Enhancer.app/Contents/MacOS/open_video_enhancer"`. On Windows,
+`cmd` does not wait for a windowed program, so use
+`start /wait open_video_enhancer.exe ...` to keep the prompt until it is done.
+
+During development the same command line runs with `dart run`:
+
+```sh
+dart run bin/enhance.dart -t film --set trimBottom=5.5 --set grain=10 "reel.mp4"
+dart run bin/enhance.dart -t dv --start 60 --end 90 --compare "clip.mov"
+```
+
+`--set` overrides one setting, `--start` and `--end` limit the part that is
+enhanced, `--compare` writes the original and the enhanced picture side by
+side, and `--print-command` shows the ffmpeg command without running it.
+`--help` lists every option.
 
 ## What it does
 
