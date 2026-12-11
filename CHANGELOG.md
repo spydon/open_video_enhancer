@@ -1,3 +1,19 @@
+## 1.6.0+8
+
+ - **FIX**(linux): make AppRun of the AppImage executable. ([0f7d83a1](https://github.com/spydon/open_video_enhancer/commit/0f7d83a12978bb9d4bab7ecffc3bc3fd7903716e))
+ - **FIX**(windows): keep redirected command line output out of the console. ([201db733](https://github.com/spydon/open_video_enhancer/commit/201db733020f8dcf47c7ddb2bd2b09d48ca25d70))
+ - **FEAT**(linux): build an AppImage in the release pipeline and link it on the website. ([8a1f94be](https://github.com/spydon/open_video_enhancer/commit/8a1f94be65497d1bb6b458d5bc00b2d6f5362c0a))
+ - **FEAT**: print progress only to a terminal, and add an example settings file. ([2b2842fa](https://github.com/spydon/open_video_enhancer/commit/2b2842faf1b2e9cbcc1558610f6c99f94651f1f6))
+ - **FEAT**: print the command line progress line by line outside a terminal. ([b79311d3](https://github.com/spydon/open_video_enhancer/commit/b79311d334a2a653e2db7d29c340c889cbd63ed0))
+ - **FEAT**(windows): add an open-video-enhancer console command that waits for the application. ([c6eb0c0d](https://github.com/spydon/open_video_enhancer/commit/c6eb0c0d33d5f65e54ea3af2a44ee73fb421ee1a))
+ - **FEAT**(macos): add Install Command Line Tool to the application menu. ([f932b49a](https://github.com/spydon/open_video_enhancer/commit/f932b49a6344ace1050330e5ae89c9f2f91a1002))
+ - **FEAT**: add an open-video-enhancer command alias to the Microsoft Store package. ([dac9c52b](https://github.com/spydon/open_video_enhancer/commit/dac9c52b6e04c974e2c22ff9bc82a4f680afa1b4))
+ - **FEAT**: enhance from the command line without a window. ([28700d49](https://github.com/spydon/open_video_enhancer/commit/28700d49300e013d534f4542cddafe55461c8e60))
+ - **FEAT**(website): one download card per OS with Snap Store, deb and Flatpak links. ([bffb0eb4](https://github.com/spydon/open_video_enhancer/commit/bffb0eb43fbe20e14e931580355a888d2910d52e))
+ - **DOCS**(website): drop the paragraph about output and exit codes. ([3a009fec](https://github.com/spydon/open_video_enhancer/commit/3a009fecf1f706f47d752c9741441c345a48c8ec))
+ - **DOCS**(website): shorten the Flatpak and Debian/Ubuntu download labels. ([221124a6](https://github.com/spydon/open_video_enhancer/commit/221124a61a0f728bbb96a20fc9cf2a417a529c41))
+ - **DOCS**(website): add a section on using the application from the command line. ([453becc8](https://github.com/spydon/open_video_enhancer/commit/453becc8c579f8099c8a8710837d8f8a7a6735b0))
+
 ## 1.5.0+7
 
  - **FEAT**: add an export queue with pausing and reordering. ([643fcc7b](https://github.com/spydon/open_video_enhancer/commit/643fcc7b905999c2bc04b4b5d7afff26a78a168b))
