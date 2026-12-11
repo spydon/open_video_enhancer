@@ -35,6 +35,7 @@
     <nav aria-label="Main">
       <a href="#application">Application</a>
       <a href="#download">Download</a>
+      <a href="#command-line">Command line</a>
       <a href="https://github.com/{{repository}}">Source code</a>
     </nav>
   </header>
@@ -300,6 +301,91 @@
             </dl>
           </details>
         </article>
+      </div>
+    </section>
+
+    <section class="section" id="command-line" aria-labelledby="command-line-title">
+      <p class="kicker">00:01:58 &nbsp;Are you an AI or a nerd?</p>
+      <h2 class="section__title" id="command-line-title">Use the application as a command-line tool</h2>
+      <p class="section__intro">
+        Give the application a movie when you start it, and it enhances the
+        movie without opening a window. Handy for scripts, for a whole folder
+        of tapes, or for an AI agent that does the work for you.
+      </p>
+
+      <div class="cli">
+        <div class="cli__examples">
+          <h3 class="cli__heading">Examples</h3>
+<pre class="terminal" aria-label="Example commands"><code><span class="terminal__comment"># Picks the template that fits the movie, like the app does</span>
+<span class="terminal__prompt">$</span> open-video-enhancer tape.mov
+
+<span class="terminal__comment"># A built-in template, or a preset you saved in the app</span>
+<span class="terminal__prompt">$</span> open-video-enhancer -t vhs tape.mov
+<span class="terminal__prompt">$</span> open-video-enhancer -t film --strength strong reel.mp4
+
+<span class="terminal__comment"># Your own settings, written to a name of your choice</span>
+<span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
+
+<span class="terminal__comment"># Every tape in a folder</span>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+        </div>
+
+        <div class="cli__options">
+          <h3 class="cli__heading">Options</h3>
+          <dl class="cli__list">
+            <dt><code>-t</code>, <code>--template &lt;name&gt;</code></dt>
+            <dd>
+              A built-in template: <code>film</code>, <code>film16</code>,
+              <code>vhs</code>, <code>video8</code>, <code>dv</code>,
+              <code>dvd</code>, <code>digitalCamera</code> or
+              <code>recent</code>. Or the name of a preset you saved in the
+              app.
+            </dd>
+            <dt><code>-s</code>, <code>--settings &lt;file&gt;</code></dt>
+            <dd>
+              A JSON file with the settings, for example
+              <code>{"denoise": 40, "sharpen": 20}</code>. Settings you leave
+              out keep their default. Without <code>-t</code> or
+              <code>-s</code>, the template that fits the movie best is
+              chosen.
+            </dd>
+            <dt><code>-o</code>, <code>--output &lt;file&gt;</code></dt>
+            <dd>
+              Where to write the result. By default next to the movie, with
+              <code>_enhanced</code> before its extension:
+              <code>tape.mov</code> becomes <code>tape_enhanced.mov</code>.
+            </dd>
+            <dt><code>--strength &lt;gentle|balanced|strong&gt;</code></dt>
+            <dd>How strongly a built-in template is applied. Balanced by default.</dd>
+            <dt><code>--start</code>, <code>--end &lt;seconds&gt;</code></dt>
+            <dd>Enhance only part of the movie.</dd>
+            <dt><code>-h</code>, <code>--help</code></dt>
+            <dd>Lists every option, including a few more for the curious.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="cli__where">
+        <h3 class="cli__heading">Where to find the command</h3>
+        <dl class="cli__list cli__list--platforms">
+          <dt>Linux, Snap or Debian package</dt>
+          <dd><code>open-video-enhancer</code></dd>
+          <dt>Linux, Flatpak</dt>
+          <dd><code>flatpak run org.openvideoenhancer.OpenVideoEnhancer</code></dd>
+          <dt>Linux, archive</dt>
+          <dd><code>open-video-enhancer/open_video_enhancer</code></dd>
+          <dt>macOS</dt>
+          <dd><code>"/Applications/Open Video Enhancer.app/Contents/MacOS/open_video_enhancer"</code></dd>
+          <dt>Windows, installer</dt>
+          <dd>
+            <code>start /wait "" "%LOCALAPPDATA%\Programs\Open Video Enhancer\open_video_enhancer.exe"</code>
+            <span class="cli__note">
+              With <code>start /wait</code> the prompt waits until the movie is
+              done. Installed for all users, it is under
+              <code>%ProgramFiles%</code> instead.
+            </span>
+          </dd>
+        </dl>
       </div>
     </section>
   </main>
