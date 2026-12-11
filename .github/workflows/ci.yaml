@@ -192,6 +192,18 @@ jobs:
           MSYS2_ARG_CONV_EXCL='*' "$INSTALLER" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER "/DIR=$(cygpath -w "$target")"
           tool/verify_tools.sh "$target"
           du -sh "$INSTALLER" "$target"
+      - name: Run the installed command line
+        run: |
+          target="$RUNNER_TEMP/installed"
+          # The console launcher waits for the application and passes on its
+          # output, which is redirected to a file here, and its exit code.
+          timeout 300 "$target/open-video-enhancer.exe" --help > "$RUNNER_TEMP/help.txt"
+          cat "$RUNNER_TEMP/help.txt"
+          grep -q -- '--template' "$RUNNER_TEMP/help.txt"
+          status=0
+          timeout 300 "$target/open-video-enhancer.exe" --strength unknown tape.mov || status=$?
+          [[ $status == 64 ]] || { echo "expected exit code 64, got $status"; exit 1; }
+          reg query 'HKCU\Environment' //v Path | grep -F -i "$(cygpath -w "$target")"
       - name: Build the Microsoft Store package
         env:
           MICROSOFT_STORE_IDENTITY_NAME: OpenVideoEnhancer.ContinuousIntegration
@@ -204,4 +216,7 @@ jobs:
           grep -q -E 'helpers.ffmpeg\.exe' "$contents"
           grep -q -E 'resources.python.python\.exe' "$contents"
           grep -q 'AppxManifest.xml' "$contents"
+          grep -q 'open-video-enhancer\.exe' "$contents"
+          7z e -so "$STORE_PACKAGE" AppxManifest.xml \
+            | grep -q 'Category="windows.appExecutionAlias" Executable="open-video-enhancer.exe"'
           du -sh "$STORE_PACKAGE"

@@ -111,12 +111,12 @@ with `_enhanced` before its extension, next to it. The extension is kept when
 that container can hold the chosen codec, otherwise it becomes the codec's own
 (`.mp4` or `.mov`).
 
-The Snap, the Debian package and the Microsoft Store add the command
-`open-video-enhancer`. On macOS, choose Install Command Line Tool… in the
-application menu to add it, or run the binary inside the bundle,
-`"Open Video Enhancer.app/Contents/MacOS/open_video_enhancer"`. On Windows,
-`cmd` does not wait for a windowed program, so use
-`start /wait open_video_enhancer.exe ...` to keep the prompt until it is done.
+The Snap, the Debian package, the Microsoft Store and the Windows installer add
+the command `open-video-enhancer`. On macOS, choose Install Command Line Tool…
+in the application menu to add it, or run the binary inside the bundle,
+`"Open Video Enhancer.app/Contents/MacOS/open_video_enhancer"`. On Windows the
+command is a small console program, `windows/launcher`, that runs the windowed
+application and waits for it, so that the prompt waits too.
 
 During development the same command line runs with `dart run`:
 
