@@ -78,6 +78,8 @@ jobs:
           codesign --display --verbose=2 "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
           du -sh "$APP" "$APP/Contents/Helpers" "$APP/Contents/Resources"
+      - name: Run the command line
+        run: tool/smoke_test_cli.sh "$APP/Contents/Helpers/ffmpeg" "$APP/Contents/MacOS/open_video_enhancer"
       - name: Archive the application bundle
         run: ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/macos-app.zip"
       - uses: actions/upload-artifact@v7
@@ -148,6 +150,10 @@ jobs:
           sudo apt-get install -y ./build/open-video-enhancer.deb
           test -x "$(command -v open-video-enhancer)"
           tool/verify_tools.sh /opt/open-video-enhancer
+      - name: Run the installed command line
+        run: |
+          tool/install_apt_packages.sh xvfb
+          xvfb-run -a tool/smoke_test_cli.sh /opt/open-video-enhancer/helpers/ffmpeg open-video-enhancer
 
   build-windows:
     name: Build Windows application
@@ -196,13 +202,8 @@ jobs:
         run: |
           target="$RUNNER_TEMP/installed"
           # The console launcher waits for the application and passes on its
-          # output, which is redirected to a file here, and its exit code.
-          timeout 300 "$target/open-video-enhancer.exe" --help > "$RUNNER_TEMP/help.txt"
-          cat "$RUNNER_TEMP/help.txt"
-          grep -q -- '--template' "$RUNNER_TEMP/help.txt"
-          status=0
-          timeout 300 "$target/open-video-enhancer.exe" --strength unknown tape.mov || status=$?
-          [[ $status == 64 ]] || { echo "expected exit code 64, got $status"; exit 1; }
+          # output and its exit code.
+          tool/smoke_test_cli.sh "$target/helpers/ffmpeg.exe" "$target/open-video-enhancer.exe"
           reg query 'HKCU\Environment' //v Path | grep -F -i "$(cygpath -w "$target")"
       - name: Build the Microsoft Store package
         env:

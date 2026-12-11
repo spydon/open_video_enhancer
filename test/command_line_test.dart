@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_video_enhancer/src/command_line.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -82,6 +83,55 @@ void main() {
 
     test('is null for an unknown name', () {
       expect(find('nope'), isNull);
+    });
+  });
+
+  group('ProgressPrinter', () {
+    EnhanceProgress at(int percent, {String? label, double fps = 0}) =>
+        EnhanceProgress(
+          position: Duration(seconds: percent),
+          total: const Duration(seconds: 100),
+          framesPerSecond: fps,
+          label: label,
+        );
+
+    test('rewrites one line on a terminal', () {
+      final out = StringBuffer();
+      ProgressPrinter(out, terminal: true)
+        ..update(at(5, label: 'Measuring the motion'))
+        ..update(at(50, fps: 24))
+        ..finish();
+      expect(
+        out.toString(),
+        '\rMeasuring the motion: 5.0 %'
+        '\rEnhancing: 50.0 %, 24.0 frames per second\n',
+      );
+    });
+
+    test('covers what is left of a longer line on a terminal', () {
+      final out = StringBuffer();
+      ProgressPrinter(out, terminal: true)
+        ..update(at(5, label: 'Measuring the motion'))
+        ..update(at(6, label: 'Short'));
+      expect(out.toString(), endsWith('\r${'Short: 6.0 %'.padRight(27)}'));
+    });
+
+    test('writes a line per step and every ten percent elsewhere', () {
+      final out = StringBuffer();
+      final printer = ProgressPrinter(out, terminal: false);
+      for (final percent in [0, 3, 9, 10, 15, 21, 100]) {
+        printer.update(at(percent));
+      }
+      printer
+        ..update(at(100, label: 'Writing'))
+        ..finish();
+      expect(out.toString().split('\n').where((l) => l.isNotEmpty), [
+        'Enhancing: 0.0 %',
+        'Enhancing: 10.0 %',
+        'Enhancing: 21.0 %',
+        'Enhancing: 100.0 %',
+        'Writing: 100.0 %',
+      ]);
     });
   });
 }

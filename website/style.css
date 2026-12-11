@@ -1121,6 +1121,12 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+.cli__output {
+  max-width: 48rem;
+  margin: 2.5rem 0 0;
+  color: var(--muted);
+}
+
 .cli__where {
   margin-top: 2.5rem;
   padding-top: 2rem;

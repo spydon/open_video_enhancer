@@ -95,15 +95,16 @@ Started with arguments, the application enhances a movie without opening a
 window:
 
 ```sh
-open_video_enhancer "tape.mov"                         # picks a template, like the app does
-open_video_enhancer -t vhs "tape.mov"                  # a built-in template or a saved preset
-open_video_enhancer -t film --strength strong "reel.mp4"
-open_video_enhancer -s settings.json -o "clean.mp4" "tape.mov"
+open-video-enhancer "tape.mov"                         # picks a template, like the app does
+open-video-enhancer -t vhs "tape.mov"                  # a built-in template or a saved preset
+open-video-enhancer -t film --strength strong "reel.mp4"
+open-video-enhancer -s settings.json -o "clean.mp4" "tape.mov"
 ```
 
 `--template` (`-t`) takes a built-in template (`film`, `film16`, `vhs`,
 `video8`, `dv`, `dvd`, `digitalCamera`, `recent`) or the name of a preset saved
-in the app. `--settings` (`-s`) takes a JSON file with the settings, either as
+in the app, and `--strength` (`gentle`, `balanced` or `strong`, balanced by
+default) sets how strongly a built-in template is applied. `--settings` (`-s`) takes a JSON file with the settings, either as
 an object of settings or as a saved preset with a name and settings; settings
 that are left out keep their default. Without either, the template that fits
 the movie best is chosen. `--output` (`-o`) defaults to the name of the movie
@@ -125,10 +126,18 @@ dart run bin/enhance.dart -t film --set trimBottom=5.5 --set grain=10 "reel.mp4"
 dart run bin/enhance.dart -t dv --start 60 --end 90 --compare "clip.mov"
 ```
 
-`--set` overrides one setting, `--start` and `--end` limit the part that is
-enhanced, `--compare` writes the original and the enhanced picture side by
-side, and `--print-command` shows the ffmpeg command without running it.
-`--help` lists every option.
+`--set name=value` changes one setting on top of the template or the settings
+file and can be given several times, `--start` and `--end` limit the part that
+is enhanced, in seconds, `--compare` writes the original and the enhanced
+picture side by side, and `--print-command` prints the FFmpeg commands instead
+of running them. `--help` (`-h`) lists every option.
+
+It prints what it found in the movie and the progress of every step: on one
+line that is rewritten in a terminal, and one line at a time when the output
+goes to a file or another program. The exit code is 0 when the movie was
+written, 1 when enhancing failed, 64 for a wrong option, 65 for a movie or
+settings file that can not be read, 66 for a file that does not exist, 69 when
+FFmpeg is missing and 130 when it was stopped with Ctrl+C.
 
 ## What it does
 

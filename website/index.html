@@ -357,13 +357,32 @@
             </dd>
             <dt><code>--strength &lt;gentle|balanced|strong&gt;</code></dt>
             <dd>How strongly a built-in template is applied. Balanced by default.</dd>
+            <dt><code>--set &lt;name=value&gt;</code></dt>
+            <dd>
+              Changes one setting on top of the template or the file, for
+              example <code>--set grain=10</code>. Can be given several times.
+            </dd>
             <dt><code>--start</code>, <code>--end &lt;seconds&gt;</code></dt>
             <dd>Enhance only part of the movie.</dd>
+            <dt><code>--compare</code></dt>
+            <dd>Writes the original and the enhanced picture side by side.</dd>
+            <dt><code>--print-command</code></dt>
+            <dd>Prints the FFmpeg commands instead of running them.</dd>
             <dt><code>-h</code>, <code>--help</code></dt>
-            <dd>Lists every option, including a few more for the curious.</dd>
+            <dd>Lists every option.</dd>
           </dl>
         </div>
       </div>
+
+      <p class="cli__output">
+        It prints what it found in the movie and the progress of every step. In
+        a terminal the progress stays on one line; written to a file or read by
+        another program, it comes one line at a time. The exit code is 0 when
+        the movie was written, 1 when enhancing failed, 64 for a wrong option,
+        65 for a movie or settings file it can not read, 66 for a file that
+        does not exist, 69 when FFmpeg is missing and 130 when it was stopped
+        with Ctrl+C.
+      </p>
 
       <div class="cli__where">
         <h3 class="cli__heading">Where to find the command</h3>

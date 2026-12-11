@@ -7,6 +7,7 @@ import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
@@ -105,6 +106,7 @@ Future<int> runCommandLine(
   }
   final analyzer = VideoAnalyzer(tools);
   final VideoAnalysis analysis;
+  stdout.writeln('Analyzing ${p.basename(input)}...');
   try {
     final info = await analyzer.probe(input);
     final (pictures, sound) = await (
@@ -174,28 +176,74 @@ Future<int> runCommandLine(
   final stopwatch = Stopwatch()..start();
   final run = await FfmpegRunner(tools).run(plan);
   final interrupt = ProcessSignal.sigint.watch().listen((_) => run.cancel());
-  final printer = run.progress.listen((progress) {
-    stdout.write(
-      '\r${progress.label ?? ''} '
-      '${(progress.fraction * 100).toStringAsFixed(1)} % '
-      '(${progress.framesPerSecond.toStringAsFixed(1)} frames per second)   ',
-    );
-  });
+  final progress = ProgressPrinter(stdout, terminal: stdout.hasTerminal);
+  final printer = run.progress.listen(progress.update);
   try {
     await run.done;
-    stdout.writeln('\nWrote $output in ${stopwatch.elapsed.inSeconds} seconds');
+    progress.finish();
+    stdout.writeln('Wrote $output in ${stopwatch.elapsed.inSeconds} seconds');
     return 0;
   } on FfmpegCancelledException {
-    stderr.writeln('\nCancelled.');
+    progress.finish();
+    stderr.writeln('Cancelled.');
     _deletePartial(output);
     return 130;
   } on Exception catch (error) {
-    stderr.writeln('\n$error');
+    progress.finish();
+    stderr.writeln(error);
     _deletePartial(output);
     return 1;
   } finally {
     await printer.cancel();
     await interrupt.cancel();
+  }
+}
+
+/// Writes the progress of an export to [sink].
+///
+/// On a terminal one line is rewritten in place. Elsewhere, such as in a file,
+/// a pipe or the log of a build, a new line is written whenever the step
+/// changes and every [step] percent, so that the output reads line by line.
+class ProgressPrinter {
+  ProgressPrinter(this.sink, {required this.terminal, this.step = 10});
+
+  final StringSink sink;
+  final bool terminal;
+
+  /// How many percent apart the lines are when [terminal] is false.
+  final int step;
+
+  var _width = 0;
+  String? _label;
+  var _lastPercent = -1;
+
+  void update(EnhanceProgress progress) {
+    final label = progress.label ?? 'Enhancing';
+    final percent = progress.fraction * 100;
+    final speed = progress.framesPerSecond > 0
+        ? ', ${progress.framesPerSecond.toStringAsFixed(1)} frames per second'
+        : '';
+    final line = '$label: ${percent.toStringAsFixed(1)} %$speed';
+    if (terminal) {
+      // Spaces cover what is left of a longer line before.
+      sink.write('\r${line.padRight(_width)}');
+      _width = line.length;
+      return;
+    }
+    final bucket = percent.floor() ~/ step * step;
+    if (label != _label || bucket > _lastPercent) {
+      _label = label;
+      _lastPercent = bucket;
+      sink.writeln(line);
+    }
+  }
+
+  /// Ends the line that is rewritten on a terminal.
+  void finish() {
+    if (terminal && _width > 0) {
+      sink.writeln();
+      _width = 0;
+    }
   }
 }
 
@@ -253,7 +301,7 @@ ArgParser commandLineParser() => ArgParser()
 
 /// How to call the command line, followed by its options.
 String usage(ArgParser parser) =>
-    'Usage: open_video_enhancer [options] <movie>\n\n${parser.usage}';
+    'Usage: open-video-enhancer [options] <movie>\n\n${parser.usage}';
 
 /// Where the enhanced version of [input] is written when no output is
 /// given: next to it, with `_enhanced` before its extension.
