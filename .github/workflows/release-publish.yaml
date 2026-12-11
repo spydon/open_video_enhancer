@@ -313,7 +313,8 @@ jobs:
         id: build
         run: |
           sudo snap install snapcraft --classic
-          snap="$PWD/open-video-enhancer_${VERSION#v}_amd64.snap"
+          # snapcraft only writes the Snap inside the project directory.
+          snap="$PWD/build/snap/open-video-enhancer_${VERSION#v}_amd64.snap"
           (cd build/snap && snapcraft pack --use-lxd --output "$snap")
           echo "snap=$snap" >> "$GITHUB_OUTPUT"
       - name: Check the contents of the Snap
