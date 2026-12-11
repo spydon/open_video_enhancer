@@ -117,6 +117,46 @@ with `_enhanced` before its extension, next to it. The extension is kept when
 that container can hold the chosen codec, otherwise it becomes the codec's own
 (`.mp4` or `.mov`).
 
+[`docs/settings.json`](docs/settings.json) is a settings file with every
+setting, the built-in VHS template at balanced strength. Leave out the ones to
+keep at their default. Amounts go from 0 to 100, adjustments from -100 to 100
+and trims are percentages of the picture from 0 to 15:
+
+| Setting                                              | In the app                                 | Values                                                      |
+| ---------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------- |
+| `denoise`                                            | Cleanup › Noise                            | amount                                                      |
+| `denoiseQuality`                                     | Cleanup › Noise method                     | `fast`, `balanced`, `best`, `motion`                        |
+| `chromaDenoise`                                      | Cleanup › Color noise                      | amount                                                      |
+| `deblock`                                            | Cleanup › Compression blocks               | amount                                                      |
+| `dustRemoval`                                        | Cleanup › Dust and scratches               | amount                                                      |
+| `deflicker`                                          | Cleanup › Flicker                          | `true`, `false`                                             |
+| `stabilize`                                          | Stabilize › Steadiness                     | amount                                                      |
+| `stabilizeEdges`                                     | Stabilize › Moving edges                   | `zoom`, `fill`, `black`                                     |
+| `keepTexture`                                        | Character › Keep texture                   | amount                                                      |
+| `grain`                                              | Character › Add grain                      | amount                                                      |
+| `removeDuplicateFrames`                              | Character › Original cadence               | `true`, `false`                                             |
+| `outputHeight`                                       | Detail › Height                            | `original`, `h720`, `h1080`, `h1440`, `h2160`               |
+| `learnedUpscale`                                     | Detail › Learned upscaling                 | amount                                                      |
+| `clarity`, `sharpen`                                 | Detail › Clarity, Sharpen                  | amount                                                      |
+| `restoreColors`                                      | Color › Restore colors                     | amount                                                      |
+| `autoWhiteBalance`, `autoLevels`                     | Color › White balance, Levels              | amount                                                      |
+| `warmth`, `brightness`, `contrast`, `saturation`, `midtones` | Color › Warmth, Brightness, Contrast, Saturation, Midtones | adjustment                              |
+| `autoCrop`                                           | Frame › Black borders                      | `true`, `false`                                             |
+| `trimTop`, `trimBottom`, `trimLeft`, `trimRight`     | Frame › Trim top, bottom, left, right      | trim                                                        |
+| `deinterlace`                                        | Frame › Deinterlace                        | `auto`, `on`, `off`                                         |
+| `removeRumble`                                       | Sound › Rumble                             | `true`, `false`                                             |
+| `mainsHum`                                           | Sound › Mains hum                          | `off`, `automatic`, `hz50`, `hz60`                          |
+| `hissReduction`                                      | Sound › Hiss                               | amount                                                      |
+| `removeLineWhistle`                                  | Sound › Line whistle                       | `true`, `false`                                             |
+| `quietPauses`                                        | Sound › Pauses                             | `true`, `false`                                             |
+| `loudness`                                           | Sound › Loudness                           | `off`, `match`, `evenOut`                                   |
+| `codec`                                              | Export format › Format                     | `h264`, `hevc`, `h264Hardware`, `hevcHardware`, `proRes`    |
+| `quality`                                            | Export format › Quality                    | amount                                                      |
+| `speed`                                              | Export format › Encoding                   | `fast`, `balanced`, `slow`                                  |
+
+A preset saved in the app, with its `name` and `settings`, works as a settings
+file too.
+
 The Snap, the Debian package, the Microsoft Store and the Windows installer add
 the command `open-video-enhancer`. On macOS, choose Install Command Line Tool…
 in the application menu to add it, or run the binary inside the bundle,
@@ -137,9 +177,9 @@ is enhanced, in seconds, `--compare` writes the original and the enhanced
 picture side by side, and `--print-command` prints the FFmpeg commands instead
 of running them. `--help` (`-h`) lists every option.
 
-It prints what it found in the movie and the progress of every step: on one
-line that is rewritten in a terminal, and one line at a time when the output
-goes to a file or another program. The exit code is 0 when the movie was
+It prints what it found in the movie and, in a terminal, the progress of every
+step on one line that is rewritten. When the output goes to a file or another
+program, the progress is left out. The exit code is 0 when the movie was
 written, 1 when enhancing failed, 64 for a wrong option, 65 for a movie or
 settings file that can not be read, 66 for a file that does not exist, 69 when
 FFmpeg is missing and 130 when it was stopped with Ctrl+C.

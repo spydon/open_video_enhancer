@@ -176,8 +176,12 @@ Future<int> runCommandLine(
   final stopwatch = Stopwatch()..start();
   final run = await FfmpegRunner(tools).run(plan);
   final interrupt = ProcessSignal.sigint.watch().listen((_) => run.cancel());
-  final progress = ProgressPrinter(stdout, terminal: stdout.hasTerminal);
-  final printer = run.progress.listen(progress.update);
+  // Progress is only for a person watching a terminal. Written to a file
+  // or read by another program, the output has no progress lines.
+  final progress = ProgressPrinter(stdout);
+  final printer = stdioType(stdout) == StdioType.terminal
+      ? run.progress.listen(progress.update)
+      : null;
   try {
     await run.done;
     progress.finish();
@@ -194,53 +198,35 @@ Future<int> runCommandLine(
     _deletePartial(output);
     return 1;
   } finally {
-    await printer.cancel();
+    await printer?.cancel();
     await interrupt.cancel();
   }
 }
 
-/// Writes the progress of an export to [sink].
-///
-/// On a terminal one line is rewritten in place. Elsewhere, such as in a file,
-/// a pipe or the log of a build, a new line is written whenever the step
-/// changes and every [step] percent, so that the output reads line by line.
+/// Writes the progress of an export to [sink], a terminal, on one line that
+/// is rewritten in place.
 class ProgressPrinter {
-  ProgressPrinter(this.sink, {required this.terminal, this.step = 10});
+  ProgressPrinter(this.sink);
 
   final StringSink sink;
-  final bool terminal;
-
-  /// How many percent apart the lines are when [terminal] is false.
-  final int step;
 
   var _width = 0;
-  String? _label;
-  var _lastPercent = -1;
 
   void update(EnhanceProgress progress) {
     final label = progress.label ?? 'Enhancing';
-    final percent = progress.fraction * 100;
+    final percent = (progress.fraction * 100).toStringAsFixed(1);
     final speed = progress.framesPerSecond > 0
         ? ', ${progress.framesPerSecond.toStringAsFixed(1)} frames per second'
         : '';
-    final line = '$label: ${percent.toStringAsFixed(1)} %$speed';
-    if (terminal) {
-      // Spaces cover what is left of a longer line before.
-      sink.write('\r${line.padRight(_width)}');
-      _width = line.length;
-      return;
-    }
-    final bucket = percent.floor() ~/ step * step;
-    if (label != _label || bucket > _lastPercent) {
-      _label = label;
-      _lastPercent = bucket;
-      sink.writeln(line);
-    }
+    final line = '$label: $percent %$speed';
+    // Spaces cover what is left of a longer line before.
+    sink.write('\r${line.padRight(_width)}');
+    _width = line.length;
   }
 
-  /// Ends the line that is rewritten on a terminal.
+  /// Ends the line that is rewritten.
   void finish() {
-    if (terminal && _width > 0) {
+    if (_width > 0) {
       sink.writeln();
       _width = 0;
     }

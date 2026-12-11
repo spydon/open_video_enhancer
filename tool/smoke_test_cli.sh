@@ -7,7 +7,7 @@ Usage: tool/smoke_test_cli.sh <ffmpeg> <command> [arguments of the command...]
 
 Enhances a short test movie, made with <ffmpeg>, with the command line of the
 built application, such as build/linux/x64/release/bundle/open_video_enhancer,
-and checks that it writes progress line by line, says what it wrote, exits
+and checks that it leaves progress out of a file, says what it wrote, exits
 with 0 and leaves a movie behind. Also checks --help and the exit code of a
 wrong option.
 USAGE
@@ -58,8 +58,10 @@ timeout 600 "$@" -t vhs -o "$output" "$movie" > "$work/run.txt" 2>&1 || status=$
 cat "$work/run.txt"
 [[ $status == 0 ]] || fail "enhancing exited with $status"
 grep -q '^Analyzing tape.mov' "$work/run.txt" || fail "no line about the analysis"
-[[ "$(grep -c '^Enhancing: [0-9.]* %' "$work/run.txt")" -ge 2 ]] || fail "no progress lines"
-grep -q '^Enhancing: 100.0 %' "$work/run.txt" || fail "the progress did not reach 100 %"
+# Progress is only for a terminal, the output here goes to a file.
+if grep -q ' %' "$work/run.txt"; then
+  fail "progress was written to a file"
+fi
 grep -q '^Wrote ' "$work/run.txt" || fail "no line about the written movie"
 [[ -s "$work/clean.mp4" ]] || fail "no movie was written"
 echo "The command line works."
