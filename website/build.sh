@@ -27,7 +27,7 @@ releases="https://github.com/$repository/releases"
 version="coming soon"
 details="The first release is on its way."
 platforms=(macos windows linux deb flatpak appimage)
-suffixes=(-macos.dmg -windows-x64-setup.exe -linux-x64.tar.gz -linux-amd64.deb -linux-x64.flatpak -linux-x64.AppImage)
+suffixes=(-macos.dmg -windows-x64-setup.exe -linux-x64.tar.gz -linux-amd64.deb -linux-x64.flatpak -x86_64.AppImage)
 urls=("$releases" "$releases" "$releases" "$releases" "$releases" "$releases")
 sizes=("" "" "" "" "" "")
 

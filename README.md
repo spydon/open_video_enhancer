@@ -39,7 +39,7 @@ install.
 | Linux    | `...-linux-x64.tar.gz` archive        | x86_64 with GTK 3 and glibc 2.28 or later |
 | Linux    | `...-linux-amd64.deb` package         | Debian, Ubuntu and derivatives on x86_64  |
 | Linux    | `...-linux-x64.flatpak` bundle        | x86_64 with Flatpak                       |
-| Linux    | `...-linux-x64.AppImage`              | x86_64 with GTK 3 and glibc 2.28 or later |
+| Linux    | `...-x86_64.AppImage`                 | x86_64 with GTK 3 and glibc 2.28 or later |
 
 - macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
   The application is not notarized by Apple. The first time, macOS refuses to
@@ -59,7 +59,7 @@ install.
   `sudo snap install open-video-enhancer`, or install the Debian package with
   `sudo apt install ./Open-Video-Enhancer-*-linux-amd64.deb`. The AppImage and
   the archive work anywhere: make the AppImage executable with
-  `chmod +x Open-Video-Enhancer-*.AppImage` and start it, or extract the archive
+  `chmod +x Open_Video_Enhancer-*.AppImage` and start it, or extract the archive
   and start `open-video-enhancer/open_video_enhancer`. The
   Snap reaches removable drives after
   `sudo snap connect open-video-enhancer:removable-media`. The moving preview

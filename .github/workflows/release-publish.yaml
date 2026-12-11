@@ -66,7 +66,8 @@ jobs:
             echo "linux=Open-Video-Enhancer-${version%%+*}-linux-x64.tar.gz"
             echo "deb=Open-Video-Enhancer-${version%%+*}-linux-amd64.deb"
             echo "flatpak=Open-Video-Enhancer-${version%%+*}-linux-x64.flatpak"
-            echo "appimage=Open-Video-Enhancer-${version%%+*}-linux-x64.AppImage"
+            # The AppImage catalog (appimage.github.io) names AppImages <Name>-<version>-<arch>.AppImage.
+            echo "appimage=Open_Video_Enhancer-${version%%+*}-x86_64.AppImage"
             if [[ "${version%%+*}" == *-* ]]; then
               echo "prerelease=true"
             else
