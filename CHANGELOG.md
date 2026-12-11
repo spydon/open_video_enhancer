@@ -1,3 +1,7 @@
+## 1.7.0+13
+
+ - **FEAT**: sign the macOS application with a Developer ID and notarize the DMG. ([b3243dce](https://github.com/spydon/open_video_enhancer/commit/b3243dce592cfdcf72ebdef4359f1a63f385169a))
+
 ## 1.6.4+12
 
  - **FIX**(linux): depend on the OpenGL ES library that the application renders with. ([68b3f875](https://github.com/spydon/open_video_enhancer/commit/68b3f8757dc1c73858f0acf09f3eeb80ccca196a))
