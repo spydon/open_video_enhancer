@@ -76,6 +76,7 @@ cat >"$appdir/AppRun" <<'EOF'
 here=$(dirname "$(readlink -f "$0")")
 exec "$here/usr/lib/open-video-enhancer/open_video_enhancer" "$@"
 EOF
+chmod 755 "$appdir/AppRun"
 chmod -R u+rwX,go+rX,go-w "$appdir"
 
 # The runners have no FUSE, so appimagetool unpacks itself instead of mounting.

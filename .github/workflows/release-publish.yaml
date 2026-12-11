@@ -231,6 +231,7 @@ jobs:
           extracted="$RUNNER_TEMP/appimage"
           mkdir -p "$extracted"
           (cd "$extracted" && "$GITHUB_WORKSPACE/$APPIMAGE" --appimage-extract >/dev/null)
+          test -x "$extracted/squashfs-root/AppRun" || { echo "::error::AppRun is not executable"; exit 1; }
           tool/verify_tools.sh "$extracted/squashfs-root/usr/lib/open-video-enhancer"
       - uses: actions/upload-artifact@v7
         with:
