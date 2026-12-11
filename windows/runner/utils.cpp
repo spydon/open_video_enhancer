@@ -22,8 +22,12 @@ void CreateAndAttachConsole() {
 }
 
 void UseAttachedConsoleForOutput() {
-  // A windowed application has no standard output unless it was redirected,
-  // so the console is opened for the streams that were not.
+  // A windowed application has no standard output unless it was given one,
+  // as the open-video-enhancer launcher does or a redirection does, so the
+  // console is opened for the streams that have none. Streams that were
+  // given one are left alone: resyncing the Flutter library would point
+  // them at the console too, away from the file or pipe they write to.
+  bool opened_console = false;
   for (DWORD stream : {STD_OUTPUT_HANDLE, STD_ERROR_HANDLE}) {
     HANDLE handle = ::GetStdHandle(stream);
     if (handle == nullptr || handle == INVALID_HANDLE_VALUE) {
@@ -36,11 +40,14 @@ void UseAttachedConsoleForOutput() {
         FILE *unused;
         freopen_s(&unused, "CONOUT$", "w",
                   stream == STD_OUTPUT_HANDLE ? stdout : stderr);
+        opened_console = true;
       }
     }
   }
-  std::ios::sync_with_stdio();
-  FlutterDesktopResyncOutputStreams();
+  if (opened_console) {
+    std::ios::sync_with_stdio();
+    FlutterDesktopResyncOutputStreams();
+  }
 }
 
 std::vector<std::string> GetCommandLineArguments() {
