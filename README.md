@@ -295,7 +295,8 @@ workflow builds the application for macOS, Windows and Linux, packages it as a
 DMG, a Windows installer, a tar archive, a Debian package, a Flatpak bundle and
 an AppImage, and publishes a GitHub release with the changelog and all of them
 attached. The release tag is only created with the GitHub release, so a failed
-build leaves no tag behind: fix it and run "Re-run failed jobs", or prepare a
+build leaves no tag behind. "Re-run failed jobs" builds the same commit again,
+which helps when a job failed by chance; to ship a fix, merge it and prepare a
 new release. The "CI" workflow builds and verifies the application on every
 pull request, along with the Debian package and the AppImage.
 
