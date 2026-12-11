@@ -55,7 +55,7 @@ Version: $debian_version
 Architecture: amd64
 Maintainer: Lukas Klingsbo <spydon@users.noreply.github.com>
 Installed-Size: $installed_size
-Depends: libc6 (>= 2.35), libgtk-3-0t64 | libgtk-3-0, libvulkan1, libgomp1
+Depends: libc6 (>= 2.35), libgtk-3-0t64 | libgtk-3-0, libvulkan1, libgomp1, libegl1, libgles2
 Section: video
 Priority: optional
 Homepage: https://openvideoenhancer.org
