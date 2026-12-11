@@ -156,6 +156,18 @@ jobs:
         run: |
           tool/install_apt_packages.sh xvfb
           xvfb-run -a tool/smoke_test_cli.sh /opt/open-video-enhancer/helpers/ffmpeg open-video-enhancer
+      - name: Build and verify the AppImage
+        run: |
+          tool/build_appimage.sh "$BUNDLE" build/open-video-enhancer.AppImage
+          extracted="$RUNNER_TEMP/appimage"
+          mkdir -p "$extracted"
+          (cd "$extracted" && "$GITHUB_WORKSPACE/build/open-video-enhancer.AppImage" --appimage-extract >/dev/null)
+          tool/verify_tools.sh "$extracted/squashfs-root/usr/lib/open-video-enhancer"
+      - name: Run the command line of the AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          xvfb-run -a tool/smoke_test_cli.sh /opt/open-video-enhancer/helpers/ffmpeg build/open-video-enhancer.AppImage
 
   build-windows:
     name: Build Windows application

@@ -39,6 +39,7 @@ install.
 | Linux    | `...-linux-x64.tar.gz` archive        | x86_64 with GTK 3 and glibc 2.28 or later |
 | Linux    | `...-linux-amd64.deb` package         | Debian, Ubuntu and derivatives on x86_64  |
 | Linux    | `...-linux-x64.flatpak` bundle        | x86_64 with Flatpak                       |
+| Linux    | `...-linux-x64.AppImage`              | x86_64 with GTK 3 and glibc 2.28 or later |
 
 - macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
   The application is not notarized by Apple. The first time, macOS refuses to
@@ -56,8 +57,10 @@ install.
   with `flatpak install flathub org.openvideoenhancer.OpenVideoEnhancer`, from
   the [Snap Store](https://snapcraft.io/open-video-enhancer) with
   `sudo snap install open-video-enhancer`, or install the Debian package with
-  `sudo apt install ./Open-Video-Enhancer-*-linux-amd64.deb`. The archive works
-  anywhere: extract it and start `open-video-enhancer/open_video_enhancer`. The
+  `sudo apt install ./Open-Video-Enhancer-*-linux-amd64.deb`. The AppImage and
+  the archive work anywhere: make the AppImage executable with
+  `chmod +x Open-Video-Enhancer-*.AppImage` and start it, or extract the archive
+  and start `open-video-enhancer/open_video_enhancer`. The
   Snap reaches removable drives after
   `sudo snap connect open-video-enhancer:removable-media`. The moving preview
   plays without sound, the exported movie has it.
@@ -158,7 +161,7 @@ A preset saved in the app, with its `name` and `settings`, works as a settings
 file too.
 
 The Snap, the Debian package, the Microsoft Store and the Windows installer add
-the command `open-video-enhancer`. On macOS, choose Install Command Line Tool…
+the command `open-video-enhancer`, and the AppImage is the command itself. On macOS, choose Install Command Line Tool…
 in the application menu to add it, or run the binary inside the bundle,
 `"Open Video Enhancer.app/Contents/MacOS/open_video_enhancer"`. On Windows the
 command is a small console program, `windows/launcher`, that runs the windowed
@@ -289,10 +292,10 @@ start with a type such as `feat:` or `fix:`. To make a release, run the
 from the commits since the last release, updates `pubspec.yaml` and
 `CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
 workflow tags the release, builds the application for macOS, Windows and Linux,
-packages it as a DMG, a Windows installer, a tar archive, a Debian package and a
-Flatpak bundle, and publishes a GitHub release with the changelog and all of
+packages it as a DMG, a Windows installer, a tar archive, a Debian package, a
+Flatpak bundle and an AppImage, and publishes a GitHub release with the changelog and all of
 them attached. The "CI" workflow builds and verifies the application on every
-pull request, along with the Debian package.
+pull request, along with the Debian package and the AppImage.
 
 ### Linux packages
 
@@ -303,6 +306,10 @@ desktop entry and the AppStream metainfo are in [linux/packaging](linux/packagin
 
 - `tool/build_deb.sh` builds the Debian package, which installs into
   `/opt/open-video-enhancer`.
+- `tool/build_appimage.sh` builds the AppImage with a pinned
+  [appimagetool](https://github.com/AppImage/appimagetool) and
+  [runtime](https://github.com/AppImage/type2-runtime). Its arguments are
+  passed on, so the AppImage is the command line too.
 - `tool/flatpak_manifest.sh` writes the Flatpak manifest, on the GNOME runtime,
   with the archive as its source. The release workflow builds the `.flatpak`
   bundle from it and, for releases that are not prereleases, commits the

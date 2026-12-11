@@ -28,6 +28,7 @@ jobs:
       linux: ${{ steps.release.outputs.linux }}
       deb: ${{ steps.release.outputs.deb }}
       flatpak: ${{ steps.release.outputs.flatpak }}
+      appimage: ${{ steps.release.outputs.appimage }}
       prerelease: ${{ steps.release.outputs.prerelease }}
       windows: ${{ steps.release.outputs.windows }}
       store: ${{ steps.release.outputs.store }}
@@ -65,6 +66,7 @@ jobs:
             echo "linux=Open-Video-Enhancer-${version%%+*}-linux-x64.tar.gz"
             echo "deb=Open-Video-Enhancer-${version%%+*}-linux-amd64.deb"
             echo "flatpak=Open-Video-Enhancer-${version%%+*}-linux-x64.flatpak"
+            echo "appimage=Open-Video-Enhancer-${version%%+*}-linux-x64.AppImage"
             if [[ "${version%%+*}" == *-* ]]; then
               echo "prerelease=true"
             else
@@ -157,7 +159,7 @@ jobs:
           hdiutil detach "$mount"
 
   build-linux:
-    name: Build Linux archive and Debian package
+    name: Build Linux archive, Debian package and AppImage
     needs: tag
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -166,6 +168,7 @@ jobs:
     env:
       ARCHIVE: ${{ needs.tag.outputs.linux }}
       DEB: ${{ needs.tag.outputs.deb }}
+      APPIMAGE: ${{ needs.tag.outputs.appimage }}
       VERSION: ${{ needs.tag.outputs.version }}
     steps:
       - uses: actions/checkout@v7
@@ -221,6 +224,14 @@ jobs:
           test -x "$(command -v open-video-enhancer)"
           tool/verify_tools.sh /opt/open-video-enhancer
           sudo apt-get remove -y open-video-enhancer
+      - name: Build the AppImage
+        run: tool/build_appimage.sh "$RUNNER_TEMP/archive/open-video-enhancer" "$APPIMAGE"
+      - name: Verify the bundled tools inside the AppImage
+        run: |
+          extracted="$RUNNER_TEMP/appimage"
+          mkdir -p "$extracted"
+          (cd "$extracted" && "$GITHUB_WORKSPACE/$APPIMAGE" --appimage-extract >/dev/null)
+          tool/verify_tools.sh "$extracted/squashfs-root/usr/lib/open-video-enhancer"
       - uses: actions/upload-artifact@v7
         with:
           name: linux-archive
@@ -230,6 +241,11 @@ jobs:
         with:
           name: linux-deb
           path: ${{ env.DEB }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-appimage
+          path: ${{ env.APPIMAGE }}
           if-no-files-found: error
 
   build-flatpak:
@@ -433,6 +449,7 @@ jobs:
       LINUX_ARCHIVE: ${{ needs.tag.outputs.linux }}
       LINUX_DEB: ${{ needs.tag.outputs.deb }}
       LINUX_FLATPAK: ${{ needs.tag.outputs.flatpak }}
+      LINUX_APPIMAGE: ${{ needs.tag.outputs.appimage }}
       WINDOWS_INSTALLER: ${{ needs.tag.outputs.windows }}
     steps:
       - uses: actions/checkout@v7
@@ -452,6 +469,9 @@ jobs:
           name: linux-flatpak
       - uses: actions/download-artifact@v8
         with:
+          name: linux-appimage
+      - uses: actions/download-artifact@v8
+        with:
           name: windows-installer
       - name: Extract the release notes from CHANGELOG.md
         run: awk -v version="$VERSION" '/^## /{flag=($2==version); next} flag' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
@@ -465,7 +485,7 @@ jobs:
           if [[ "${VERSION%%+*}" == *-* ]]; then
             prerelease=(--prerelease)
           fi
-          gh release create "$TAG" "$DMG" "$LINUX_ARCHIVE" "$LINUX_DEB" "$LINUX_FLATPAK" "$WINDOWS_INSTALLER" THIRD_PARTY_NOTICES.md "$RUNNER_TEMP"/sources/* \
+          gh release create "$TAG" "$DMG" "$LINUX_ARCHIVE" "$LINUX_DEB" "$LINUX_FLATPAK" "$LINUX_APPIMAGE" "$WINDOWS_INSTALLER" THIRD_PARTY_NOTICES.md "$RUNNER_TEMP"/sources/* \
             --verify-tag \
             --title "Open Video Enhancer $TAG" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
