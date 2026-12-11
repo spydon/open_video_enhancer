@@ -1,3 +1,8 @@
+## 1.6.4+12
+
+ - **FIX**(linux): depend on the OpenGL ES library that the application renders with. ([68b3f875](https://github.com/spydon/open_video_enhancer/commit/68b3f8757dc1c73858f0acf09f3eeb80ccca196a))
+ - **FIX**(linux): build against the GLib of Ubuntu 22.04 so the application starts there. ([3680c592](https://github.com/spydon/open_video_enhancer/commit/3680c592df817e2254f166e73c918ee3d5330e79))
+
 ## 1.6.3+11
 
  - **FIX**(linux): leave SingleMainWindow out of the desktop file of the AppImage. ([c5549e11](https://github.com/spydon/open_video_enhancer/commit/c5549e11ca6a44478996ee2888297cba7b5538b9))
