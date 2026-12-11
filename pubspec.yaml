@@ -36,6 +36,8 @@ msix_config:
   logo_path: media/icon.png
   languages: en-us
   store: true
+  # Lets Store users run the command line as open-video-enhancer.
+  execution_alias: open-video-enhancer
   build_windows: false
 
 flutter:
