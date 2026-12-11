@@ -313,10 +313,12 @@ jobs:
         id: build
         run: |
           sudo snap install snapcraft --classic
-          # snapcraft only writes the Snap inside the project directory.
-          snap="$PWD/build/snap/open-video-enhancer_${VERSION#v}_amd64.snap"
-          (cd build/snap && snapcraft pack --use-lxd --output "$snap")
-          echo "snap=$snap" >> "$GITHUB_OUTPUT"
+          # snapcraft packs inside an LXD instance and only writes into the
+          # project directory there, so any absolute --output is refused.
+          (cd build/snap && snapcraft pack --use-lxd)
+          snaps=(build/snap/*.snap)
+          [[ ${#snaps[@]} -eq 1 && -f "${snaps[0]}" ]] || { echo "::error::Expected one Snap, found: ${snaps[*]}"; exit 1; }
+          echo "snap=$PWD/${snaps[0]}" >> "$GITHUB_OUTPUT"
       - name: Check the contents of the Snap
         env:
           SNAP_FILE: ${{ steps.build.outputs.snap }}
