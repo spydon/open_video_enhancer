@@ -291,10 +291,12 @@ start with a type such as `feat:` or `fix:`. To make a release, run the
 "Prepare release" workflow from the Actions tab. It works out the next version
 from the commits since the last release, updates `pubspec.yaml` and
 `CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
-workflow tags the release, builds the application for macOS, Windows and Linux,
-packages it as a DMG, a Windows installer, a tar archive, a Debian package, a
-Flatpak bundle and an AppImage, and publishes a GitHub release with the changelog and all of
-them attached. The "CI" workflow builds and verifies the application on every
+workflow builds the application for macOS, Windows and Linux, packages it as a
+DMG, a Windows installer, a tar archive, a Debian package, a Flatpak bundle and
+an AppImage, and publishes a GitHub release with the changelog and all of them
+attached. The release tag is only created with the GitHub release, so a failed
+build leaves no tag behind: fix it and run "Re-run failed jobs", or prepare a
+new release. The "CI" workflow builds and verifies the application on every
 pull request, along with the Debian package and the AppImage.
 
 ### Linux packages
