@@ -153,7 +153,9 @@ void main() {
   }, testOn: '!windows');
 
   test('keeps the steps that start while paused halted', () async {
-    final run = await runner.run(plan('', 'exec sleep 31'));
+    // The run is paused before its first step has started, so that step is
+    // the one that has to start halted.
+    final run = await runner.run(plan('exec sleep 31', finished));
     run.pause();
     var pid = '';
     while (pid.isEmpty) {
