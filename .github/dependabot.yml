@@ -1,0 +1,31 @@
+version: 2
+
+updates:
+  # The Dart and Flutter packages in pubspec.yaml and pubspec.lock.
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: monthly
+    # Raises the constraints in pubspec.yaml too, also for new major versions,
+    # rather than only updating the lock file within them.
+    versioning-strategy: increase
+    open-pull-requests-limit: 20
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      # Minor and patch updates come in one pull request, major updates one
+      # by one, since they are the ones that can need changes to the code.
+      pub-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The actions the workflows in .github/workflows use.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 20
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      github-actions:
+        patterns: ["*"]
