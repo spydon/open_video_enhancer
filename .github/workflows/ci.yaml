@@ -141,11 +141,13 @@ jobs:
       - name: Start the application on the oldest supported Ubuntu LTS
         # Catches libraries or symbols that are newer than Ubuntu 22.04 has.
         # LD_BIND_NOW resolves every symbol at start instead of on first use.
+        # xvfb-run merges the errors of the application into its output, so the
+        # output is kept to show them.
         run: |
           docker run --rm -v "$PWD/$BUNDLE:/bundle:ro" ubuntu:22.04 sh -c \
             'apt-get update -qq &&
              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-3-0 libgomp1 libvulkan1 libegl1 libgl1-mesa-dri xvfb xauth >/dev/null &&
-             LD_BIND_NOW=1 xvfb-run -a -e /dev/stderr /bundle/open_video_enhancer --help >/dev/null'
+             LD_BIND_NOW=1 xvfb-run -a -e /dev/stderr /bundle/open_video_enhancer --help'
       - name: Inspect the bundle
         run: du -sh "$BUNDLE" "$BUNDLE/helpers" "$BUNDLE/resources"
       - name: Install and validate the desktop files
