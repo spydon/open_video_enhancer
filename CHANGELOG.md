@@ -1,3 +1,7 @@
+## 1.6.2+10
+
+ - **FIX**(linux): let snapcraft write the Snap into its project directory. ([47759202](https://github.com/spydon/open_video_enhancer/commit/4775920296e78d641ccce8d87209a1e68d2e97f2))
+
 ## 1.6.1+9
 
  - **FIX**(linux): write the Snap inside the snapcraft project directory. ([c0f6ef8e](https://github.com/spydon/open_video_enhancer/commit/c0f6ef8e938e069c0f214183d38cbe92875fe264))
