@@ -144,8 +144,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD/$BUNDLE:/bundle:ro" ubuntu:22.04 sh -c \
             'apt-get update -qq &&
-             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-3-0 libgomp1 libvulkan1 >/dev/null &&
-             LD_BIND_NOW=1 /bundle/open_video_enhancer --help >/dev/null'
+             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-3-0 libgomp1 libvulkan1 xvfb xauth >/dev/null &&
+             LD_BIND_NOW=1 xvfb-run -a /bundle/open_video_enhancer --help >/dev/null'
       - name: Inspect the bundle
         run: du -sh "$BUNDLE" "$BUNDLE/helpers" "$BUNDLE/resources"
       - name: Install and validate the desktop files
