@@ -6,9 +6,10 @@ usage() {
 Usage: website/build.sh [output directory]
 
 Builds the website into the output directory, website/dist by default. The
-download section links to the macOS, Windows and Linux downloads of the latest
-GitHub release, read with the GitHub command line tool. A download that the
-release does not have links to the releases page instead.
+download section links to the macOS and Windows downloads and the Linux
+archive, Debian package and Flatpak bundle of the latest GitHub release, read
+with the GitHub command line tool. A download that the release does not have
+links to the releases page instead.
 EOF
 }
 
@@ -25,10 +26,10 @@ repository="${GITHUB_REPOSITORY:-spydon/open_video_enhancer}"
 releases="https://github.com/$repository/releases"
 version="coming soon"
 details="The first release is on its way."
-platforms=(macos windows linux)
-suffixes=(-macos.dmg -windows-x64-setup.exe -linux-x64.tar.gz)
-urls=("$releases" "$releases" "$releases")
-sizes=("" "" "")
+platforms=(macos windows linux deb flatpak)
+suffixes=(-macos.dmg -windows-x64-setup.exe -linux-x64.tar.gz -linux-amd64.deb -linux-x64.flatpak)
+urls=("$releases" "$releases" "$releases" "$releases" "$releases")
+sizes=("" "" "" "" "")
 
 if release="$(gh api "repos/$repository/releases/latest" 2>/dev/null)"; then
   for index in "${!platforms[@]}"; do

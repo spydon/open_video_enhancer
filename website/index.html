@@ -207,55 +207,100 @@
       <p class="kicker">00:01:15 &nbsp;Download</p>
       <h2 class="section__title" id="download-title">Download for macOS, Windows and Linux</h2>
       <div class="download">
-        <img class="download__icon" src="icon.png" width="112" height="112" alt="">
+        <img class="download__icon" src="icon.png" width="80" height="80" alt="">
         <div class="download__text">
           <p class="download__name">Open Video Enhancer <span class="download__version">{{version}}</span></p>
-          <p class="download__meta">{{details}}</p>
-          <ul class="download__requirements">
-            <li><strong>macOS</strong> 12 or later, on Apple silicon or Intel.</li>
-            <li><strong>Windows</strong> 10 or 11, 64 bit.</li>
-            <li><strong>Linux</strong> on x86_64 with GTK 3 and glibc 2.28 or later.</li>
-          </ul>
-          <p class="download__requirements">FFmpeg and every other tool it uses are included.</p>
+          <p class="download__meta">{{details}} FFmpeg and every other tool it uses are included.</p>
         </div>
-        <div class="download__actions">
-          <a class="button button--filled" href="{{macos_url}}">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
-            macOS <span class="button__size">{{macos_size}}</span>
-          </a>
-          <a class="button button--filled" href="{{windows_url}}">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
-            Windows <span class="button__size">{{windows_size}}</span>
-          </a>
-          <a class="button button--outlined" href="https://apps.microsoft.com/detail/9n6g5t27pnx4">Windows from the Microsoft Store</a>
-          <a class="button button--filled" href="{{linux_url}}">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
-            Linux <span class="button__size">{{linux_size}}</span>
-          </a>
-          <a class="button button--outlined" href="https://github.com/{{repository}}/releases">All releases and changes</a>
-        </div>
+        <a class="download__all" href="https://github.com/{{repository}}/releases">All releases and changes</a>
       </div>
-      <ul class="install-note">
-        <li>
-          <strong>macOS:</strong> open the disk image and drag the application
-          to Applications. The application is not notarized by Apple, so the
-          first time you open it macOS asks you to allow it under System
-          Settings, Privacy and Security.
-        </li>
-        <li>
-          <strong>Windows:</strong> get it from the
-          <a href="https://apps.microsoft.com/detail/9n6g5t27pnx4">Microsoft Store</a>, which also keeps
-          it up to date. Or run the installer: it installs for your user
-          without administrator rights and adds Open Video Enhancer to the
-          Start menu. The installer is not signed, so Windows may warn about
-          it. Choose "More info" and then "Run anyway".
-        </li>
-        <li>
-          <strong>Linux:</strong> extract the archive and start
-          <code>open-video-enhancer/open_video_enhancer</code>.
-        </li>
-      </ul>
 
+      <div class="platforms">
+        <article class="platform" aria-labelledby="platform-macos">
+          <h3 class="platform__name" id="platform-macos">macOS</h3>
+          <p class="platform__requirements">12 or later, on Apple silicon or Intel</p>
+          <div class="platform__actions">
+            <a class="button button--filled" href="{{macos_url}}">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+              <span class="button__label">Disk image</span>
+              <span class="button__size">{{macos_size}}</span>
+            </a>
+          </div>
+          <p class="platform__note">
+            Open the disk image and drag the application to Applications. The
+            application is not notarized by Apple, so the first time you open
+            it macOS asks you to allow it under System Settings, Privacy and
+            Security.
+          </p>
+        </article>
+
+        <article class="platform" aria-labelledby="platform-windows">
+          <h3 class="platform__name" id="platform-windows">Windows</h3>
+          <p class="platform__requirements">10 or 11, 64 bit</p>
+          <div class="platform__actions">
+            <a class="button button--filled" href="https://apps.microsoft.com/detail/9n6g5t27pnx4">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M16 6V5a4 4 0 0 0-8 0v1H4v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6zm-6-1a2 2 0 0 1 4 0v1h-4zm8 15H6V8h2v2h2V8h4v2h2V8h2z" fill="currentColor"/></svg>
+              <span class="button__label">Microsoft Store</span>
+              <span class="button__size">Updates itself</span>
+            </a>
+            <a class="button button--file" href="{{windows_url}}">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+              <span class="button__label">Installer</span>
+              <span class="button__format">.exe</span>
+              <span class="button__size">{{windows_size}}</span>
+            </a>
+          </div>
+          <p class="platform__note">
+            The installer sets it up for your user without administrator
+            rights. It is not signed, so Windows may warn about it: choose
+            "More info" and then "Run anyway".
+          </p>
+        </article>
+
+        <article class="platform" aria-labelledby="platform-linux">
+          <h3 class="platform__name" id="platform-linux">Linux</h3>
+          <p class="platform__requirements">x86_64 with GTK 3 and glibc 2.28 or later</p>
+          <div class="platform__actions">
+            <a class="button button--filled" href="https://snapcraft.io/open-video-enhancer">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M16 6V5a4 4 0 0 0-8 0v1H4v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6zm-6-1a2 2 0 0 1 4 0v1h-4zm8 15H6V8h2v2h2V8h4v2h2V8h2z" fill="currentColor"/></svg>
+              <span class="button__label">Snap Store</span>
+              <span class="button__size">Updates itself</span>
+            </a>
+            <a class="button button--file" href="{{deb_url}}">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+              <span class="button__label">Debian package</span>
+              <span class="button__format">.deb</span>
+              <span class="button__size">{{deb_size}}</span>
+            </a>
+            <a class="button button--file" href="{{flatpak_url}}">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+              <span class="button__label">Flatpak bundle</span>
+              <span class="button__format">.flatpak</span>
+              <span class="button__size">{{flatpak_size}}</span>
+            </a>
+            <a class="button button--file" href="{{linux_url}}">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M11 4h2v9.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 18h14v2H5z" fill="currentColor"/></svg>
+              <span class="button__label">Archive</span>
+              <span class="button__format">.tar.gz</span>
+              <span class="button__size">{{linux_size}}</span>
+            </a>
+          </div>
+          <details class="platform__note platform__details">
+            <summary>How to install</summary>
+            <dl class="platform__commands">
+              <dt>Snap</dt>
+              <dd><code>sudo snap install open-video-enhancer</code></dd>
+              <dd>To reach removable drives, also run:<code>sudo snap connect open-video-enhancer:removable-media</code></dd>
+              <dt>Debian package</dt>
+              <dd><code>sudo apt install ./Open-Video-Enhancer-*.deb</code></dd>
+              <dt>Flatpak bundle</dt>
+              <dd><code>flatpak install --user ./Open-Video-Enhancer-*.flatpak</code></dd>
+              <dt>Archive</dt>
+              <dd>Extract it, then start:<code>open-video-enhancer/open_video_enhancer</code></dd>
+            </dl>
+          </details>
+        </article>
+      </div>
     </section>
   </main>
 
