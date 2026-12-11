@@ -1,3 +1,9 @@
+## 1.6.3+11
+
+ - **FIX**(linux): leave SingleMainWindow out of the desktop file of the AppImage. ([c5549e11](https://github.com/spydon/open_video_enhancer/commit/c5549e11ca6a44478996ee2888297cba7b5538b9))
+ - **FIX**(linux): name the AppImage after the AppImage catalog convention. ([d43cb172](https://github.com/spydon/open_video_enhancer/commit/d43cb1727775fbdec6e5df9b08bbb0fd97207909))
+ - **DOCS**: explain what re-running a failed release does. ([14e1e5f4](https://github.com/spydon/open_video_enhancer/commit/14e1e5f4af8ed4b56175a779d0c5c25a0f8bcc9e))
+
 ## 1.6.2+10
 
  - **FIX**(linux): let snapcraft write the Snap into its project directory. ([47759202](https://github.com/spydon/open_video_enhancer/commit/4775920296e78d641ccce8d87209a1e68d2e97f2))
