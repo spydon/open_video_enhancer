@@ -1,3 +1,7 @@
+## 1.6.1+9
+
+ - **FIX**(linux): write the Snap inside the snapcraft project directory. ([c0f6ef8e](https://github.com/spydon/open_video_enhancer/commit/c0f6ef8e938e069c0f214183d38cbe92875fe264))
+
 ## 1.6.0+8
 
  - **FIX**(linux): make AppRun of the AppImage executable. ([0f7d83a1](https://github.com/spydon/open_video_enhancer/commit/0f7d83a12978bb9d4bab7ecffc3bc3fd7903716e))
