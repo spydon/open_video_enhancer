@@ -5,7 +5,10 @@ updates:
   - package-ecosystem: pub
     directory: /
     schedule:
+      # On the 1st, with .github/workflows/update-tools.yaml.
       interval: monthly
+      time: "06:00"
+      timezone: Etc/UTC
     # Raises the constraints in pubspec.yaml too, also for new major versions,
     # rather than only updating the lock file within them.
     versioning-strategy: increase
@@ -22,7 +25,10 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
+      # On the 1st, with .github/workflows/update-tools.yaml.
       interval: monthly
+      time: "06:00"
+      timezone: Etc/UTC
     open-pull-requests-limit: 20
     commit-message:
       prefix: chore(deps)

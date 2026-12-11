@@ -83,6 +83,11 @@ your movies is sent, and without a connection the check is skipped silently.
   `brew install ffmpeg-full`. With only FFmpeg, everything works except motion
   compensated noise removal and learned upscaling.
 
+On the 1st of every month, Dependabot updates the Dart packages and the GitHub
+Actions, and `tool/update_tools.dart` updates the pinned tools, their checksums
+and `THIRD_PARTY_NOTICES.md` in a pull request of its own (see
+`.github/workflows/update-tools.yaml`).
+
 ## Running
 
 ```sh

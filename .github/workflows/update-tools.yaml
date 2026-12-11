@@ -1,0 +1,62 @@
+name: Update bundled tools
+
+# Monthly, on the same day as Dependabot (see .github/dependabot.yml), which
+# can not update the tools that tool/fetch_tools.sh downloads.
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-tools
+  cancel-in-progress: false
+
+jobs:
+  update-tools:
+    name: Update bundled tools
+    # Intel, to run a new Intel FFmpeg build and record its configuration.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      # Starts CI on the pull request, which a pull request opened with
+      # GITHUB_TOKEN does not do by itself.
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(yq '.environment.flutter' pubspec.yaml | tr -d '>= ')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - name: Update the pinned versions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dart run tool/update_tools.dart --summary "$RUNNER_TEMP/summary.md"
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the pull request
+        id: pull-request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: update-bundled-tools
+          delete-branch: true
+          commit-message: 'chore(deps): update the bundled tools'
+          title: 'chore(deps): update the bundled tools'
+          body-path: ${{ runner.temp }}/summary.md
+          add-paths: |
+            tool/fetch_tools.sh
+            tool/ffmpeg-build-versions-macos-x86_64.txt
+            THIRD_PARTY_NOTICES.md
+            licenses/
+      - name: Run CI on the pull request
+        if: steps.pull-request.outputs.pull-request-operation == 'created' || steps.pull-request.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yaml --ref update-bundled-tools
