@@ -36,10 +36,10 @@ install.
 | -------- | ------------------------------------- | ----------------------------------------- |
 | macOS    | `...-macos.dmg` disk image            | macOS 12 or later, Apple silicon or Intel |
 | Windows  | `...-windows-x64-setup.exe` installer | Windows 10 or 11, 64 bit                  |
-| Linux    | `...-linux-x64.tar.gz` archive        | x86_64 with GTK 3 and glibc 2.28 or later |
+| Linux    | `...-linux-x64.tar.gz` archive        | x86_64 with GTK 3 and glibc 2.35 or later |
 | Linux    | `...-linux-amd64.deb` package         | Debian, Ubuntu and derivatives on x86_64  |
 | Linux    | `...-linux-x64.flatpak` bundle        | x86_64 with Flatpak                       |
-| Linux    | `...-x86_64.AppImage`                 | x86_64 with GTK 3 and glibc 2.28 or later |
+| Linux    | `...-x86_64.AppImage`                 | x86_64 with GTK 3 and glibc 2.35 or later |
 
 - macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
   The application is not notarized by Apple. The first time, macOS refuses to

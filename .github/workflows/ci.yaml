@@ -138,6 +138,14 @@ jobs:
         run: tool/bundle_tools.sh "$BUNDLE"
       - name: Verify the bundled tools
         run: tool/verify_tools.sh "$BUNDLE"
+      - name: Start the application on the oldest supported Ubuntu LTS
+        # Catches libraries or symbols that are newer than Ubuntu 22.04 has.
+        # LD_BIND_NOW resolves every symbol at start instead of on first use.
+        run: |
+          docker run --rm -v "$PWD/$BUNDLE:/bundle:ro" ubuntu:22.04 sh -c \
+            'apt-get update -qq &&
+             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgtk-3-0 libgomp1 libvulkan1 >/dev/null &&
+             LD_BIND_NOW=1 /bundle/open_video_enhancer --help >/dev/null'
       - name: Inspect the bundle
         run: du -sh "$BUNDLE" "$BUNDLE/helpers" "$BUNDLE/resources"
       - name: Install and validate the desktop files
