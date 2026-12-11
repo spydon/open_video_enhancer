@@ -163,6 +163,11 @@ jobs:
           mkdir -p "$extracted"
           (cd "$extracted" && "$GITHUB_WORKSPACE/build/open-video-enhancer.AppImage" --appimage-extract >/dev/null)
           tool/verify_tools.sh "$extracted/squashfs-root/usr/lib/open-video-enhancer"
+      - name: Validate the desktop file of the AppImage on the oldest supported Ubuntu LTS
+        # The AppImage catalog (appimage.github.io) tests AppImages there.
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/appimage/squashfs-root:/appdir:ro" ubuntu:22.04 sh -c \
+            'apt-get update -qq && apt-get install -y -qq desktop-file-utils >/dev/null && desktop-file-validate /appdir/*.desktop'
       - name: Run the command line of the AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1

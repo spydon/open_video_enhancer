@@ -68,6 +68,9 @@ appdir="$work/AppDir"
 mkdir -p "$appdir/usr/lib"
 cp -R "$bundle" "$appdir/usr/lib/open-video-enhancer"
 mv "$appdir/usr/lib/open-video-enhancer/share" "$appdir/usr/share"
+# The AppImage catalog validates the desktop file with the desktop-file-validate
+# of the oldest supported Ubuntu LTS, which does not know SingleMainWindow yet.
+sed -i '/^SingleMainWindow=/d' "$appdir/usr/share/applications/$id.desktop"
 cp "$appdir/usr/share/applications/$id.desktop" "$appdir/$id.desktop"
 cp "$appdir/usr/share/icons/hicolor/512x512/apps/$id.png" "$appdir/$id.png"
 ln -s "$id.png" "$appdir/.DirIcon"
