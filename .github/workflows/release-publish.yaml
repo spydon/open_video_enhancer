@@ -624,3 +624,66 @@ jobs:
           fi
           git commit -m "Update to $VERSION"
           git push
+
+  publish-homebrew:
+    name: Publish to the Homebrew tap
+    needs: [tag, build, release]
+    if: needs.tag.outputs.prerelease != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      HOMEBREW_TAP_REPOSITORY: spydon/homebrew-tap
+      CASK: Casks/open-video-enhancer.rb
+      VERSION: ${{ needs.tag.outputs.version }}
+      DMG: ${{ needs.tag.outputs.dmg }}
+    steps:
+      - name: Check for the Homebrew tap token
+        id: credentials
+        run: |
+          if [[ -z "$HOMEBREW_TAP_TOKEN" ]]; then
+            echo "::warning::The HOMEBREW_TAP_TOKEN secret is not set, so the Homebrew tap is not updated."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v8
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          name: macos-dmg
+      - uses: actions/checkout@v7
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          repository: ${{ env.HOMEBREW_TAP_REPOSITORY }}
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+      - name: Point the cask to the release
+        if: steps.credentials.outputs.present == 'true'
+        run: |
+          # The cask version is "1.2.3,4" for the tag v1.2.3+4.
+          cask_version="${VERSION%%+*}"
+          if [[ "$VERSION" == *+* ]]; then
+            cask_version="$cask_version,${VERSION#*+}"
+          fi
+          sha256="$(sha256sum "$DMG" | cut -d ' ' -f 1)"
+          sed -i -E \
+            -e "s/^  version \".*\"$/  version \"$cask_version\"/" \
+            -e "s/^  sha256 \".*\"$/  sha256 \"$sha256\"/" \
+            "homebrew-tap/$CASK"
+          grep -q "version \"$cask_version\"" "homebrew-tap/$CASK"
+          grep -q "sha256 \"$sha256\"" "homebrew-tap/$CASK"
+      - name: Push the update to the tap
+        if: steps.credentials.outputs.present == 'true'
+        working-directory: homebrew-tap
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CASK"
+          if git diff --cached --quiet; then
+            echo "The cask already installs $VERSION"
+            exit 0
+          fi
+          git commit -m "open-video-enhancer ${VERSION%%+*}"
+          git push

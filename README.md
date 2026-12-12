@@ -41,9 +41,11 @@ install.
 | Linux    | `...-linux-x64.flatpak` bundle        | x86_64 with Flatpak                       |
 | Linux    | `...-x86_64.AppImage`                 | x86_64 with GTK 3 and glibc 2.35 or later |
 
-- macOS: open the DMG and drag Open Video Enhancer to the Applications folder.
-  The application is signed and notarized by Apple, so it opens like any other
-  application. Motion compensated noise removal needs macOS 15 or later, on older
+- macOS: install it with [Homebrew](https://brew.sh),
+  `brew install --cask spydon/tap/open-video-enhancer`, which also adds the
+  command `open-video-enhancer`. Or open the DMG and drag Open Video Enhancer
+  to the Applications folder. The application is signed and notarized by
+  Apple, so it opens like any other application. Motion compensated noise removal needs macOS 15 or later, on older
   systems the application uses the other noise methods.
 - Windows: install it from the
   [Microsoft Store](https://apps.microsoft.com/detail/9n6g5t27pnx4), or with
@@ -67,7 +69,7 @@ install.
   ordinary enlargement is used.
 
 Installed from Flathub, the Snap Store or the Microsoft Store, the application
-is updated by them.
+is updated by them, and installed with Homebrew, `brew upgrade` updates it.
 Otherwise, when the application opens it asks GitHub for the latest release and shows a
 notice with a download link when a newer version exists. Nothing about you or
 your movies is sent, and without a connection the check is skipped silently.
@@ -160,7 +162,7 @@ A preset saved in the app, with its `name` and `settings`, works as a settings
 file too.
 
 The Snap, the Debian package, the Microsoft Store and the Windows installer add
-the command `open-video-enhancer`, and the AppImage is the command itself. On macOS, choose Install Command Line Tool…
+the command `open-video-enhancer`, and the AppImage is the command itself. On macOS, the Homebrew cask adds it, otherwise choose Install Command Line Tool…
 in the application menu to add it, or run the binary inside the bundle,
 `"Open Video Enhancer.app/Contents/MacOS/open_video_enhancer"`. On Windows the
 command is a small console program, `windows/launcher`, that runs the windowed
@@ -298,6 +300,14 @@ build leaves no tag behind. "Re-run failed jobs" builds the same commit again,
 which helps when a job failed by chance; to ship a fix, merge it and prepare a
 new release. The "CI" workflow builds and verifies the application on every
 pull request, along with the Debian package and the AppImage.
+
+### Homebrew
+
+The cask is in [spydon/homebrew-tap](https://github.com/spydon/homebrew-tap).
+For releases that are not prereleases, the release workflow sets its version
+and the checksum of the released DMG and pushes the change to the tap. This
+needs a `HOMEBREW_TAP_TOKEN` secret: a fine-grained token with read and write
+access to the contents of that repository only.
 
 ### Linux packages
 
