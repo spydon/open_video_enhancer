@@ -294,9 +294,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
-      options: --privileged
     env:
       ARCHIVE: ${{ needs.tag.outputs.linux }}
       FLATPAK: ${{ needs.tag.outputs.flatpak }}
@@ -307,14 +304,21 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: linux-archive
+      # The flatpak-github-actions container fails whenever Flathub has a newer
+      # runtime than the image, as flatpak cannot update across its layers.
+      - name: Install flatpak and flatpak-builder
+        run: |
+          tool/install_apt_packages.sh flatpak flatpak-builder
+          # Ubuntu keeps bubblewrap from making user namespaces.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Write the manifest
         run: tool/flatpak_manifest.sh build/flatpak "$ARCHIVE"
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          manifest-path: build/flatpak/org.openvideoenhancer.OpenVideoEnhancer.yml
-          bundle: ${{ env.FLATPAK }}
-          upload-artifact: false
-          cache: false
+      - name: Build the Flatpak
+        run: tool/build_flatpak.sh build/flatpak/org.openvideoenhancer.OpenVideoEnhancer.yml "$FLATPAK"
+      - name: Install the Flatpak and check that it starts the application
+        run: |
+          flatpak install --user -y --noninteractive "./$FLATPAK"
+          flatpak run --command=sh org.openvideoenhancer.OpenVideoEnhancer -c 'test -x /app/bin/open-video-enhancer'
       - uses: actions/upload-artifact@v7
         with:
           name: linux-flatpak
