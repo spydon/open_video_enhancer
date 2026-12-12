@@ -32,6 +32,17 @@ class FileDialogs {
     ],
   );
 
+  /// The 3D LUTs the dialog for the custom filter offers.
+  static const luts = XTypeGroup(
+    label: '3D LUTs',
+    extensions: ['cube', 'CUBE'],
+  );
+
+  Future<String?> pickLut() async {
+    final file = await openFile(acceptedTypeGroups: [luts]);
+    return file?.path;
+  }
+
   Future<String?> pickMovie() async {
     final file = await openFile(acceptedTypeGroups: [movies]);
     return file?.path;

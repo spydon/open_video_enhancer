@@ -3,6 +3,7 @@ import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
@@ -899,6 +900,196 @@ void main() {
       expect(
         render.arguments,
         containsAllInOrder(['-ss', '1.000', '-movflags', '+faststart']),
+      );
+    });
+  });
+
+  group('filters', () {
+    FfmpegCommandBuilder filtered(
+      EnhanceSettings settings, {
+      RealEsrgan? upscaler,
+    }) => FfmpegCommandBuilder(
+      analysis: _tape,
+      settings: settings,
+      upscaler: upscaler,
+      temporaryDirectory: '/work',
+    );
+
+    String graphOf(FfmpegPlan plan) =>
+        _valueAfter(plan.steps.last.arguments, '-filter_complex');
+
+    test('apply nothing without a filter or at no strength', () {
+      for (final settings in const [
+        EnhanceSettings(),
+        EnhanceSettings(look: Look.sepia, lookStrength: 0),
+        EnhanceSettings(look: Look.custom),
+      ]) {
+        final builder = filtered(settings);
+        final plan = builder.exportPlan('out.mp4');
+        expect(builder.appliesLook, isFalse);
+        expect(builder.lookLut(), isNull);
+        expect(plan.preparedFiles, isEmpty);
+        expect(graphOf(plan), isNot(contains('lut3d')));
+      }
+    });
+
+    test('apply the LUT of the filter after sharpening and before grain', () {
+      final plan = filtered(
+        const EnhanceSettings(look: Look.sepia, sharpen: 20, grain: 10),
+      ).exportPlan('out.mp4');
+      final MapEntry(key: file, value: cube) =
+          plan.preparedFiles.entries.single;
+      expect(file, matches(RegExp(r'^/work/look_\d+_\d+\.cube$')));
+      expect(cube, startsWith('LUT_3D_SIZE ${CubeLut.defaultSize}\n'));
+      expect(
+        CubeLut.parse(cube).values[1],
+        isNot(CubeLut.ofGrade(const Grade()).values[1]),
+      );
+
+      final graph = graphOf(plan);
+      expect(
+        graph,
+        contains(
+          'cas=strength=0.18:planes=1,'
+          'scale=in_color_matrix=bt709:in_range=tv'
+          ':flags=accurate_rnd+full_chroma_int,format=gbrp16le,'
+          'lut3d=file=$file:interp=tetrahedral,'
+          'scale=out_color_matrix=bt709:out_range=tv'
+          ':flags=accurate_rnd+full_chroma_int,format=yuv420p,'
+          'format=yuv420p[gr_m]',
+        ),
+      );
+      expect(graph, isNot(contains('vignette')));
+    });
+
+    test('convert with the colors of the output', () {
+      const untagged = VideoAnalysis(
+        info: VideoInfo(
+          path: 'dvd.mpg',
+          duration: Duration(minutes: 1),
+          width: 720,
+          height: 480,
+          frameRateNumerator: 30,
+          frameRateDenominator: 1,
+        ),
+      );
+      String graph(OutputHeight height) => graphOf(
+        FfmpegCommandBuilder(
+          analysis: untagged,
+          settings: EnhanceSettings(look: Look.punchy, outputHeight: height),
+        ).exportPlan('out.mp4'),
+      );
+      expect(
+        graph(OutputHeight.original),
+        allOf(
+          contains('scale=in_color_matrix=bt601:in_range=tv'),
+          contains('scale=out_color_matrix=bt601:out_range=tv'),
+        ),
+      );
+      expect(
+        graph(OutputHeight.h1080),
+        allOf(
+          contains('scale=in_color_matrix=bt709:in_range=tv'),
+          contains('scale=out_color_matrix=bt709:out_range=tv'),
+        ),
+      );
+    });
+
+    test('mix the LUT with the picture by the strength', () {
+      final full = filtered(const EnhanceSettings(look: Look.noir)).lookLut()!;
+      final half = filtered(
+        const EnhanceSettings(look: Look.noir, lookStrength: 50),
+      ).lookLut()!;
+      final unchanged = CubeLut.ofGrade(const Grade()).values;
+      for (final index in [1, 100, 2000]) {
+        expect(
+          half.values[index].$1,
+          closeTo((full.values[index].$1 + unchanged[index].$1) / 2, 1e-9),
+        );
+      }
+    });
+
+    test('add the vignette, grain and gate weave of Super 8', () {
+      final graph = graphOf(
+        filtered(const EnhanceSettings(look: Look.super8, lookStrength: 50))
+            .exportPlan('out.mp4'),
+      );
+      expect(graph, contains(':interp=tetrahedral,crop=w=iw-2:h=ih-2:x=1*('));
+      expect(graph, contains(',scale=474:356:flags=bicubic,scale='));
+      expect(graph, contains('format=yuv420p,vignette=angle=0.3,'));
+      expect(graph, contains('noise=c0s=12:c0f=t+u'));
+    });
+
+    test('add the grain of the filter to the grain chosen by hand', () {
+      final graph = graphOf(
+        filtered(const EnhanceSettings(look: Look.super8, grain: 90))
+            .exportPlan('out.mp4'),
+      );
+      expect(graph, contains('noise=c0s=70:c0f=t+u'));
+    });
+
+    test('are left to the last run with learned upscaling', () {
+      const upscaler = RealEsrgan(
+        executable: '/tools/realesrgan-ncnn-vulkan',
+        models: '/tools/models',
+      );
+      final plan = filtered(
+        const EnhanceSettings(
+          look: Look.sepia,
+          outputHeight: OutputHeight.h1080,
+          learnedUpscale: 50,
+        ),
+        upscaler: upscaler,
+      ).exportPlan('out.mp4');
+      final step = plan.steps.single;
+      final clean = step.chunks!.source.single.arguments;
+      expect(_valueAfter(clean, '-filter_complex'), isNot(contains('lut3d')));
+      expect(_valueAfter(step.arguments, '-filter_complex'), contains('lut3d'));
+      expect(plan.preparedFiles, hasLength(1));
+    });
+
+    test('show in the still preview and the preview clip', () {
+      final builder = filtered(const EnhanceSettings(look: Look.sepia));
+      final frame = builder.previewFramePlan(
+        position: const Duration(seconds: 10),
+        beforePath: 'before.png',
+        afterPath: 'after.png',
+      );
+      final graph = graphOf(frame);
+      expect(graph.split('[after]').first, contains('lut3d'));
+      expect(graph.split('[before]').first, isNot(contains('lut3d')));
+      expect(frame.preparedFiles, hasLength(1));
+
+      final clip = filtered(const EnhanceSettings(look: Look.sepia))
+          .previewClipPlan(
+            position: const Duration(seconds: 10),
+            length: const Duration(seconds: 5),
+            outputPath: 'clip.mp4',
+          );
+      expect(graphOf(clip), contains('lut3d'));
+      expect(clip.preparedFiles, hasLength(1));
+    });
+
+    test('let ffmpeg read the .cube file of the custom filter', () {
+      EnhanceSettings custom(int strength) => EnhanceSettings(
+        look: Look.custom,
+        customLut: "/luts/Rosa's look.cube",
+        lookStrength: strength,
+      );
+      final full = filtered(custom(100));
+      expect(full.appliesLook, isTrue);
+      expect(full.lookLut(), isNull);
+      final plan = full.exportPlan('out.mp4');
+      expect(plan.preparedFiles, isEmpty);
+      final lut = "lut3d=file=/luts/Rosa\\\\\\'s look.cube:interp=tetrahedral";
+      expect(graphOf(plan), contains('format=gbrp16le,$lut,scale='));
+
+      expect(
+        graphOf(filtered(custom(40)).exportPlan('out.mp4')),
+        contains(
+          'format=gbrp16le,split[lk_o][lk_s];[lk_s]$lut[lk_l];'
+          '[lk_l][lk_o]blend=all_mode=normal:all_opacity=0.4,scale=',
+        ),
       );
     });
   });

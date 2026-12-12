@@ -5,6 +5,7 @@ import 'package:open_video_enhancer/src/engine/color_restoration.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -55,8 +56,8 @@ class OutputGeometry {
 ///
 /// The video pipeline runs in this order: restore the original frame cadence,
 /// remove compression blocks, crop, stabilize, deflicker, remove dust,
-/// balance white, denoise, correct color, scale, sharpen and finally add
-/// grain. Stabilizing comes before every filter that compares neighboring
+/// balance white, denoise, correct color, scale, sharpen, apply the look of
+/// a filter and finally add grain. Stabilizing comes before every filter that compares neighboring
 /// frames, so that those filters see the same spot at the same place.
 ///
 /// Motion compensated noise removal runs in VapourSynth. A first ffmpeg run
@@ -69,8 +70,9 @@ class OutputGeometry {
 /// frames, which are cut into chunks of pictures. Real-ESRGAN enlarges every
 /// chunk four times, a short ffmpeg run reduces the result to the output
 /// size and mixes it with the ordinary enlargement, and a last ffmpeg run
-/// sharpens, adds grain and encodes the frames. The network sees no
-/// sharpening and no added grain, which it would otherwise draw as detail.
+/// sharpens, applies the look, adds grain and encodes the frames. The network
+/// sees no sharpening, no look and no added grain, which it would otherwise
+/// draw as detail.
 class FfmpegCommandBuilder {
   FfmpegCommandBuilder({
     required this.analysis,
@@ -187,6 +189,33 @@ class FfmpegCommandBuilder {
 
   /// The part of the source frame that is kept.
   CropRect get _picture => geometry.crop ?? _info.fullFrame;
+
+  /// How strongly the look of the filter is applied, from 0 to 1.
+  double get _lookStrength => _unit(settings.lookStrength).clamp(0, 1);
+
+  /// Whether the picture gets the look of a filter, which [Look.custom] only
+  /// does once a `.cube` file is chosen.
+  bool get appliesLook =>
+      _lookStrength > 0 &&
+      settings.look != Look.none &&
+      (settings.look != Look.custom || settings.customLut.isNotEmpty);
+
+  /// Where the plans of this builder write the 3D LUT of a built-in look.
+  /// Every builder makes one plan, so every plan writes a file of its own.
+  late final String _lookFile = p.join(
+    temporaryDirectory,
+    'look_${pid}_${++_serial}.cube',
+  );
+
+  /// The 3D LUT of a built-in look at its strength, null when no built-in
+  /// look is applied. ffmpeg reads the `.cube` file of [Look.custom] itself,
+  /// however large it is.
+  CubeLut? lookLut() {
+    if (!appliesLook || settings.look == Look.custom) {
+      return null;
+    }
+    return CubeLut.ofGrade(settings.look.grade).withStrength(_lookStrength);
+  }
 
   /// The space the lossless frames of [length] of movie take at most.
   int intermediateBytes(Duration length) {
@@ -967,7 +996,10 @@ class FfmpegCommandBuilder {
         ?intermediate,
         ?chunks,
       ],
-      preparedFiles: {?script: MotionDegrain.script},
+      preparedFiles: {
+        ?script: MotionDegrain.script,
+        if (lookLut() case final lut?) _lookFile: lut.toCube(),
+      },
       space: spaceNeeded == 0
           ? null
           : SpaceNeed(directory: temporaryDirectory, bytes: spaceNeeded),
@@ -1342,14 +1374,71 @@ class FfmpegCommandBuilder {
       _clarityFilter(_unit(settings.clarity), _picture.height),
   ];
 
-  /// Sharpening and grain, which work on the enlarged picture.
+  /// Sharpening, the look and grain, which work on the enlarged picture.
   List<String> _detailFilters(String pixelFormat) => [
     if (settings.sharpen > 0)
       'cas=strength=${_number(0.9 * _unit(settings.sharpen))}:planes=1',
-    if (settings.grain > 0) _grainGraph(_unit(settings.grain)),
+    ..._lookFilters(),
+    if (_grainAmount > 0) _grainGraph(_grainAmount),
     'setsar=1',
     'format=$pixelFormat',
   ];
+
+  /// The grain that is added, by hand and by the look.
+  double get _grainAmount => math.min(
+    1,
+    _unit(settings.grain) +
+        (appliesLook ? settings.look.grain * _lookStrength : 0),
+  );
+
+  /// Applies the 3D LUT of the look and the weave of a film gate in RGB,
+  /// followed by the vignette.
+  List<String> _lookFilters() {
+    if (!appliesLook) {
+      return const [];
+    }
+    final look = settings.look;
+    const flags = 'flags=accurate_rnd+full_chroma_int';
+    return [
+      'scale=in_color_matrix=$_outputMatrix:in_range=tv:$flags,'
+          'format=gbrp16le',
+      if (look == Look.custom)
+        _customLutGraph()
+      else
+        'lut3d=file=${filterValue(_lookFile)}:interp=tetrahedral',
+      if (look.weave) _weaveFilter(_lookStrength),
+      'scale=out_color_matrix=$_outputMatrix:out_range=tv:$flags,'
+          'format=$_workingFormat',
+      if (look.vignette > 0)
+        'vignette=angle=${_number(look.vignette * _lookStrength)}',
+    ];
+  }
+
+  /// Applies the `.cube` file of the user, mixed with the picture by the
+  /// strength.
+  String _customLutGraph() {
+    final lut =
+        'lut3d=file=${filterValue(settings.customLut)}:interp=tetrahedral';
+    if (_lookStrength >= 1) {
+      return lut;
+    }
+    return 'split[lk_o][lk_s];[lk_s]$lut[lk_l];'
+        '[lk_l][lk_o]blend=all_mode=normal'
+        ':all_opacity=${_number(_lookStrength)}';
+  }
+
+  /// Moves the picture by a few pixels from frame to frame, like film that
+  /// sits loosely in the gate of a projector. A slow drift and two quicker
+  /// wobbles at unrelated rates never repeat visibly, and the picture is
+  /// enlarged just enough to hide the edges. It runs in RGB, where the crop
+  /// can move by single pixels.
+  String _weaveFilter(double amount) {
+    final margin = math.max(1, (geometry.height * 0.003 * amount).round());
+    return 'crop=w=iw-${2 * margin}:h=ih-${2 * margin}'
+        ':x=$margin*(1+0.5*sin(n*0.31)+0.3*sin(n*1.7+1)+0.2*sin(n*2.9))'
+        ':y=$margin*(1+0.5*sin(n*0.23+2)+0.3*sin(n*1.3)+0.2*sin(n*3.1+1)),'
+        'scale=${geometry.width}:${geometry.height}:flags=bicubic';
+  }
 
   /// The filters that finish the cleaned picture in front of learned
   /// upscaling.

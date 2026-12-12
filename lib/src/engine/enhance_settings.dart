@@ -1,3 +1,5 @@
+import 'package:open_video_enhancer/src/engine/looks.dart';
+
 /// The medium a movie was originally recorded on, which names one of the
 /// built-in presets.
 enum Medium {
@@ -160,6 +162,9 @@ class EnhanceSettings {
     this.clarity = 0,
     this.keepTexture = 0,
     this.grain = 0,
+    this.look = Look.none,
+    this.lookStrength = 100,
+    this.customLut = '',
     this.removeRumble = false,
     this.mainsHum = MainsHum.off,
     this.hissReduction = 0,
@@ -634,6 +639,12 @@ class EnhanceSettings {
       clarity: integer('clarity', defaults.clarity),
       keepTexture: integer('keepTexture', defaults.keepTexture),
       grain: integer('grain', defaults.grain),
+      look: pick('look', Look.values, defaults.look),
+      lookStrength: integer('lookStrength', defaults.lookStrength),
+      customLut: switch (json['customLut']) {
+        final String path => path,
+        _ => defaults.customLut,
+      },
       removeRumble: flag('removeRumble', defaults.removeRumble),
       mainsHum: pick('mainsHum', MainsHum.values, defaults.mainsHum),
       hissReduction: integer('hissReduction', defaults.hissReduction),
@@ -687,6 +698,16 @@ class EnhanceSettings {
   final int keepTexture;
   final int grain;
 
+  /// The filter that gives the finished picture a look.
+  final Look look;
+
+  /// How strongly [look] is applied, from 0 to 100.
+  final int lookStrength;
+
+  /// The `.cube` file that [Look.custom] applies, empty when none was
+  /// chosen. It is kept while another filter is chosen.
+  final String customLut;
+
   final bool removeRumble;
   final MainsHum mainsHum;
   final int hissReduction;
@@ -728,6 +749,9 @@ class EnhanceSettings {
     int? clarity,
     int? keepTexture,
     int? grain,
+    Look? look,
+    int? lookStrength,
+    String? customLut,
     bool? removeRumble,
     MainsHum? mainsHum,
     int? hissReduction,
@@ -769,6 +793,9 @@ class EnhanceSettings {
       clarity: clarity ?? this.clarity,
       keepTexture: keepTexture ?? this.keepTexture,
       grain: grain ?? this.grain,
+      look: look ?? this.look,
+      lookStrength: lookStrength ?? this.lookStrength,
+      customLut: customLut ?? this.customLut,
       removeRumble: removeRumble ?? this.removeRumble,
       mainsHum: mainsHum ?? this.mainsHum,
       hissReduction: hissReduction ?? this.hissReduction,
@@ -811,6 +838,9 @@ class EnhanceSettings {
     'clarity': clarity,
     'keepTexture': keepTexture,
     'grain': grain,
+    'look': look.name,
+    'lookStrength': lookStrength,
+    'customLut': customLut,
     'removeRumble': removeRumble,
     'mainsHum': mainsHum.name,
     'hissReduction': hissReduction,

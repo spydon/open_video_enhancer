@@ -8,6 +8,7 @@ import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
@@ -410,6 +411,157 @@ void main() {
       expect(after.v, closeTo(128, 4));
     },
   );
+
+  group('filters', () {
+    late String colorful;
+
+    setUp(() async {
+      // Bars of strong colors over a gray ramp.
+      colorful = p.join(directory.path, 'colorful.mp4');
+      await ffmpeg([
+        '-f',
+        'lavfi',
+        '-i',
+        'smptebars=size=160x120:rate=20:duration=1',
+        '-c:v',
+        'libx264',
+        '-qp',
+        '0',
+        colorful,
+      ]);
+    });
+
+    Future<({double y, double u, double v, double saturation})> stats(
+      String path,
+    ) async {
+      final result = await Process.run(tools.ffmpeg, [
+        '-v',
+        'error',
+        '-i',
+        path,
+        '-vf',
+        'signalstats,metadata=print:file=-',
+        '-frames:v',
+        '1',
+        '-f',
+        'null',
+        '-',
+      ]);
+      double value(String key) => double.parse(
+        RegExp('$key=([\\d.]+)').firstMatch('${result.stdout}')![1]!,
+      );
+      return (
+        y: value('YAVG'),
+        u: value('UAVG'),
+        v: value('VAVG'),
+        saturation: value('SATAVG'),
+      );
+    }
+
+    Future<String> exportWith(EnhanceSettings settings, String name) async {
+      final output = p.join(directory.path, '$name.mp4');
+      final run = await runner.run(
+        FfmpegCommandBuilder(
+          analysis: VideoAnalysis(info: await analyzer.probe(colorful)),
+          settings: settings,
+          temporaryDirectory: directory.path,
+        ).exportPlan(output),
+      );
+      await run.done;
+      return output;
+    }
+
+    test('every filter is accepted and leaves no file behind', () async {
+      final before = await stats(colorful);
+      for (final look in Look.values.where(
+        (look) => look.usesLut && look != Look.custom,
+      )) {
+        final output = await exportWith(
+          EnhanceSettings(look: look, quality: 100),
+          look.name,
+        );
+        final after = await stats(output);
+        expect(
+          (after.y - before.y).abs() +
+              (after.saturation - before.saturation).abs(),
+          greaterThan(1),
+          reason: '${look.name} changes the picture',
+        );
+      }
+      expect(
+        directory.listSync().where((entry) => entry.path.endsWith('.cube')),
+        isEmpty,
+      );
+    });
+
+    test('black and white leaves no color, and sepia a warm tone', () async {
+      final gray = await stats(
+        await exportWith(
+          const EnhanceSettings(look: Look.neutralBlackAndWhite, quality: 100),
+          'gray',
+        ),
+      );
+      expect(gray.saturation, lessThan(2));
+      final sepia = await stats(
+        await exportWith(
+          const EnhanceSettings(look: Look.sepia, quality: 100),
+          'sepia',
+        ),
+      );
+      expect(sepia.u, lessThan(128));
+      expect(sepia.v, greaterThan(128));
+    });
+
+    test('the strength mixes the filter with the picture', () async {
+      final before = await stats(colorful);
+      Future<double> saturation(int strength) async => (await stats(
+        await exportWith(
+          EnhanceSettings(
+            look: Look.neutralBlackAndWhite,
+            lookStrength: strength,
+            quality: 100,
+          ),
+          'strength_$strength',
+        ),
+      )).saturation;
+      final half = await saturation(50);
+      expect(half, closeTo(before.saturation / 2, before.saturation * 0.1));
+    });
+
+    test('applies a .cube file of the user', () async {
+      final file = File(p.join(directory.path, 'invert.cube'))
+        ..writeAsStringSync(
+          'TITLE "Invert"\nLUT_3D_SIZE 2\n'
+          '1 1 1\n0 1 1\n1 0 1\n0 0 1\n'
+          '1 1 0\n0 1 0\n1 0 0\n0 0 0\n',
+        );
+      final before = await stats(colorful);
+      final inverted = await stats(
+        await exportWith(
+          EnhanceSettings(
+            look: Look.custom,
+            customLut: file.path,
+            quality: 100,
+          ),
+          'inverted',
+        ),
+      );
+      expect(inverted.y, closeTo(235 + 16 - before.y, 6));
+
+      final half = await stats(
+        await exportWith(
+          EnhanceSettings(
+            look: Look.custom,
+            customLut: file.path,
+            lookStrength: 50,
+            quality: 100,
+          ),
+          'half_inverted',
+        ),
+      );
+      expect(half.y, closeTo((235 + 16) / 2, 6));
+    });
+  });
 
   test('exports only the selected range', () async {
     final info = await export(

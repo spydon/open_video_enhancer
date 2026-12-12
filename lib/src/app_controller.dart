@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
@@ -9,6 +10,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
@@ -153,7 +155,9 @@ class AppController extends ChangeNotifier {
   Future<SoundAnalysis?> _measuredSound = Future.value();
   String? _errorMessage;
 
-  var _settings = const EnhanceSettings();
+  late var _settings = EnhanceSettings(
+    customLut: _preferences?.customLut ?? '',
+  );
   Medium? _medium;
   var _strength = Strength.balanced;
   SavedPreset? _savedPreset;
@@ -242,12 +246,18 @@ class AppController extends ChangeNotifier {
     null => true,
   };
 
+  /// Whether the settings can be saved as a preset, which they can once
+  /// they differ from the preset or a built-in preset has a filter.
+  bool get canSavePreset =>
+      isCustomized || (_savedPreset == null && _settings.look != Look.none);
+
+  /// The settings of the preset that was applied last, as they are applied.
   EnhanceSettings? get _presetSettings {
     if (_savedPreset case final saved?) {
-      return saved.settings;
+      return _withLutOf(_settings, saved.settings);
     }
     if (_medium case final medium?) {
-      return _preset(medium, _strength);
+      return _withLookOf(_settings, _preset(medium, _strength));
     }
     return null;
   }
@@ -412,13 +422,13 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// Applies the preset for [medium] and [strength]. The output format is not
-  /// part of a preset and stays as it is.
+  /// Applies the preset for [medium] and [strength]. The output format and
+  /// the filter are not part of a built-in preset and stay as they are.
   void selectPreset(Medium medium, Strength strength) {
     _medium = medium;
     _strength = strength;
     _savedPreset = null;
-    updateSettings(_withOutputOf(_settings, _preset(medium, strength)));
+    updateSettings(_withOutputOf(_settings, _presetSettings!));
     notifyListeners();
   }
 
@@ -426,8 +436,32 @@ class AppController extends ChangeNotifier {
   void selectSavedPreset(SavedPreset preset) {
     _savedPreset = preset;
     _medium = null;
-    updateSettings(_withOutputOf(_settings, preset.settings));
+    updateSettings(_withOutputOf(_settings, _presetSettings!));
     notifyListeners();
+  }
+
+  /// Applies the filter [look]. [Look.custom] applies the `.cube` file that
+  /// was chosen last.
+  void selectLook(Look look) => updateSettings(_settings.copyWith(look: look));
+
+  /// Applies the 3D LUT in the `.cube` file at [path] as the filter, and
+  /// remembers the file for the next launch. A file that holds no 3D LUT is
+  /// reported instead. It is read in the background, as a large LUT takes a
+  /// moment.
+  Future<void> useCustomLut(String path) async {
+    try {
+      await Isolate.run(() {
+        CubeLut.read(path);
+      });
+    } on Exception catch (error) {
+      _errorMessage =
+          'Could not use ${p.basename(path)} as a filter.\n'
+          '${error is FormatException ? error.message : error}';
+      notifyListeners();
+      return;
+    }
+    _preferences?.customLut = path;
+    updateSettings(_settings.copyWith(look: Look.custom, customLut: path));
   }
 
   /// Applies the preset that was applied last again, which drops the
@@ -460,7 +494,10 @@ class AppController extends ChangeNotifier {
     }
     final preset = SavedPreset(
       trimmed,
-      _withOutputOf(const EnhanceSettings(), _settings),
+      _withOutputOf(
+        const EnhanceSettings(),
+        _settings,
+      ).copyWith(customLut: _settings.look == Look.custom ? null : ''),
     );
     final existing = savedPresetNamed(trimmed);
     _storeSavedPresets([
@@ -878,6 +915,30 @@ class AppController extends ChangeNotifier {
       quietPauses: current.quietPauses,
       loudness: current.loudness,
     );
+  }
+
+  /// Returns [settings] with the filter taken from [current].
+  static EnhanceSettings _withLookOf(
+    EnhanceSettings current,
+    EnhanceSettings settings,
+  ) {
+    return settings.copyWith(
+      look: current.look,
+      lookStrength: current.lookStrength,
+      customLut: current.customLut,
+    );
+  }
+
+  /// Returns [settings] with the `.cube` file taken from [current], unless
+  /// [settings] applies a file of its own, so that a preset does not bring
+  /// back a file that was chosen before it.
+  static EnhanceSettings _withLutOf(
+    EnhanceSettings current,
+    EnhanceSettings settings,
+  ) {
+    return settings.look == Look.custom && settings.customLut.isNotEmpty
+        ? settings
+        : settings.copyWith(customLut: current.customLut);
   }
 
   /// Returns [settings] with the output format taken from [current].

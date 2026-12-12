@@ -11,6 +11,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -94,6 +95,24 @@ Future<int> runCommandLine(
     return 64;
   }
 
+  final int? lookStrength;
+  try {
+    lookStrength = _strengthPercent(options.option('filter-strength'));
+  } on FormatException {
+    stderr.writeln('--filter-strength takes a number from 0 to 100.');
+    return 64;
+  }
+  final lut = options.option('lut');
+  final lookName = options.option('filter');
+  if (lut != null && lookName != null && lookName != Look.custom.name) {
+    stderr.writeln('--lut uses the ${Look.custom.name} filter.');
+    return 64;
+  }
+  if (lut != null && !File(lut).existsSync()) {
+    stderr.writeln('$lut does not exist.');
+    return 66;
+  }
+
   final TimeRange range;
   try {
     range = TimeRange(
@@ -132,7 +151,30 @@ Future<int> runCommandLine(
       motionCompensation: motionCompensation,
     );
   }
-  settings = _withOverrides(settings, options.multiOption('set'));
+  settings = _withOverrides(settings, options.multiOption('set')).copyWith(
+    look: lut != null
+        ? Look.custom
+        : lookName == null
+        ? null
+        : Look.values.byName(lookName),
+    lookStrength: lookStrength,
+    customLut: lut == null ? null : p.absolute(lut),
+  );
+  if (settings.look == Look.custom) {
+    if (settings.customLut.isEmpty) {
+      stderr.writeln('The ${Look.custom.name} filter needs a --lut file.');
+      return 64;
+    }
+    try {
+      CubeLut.read(settings.customLut);
+    } on FormatException catch (error) {
+      stderr.writeln('Could not read ${settings.customLut}: ${error.message}');
+      return 65;
+    } on FileSystemException catch (error) {
+      stderr.writeln('Could not read ${settings.customLut}: ${error.message}');
+      return 66;
+    }
+  }
 
   final learnedUpscaling =
       settings.learnedUpscale > 0 && await tools.learnedUpscaling;
@@ -270,6 +312,24 @@ ArgParser commandLineParser() => ArgParser()
     'set',
     help: 'Overrides one setting, for example --set denoise=50.',
     valueHelp: 'name=value',
+  )
+  ..addOption(
+    'filter',
+    allowed: Look.values.map((look) => look.name),
+    help:
+        'A filter that gives the movie a look, applied after the '
+        'enhancement. ${Look.custom.name} applies the file of --lut.',
+    valueHelp: 'name',
+  )
+  ..addOption(
+    'filter-strength',
+    help: 'How strongly the filter is applied, from 0 to 100.',
+    valueHelp: 'percent',
+  )
+  ..addOption(
+    'lut',
+    help: 'A .cube file with a 3D LUT to apply as the filter.',
+    valueHelp: 'file',
   )
   ..addOption('start', help: 'Where to start, in seconds.')
   ..addOption('end', help: 'Where to stop, in seconds.')
@@ -418,6 +478,7 @@ void _describe(
       '${motionCompensation ? '' : ' (motion compensation is not available)'}',
     )
     ..writeln('Learned upscaling: ${_describeUpscaling(settings, builder)}')
+    ..writeln('Filter: ${_describeLook(settings, builder)}')
     ..writeln('Sound: ${_describeSound(analysis)}');
 }
 
@@ -512,6 +573,30 @@ String _describeSound(VideoAnalysis analysis) {
       null => 'no hum',
     },
   ].join(', ');
+}
+
+String _describeLook(EnhanceSettings settings, FfmpegCommandBuilder builder) {
+  if (!builder.appliesLook) {
+    return 'none';
+  }
+  final name = settings.look == Look.custom
+      ? p.basename(settings.customLut)
+      : settings.look.label;
+  return '$name at ${settings.lookStrength} percent';
+}
+
+/// The percentage in [text], null when there is none.
+///
+/// Throws a [FormatException] when it is not a whole number from 0 to 100.
+int? _strengthPercent(String? text) {
+  if (text == null) {
+    return null;
+  }
+  final percent = int.parse(text);
+  if (percent < 0 || percent > 100) {
+    throw FormatException('$percent is not from 0 to 100.');
+  }
+  return percent;
 }
 
 String _secondsOf(Duration duration) =>

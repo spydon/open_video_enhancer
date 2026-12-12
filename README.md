@@ -111,6 +111,8 @@ open-video-enhancer "tape.mov"                         # picks a template, like 
 open-video-enhancer -t vhs "tape.mov"                  # a built-in template or a saved preset
 open-video-enhancer -t film --strength strong "reel.mp4"
 open-video-enhancer -s settings.json -o "clean.mp4" "tape.mov"
+open-video-enhancer --filter super8 --filter-strength 70 "reel.mp4"
+open-video-enhancer --lut "my look.cube" "tape.mov"     # your own 3D LUT as the filter
 ```
 
 `--template` (`-t`) takes a built-in template (`film`, `film16`, `vhs`,
@@ -160,6 +162,9 @@ and trims are percentages of the picture from 0 to 15:
 | `codec`                                              | Export format › Format                     | `h264`, `hevc`, `h264Hardware`, `hevcHardware`, `proRes`    |
 | `quality`                                            | Export format › Quality                    | amount                                                      |
 | `speed`                                              | Export format › Encoding                   | `fast`, `balanced`, `slow`                                  |
+| `look`                                               | Filter › Filter                            | `none` or a filter, see [Filters](#filters)                 |
+| `lookStrength`                                       | Filter › Strength                          | amount                                                      |
+| `customLut`                                          | Filter › Your own LUT file                 | the path of a `.cube` file, used by `custom`                |
 
 A preset saved in the app, with its `name` and `settings`, works as a settings
 file too.
@@ -181,7 +186,9 @@ dart run bin/enhance.dart -t dv --start 60 --end 90 --compare "clip.mov"
 `--set name=value` changes one setting on top of the template or the settings
 file and can be given several times, `--start` and `--end` limit the part that
 is enhanced, in seconds, `--compare` writes the original and the enhanced
-picture side by side, and `--print-command` prints the FFmpeg commands instead
+picture side by side, `--filter` and `--filter-strength` choose a filter and
+how strongly it is applied, `--lut` applies a `.cube` file as the filter, and
+`--print-command` prints the FFmpeg commands instead
 of running them. `--help` (`-h`) lists every option.
 
 It prints what it found in the movie and, in a terminal, the progress of every
@@ -214,6 +221,7 @@ for example). The settings are then applied in this order:
 | Detail    | Clarity, height                      | `unsharp`, `scale` (Lanczos)                    |
 | Detail    | Learned upscaling                    | Real-ESRGAN, mixed with the Lanczos enlargement |
 | Detail    | Sharpen                              | `cas`                                           |
+| Filter    | Filter and its strength              | `lut3d`, `vignette`, `crop`                     |
 | Character | Add grain                            | `noise`, `gblur`, `blend`                       |
 | Sound     | Rumble, mains hum, line whistle      | `highpass`, `bandreject`                        |
 | Sound     | Hiss, quiet the pauses               | `afftdn` with a measured noise profile, `agate` |
@@ -250,6 +258,29 @@ Keeping the character of the medium is the point of the "Character" settings:
 grain" lays fine grain over the scaled picture so that it does not look
 plastic, and "Original cadence" restores the frame rate the camera recorded at
 instead of inventing new frames.
+
+## Filters
+
+Filters give the finished movie a look, like the filters of a photo app. They
+run after every other step, so noise removal and color restoration see the
+original picture, and the preview shows them right away. The strength mixes
+the look with the picture as it would be without it.
+
+| Group           | Filters (`look` value)                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| Warm            | Golden hour (`goldenHour`), Sepia (`sepia`), Sunset (`sunset`)                                                  |
+| Cool            | Nordic (`nordic`), Moonlight (`moonlight`), Arctic (`arctic`)                                                   |
+| Vintage         | Faded (`faded`), Super 8 (`super8`), 1970s (`seventies`), Instant photo (`instant`)                             |
+| Film            | Slide film (`slideFilm`), Negative film (`negativeFilm`), Cross-processed (`crossProcessed`)                    |
+| Black and white | Neutral (`neutralBlackAndWhite`), High contrast (`highContrastBlackAndWhite`), Silvery (`silvery`), Noir (`noir`) |
+| Cinematic       | Teal and orange (`tealAndOrange`), Bleach bypass (`bleachBypass`)                                               |
+| Vivid           | Punchy (`punchy`)                                                                                              |
+| Custom          | Your own LUT file (`custom`), a 3D LUT in a `.cube` file                                                       |
+
+Every color grade is computed by the application and applied as a 3D LUT.
+Super 8 also adds a vignette, grain and the weave of a film gate, and Instant
+photo and Noir add a vignette. The `.cube` file of the custom filter is
+remembered for the next launch.
 
 ## Presets
 

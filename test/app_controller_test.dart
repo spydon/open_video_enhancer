@@ -7,6 +7,7 @@ import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/export_queue.dart';
@@ -195,6 +196,17 @@ void main() {
       await settle();
       expect(controller.frame, isNot(before));
       expect(controller.isRenderingFrame, isFalse);
+    });
+
+    test('a filter renders a new preview with it', () async {
+      final runs = runner.runs.length;
+      controller.selectLook(Look.goldenHour);
+      await settle();
+      expect(runner.runs, hasLength(runs + 1));
+      expect(
+        runner.runs.last.plan.preparedFiles.keys.single,
+        endsWith('.cube'),
+      );
     });
 
     test('does not render again when only the export format changes', () async {
@@ -846,6 +858,93 @@ void main() {
       controller.revertToPreset();
       expect(controller.settings, preset.settings);
       expect(controller.isCustomized, isFalse);
+    });
+
+    test('keep the filter for a built-in preset', () {
+      controller
+        ..selectLook(Look.sepia)
+        ..updateSettings(controller.settings.copyWith(lookStrength: 40));
+      expect(controller.isCustomized, isFalse);
+      expect(controller.canSavePreset, isTrue);
+
+      controller.selectPreset(.dv, .strong);
+      expect(controller.settings.look, Look.sepia);
+      expect(controller.settings.lookStrength, 40);
+      expect(controller.isCustomized, isFalse);
+
+      controller.updateSettings(controller.settings.copyWith(denoise: 3));
+      controller.revertToPreset();
+      expect(controller.settings.look, Look.sepia);
+      expect(controller.settings.denoise, isNot(3));
+    });
+
+    test('save the filter and apply it with the preset', () {
+      controller.selectLook(Look.noir);
+      final noir = controller.savePreset('Noir tapes');
+      expect(noir.settings.look, Look.noir);
+      expect(preferences.presets.single.settings.look, Look.noir);
+
+      controller.selectLook(Look.none);
+      expect(controller.isCustomized, isTrue);
+      controller.selectSavedPreset(noir);
+      expect(controller.settings.look, Look.noir);
+      expect(controller.isCustomized, isFalse);
+    });
+
+    String cube(String name, [String text = '']) {
+      final path = p.join(directory.path, name);
+      File(path).writeAsStringSync(
+        text.isEmpty ? 'LUT_3D_SIZE 2\n${'1 1 1\n' * 8}' : text,
+      );
+      return path;
+    }
+
+    test('remember the .cube file of the custom filter', () async {
+      final first = cube('first.cube');
+      await controller.useCustomLut(first);
+      controller.selectLook(Look.punchy);
+      final punchy = controller.savePreset('Punchy');
+      expect(punchy.settings.customLut, isEmpty);
+
+      final mine = cube('mine.cube');
+      await controller.useCustomLut(mine);
+      expect(controller.settings.look, Look.custom);
+      expect(controller.settings.customLut, mine);
+      expect(preferences.customLut, mine);
+
+      controller.selectSavedPreset(punchy);
+      expect(controller.settings.look, Look.punchy);
+      expect(controller.settings.customLut, mine, reason: 'Chosen last');
+      expect(controller.isCustomized, isFalse);
+
+      final restarted = withPreferences();
+      addTearDown(restarted.dispose);
+      expect(restarted.settings.customLut, mine);
+      expect(restarted.settings.look, Look.none);
+    });
+
+    test('save the .cube file of a preset that applies it', () async {
+      final own = cube('own.cube');
+      await controller.useCustomLut(own);
+      final preset = controller.savePreset('Own');
+      await controller.useCustomLut(cube('other.cube'));
+
+      controller.selectSavedPreset(preset);
+      expect(controller.settings.look, Look.custom);
+      expect(controller.settings.customLut, own);
+    });
+
+    test('refuse a file that holds no 3D LUT', () async {
+      final broken = cube('broken.cube', 'LUT_1D_SIZE 2\n0 0 0\n1 1 1\n');
+      await controller.useCustomLut(broken);
+      expect(controller.settings.look, isNot(Look.custom));
+      expect(preferences.customLut, isNull);
+      expect(controller.errorMessage, contains('broken.cube'));
+      expect(controller.errorMessage, contains('1D LUT'));
+
+      await controller.useCustomLut(p.join(directory.path, 'gone.cube'));
+      expect(controller.errorMessage, contains('gone.cube'));
+      expect(preferences.customLut, isNull);
     });
 
     test('can be deleted, which keeps the settings', () {

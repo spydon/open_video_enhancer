@@ -8,6 +8,7 @@ import 'package:open_video_enhancer/src/app.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/file_dialogs.dart';
 import 'package:open_video_enhancer/src/ui/setting_controls.dart';
@@ -540,6 +541,81 @@ void main() {
     await tester.tap(pauses);
     await tester.pump();
     expect(controller.settings.quietPauses, isTrue);
+  });
+
+  testWidgets('applies a filter and its strength from the last section', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    await tester.pumpAndSettle();
+    final filter = find.byType(LookSetting);
+    await tester.scrollUntilVisible(
+      filter,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsPanel),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    final strength = find.widgetWithText(AmountSetting, 'Strength');
+    expect(
+      tester.widget<AmountSetting>(strength).enabled,
+      isFalse,
+      reason: 'Nothing to strengthen without a filter',
+    );
+
+    await tester.tap(find.descendant(of: filter, matching: find.text('None')));
+    await tester.pumpAndSettle();
+    expect(find.text('Warm'), findsOneWidget);
+    await tester.tap(find.text('Sepia').last);
+    await tester.pumpAndSettle();
+    expect(controller.settings.look, Look.sepia);
+    expect(tester.widget<AmountSetting>(strength).enabled, isTrue);
+
+    Future<void> choose(String label, {bool isHeading = false}) async {
+      await tester.tap(
+        find.descendant(of: filter, matching: find.byType(Text)).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(label),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      if (isHeading) {
+        // A heading can not be chosen and leaves the list open.
+        expect(find.text(label), findsOneWidget);
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+    }
+
+    await choose('Black and white', isHeading: true);
+    expect(controller.settings.look, Look.sepia, reason: 'A heading');
+    await choose('Your own LUT file');
+    expect(controller.settings.look, Look.sepia, reason: 'No file chosen');
+
+    dialogs.lut = p.join(directory.path, 'mine.cube');
+    File(dialogs.lut!).writeAsStringSync('LUT_3D_SIZE 2\n${'1 1 1\n' * 8}');
+    await choose('Your own LUT file');
+    // The file is read in the background.
+    await tester.runAsync(() async {
+      for (var i = 0; i < 100 && controller.settings.look != Look.custom; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(controller.settings.look, Look.custom);
+    expect(controller.settings.customLut, dialogs.lut);
+    expect(find.text('mine.cube'), findsOneWidget);
+    expect(find.text('Change file'), findsOneWidget);
   });
 
   testWidgets('explains that a silent movie has no sound to clean', (

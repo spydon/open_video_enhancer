@@ -1,16 +1,28 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
+import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/ui/format.dart';
 import 'package:open_video_enhancer/src/ui/setting_controls.dart';
+import 'package:path/path.dart' as p;
 
 /// The column with every enhancement setting.
 class SettingsPanel extends StatelessWidget {
-  const SettingsPanel({required this.controller, super.key});
+  const SettingsPanel({
+    required this.controller,
+    required this.onPickLut,
+    super.key,
+  });
 
   final AppController controller;
+
+  /// Asks for the `.cube` file of the custom filter, null when none was
+  /// chosen.
+  final Future<String?> Function() onPickLut;
 
   @override
   Widget build(BuildContext context) {
@@ -354,7 +366,153 @@ class SettingsPanel extends StatelessWidget {
             ),
           ],
         ),
+        LookSection(controller: controller, onPickLut: onPickLut),
       ],
+    );
+  }
+}
+
+/// The filter that gives the finished picture a look, and how strongly it
+/// is applied.
+class LookSection extends StatelessWidget {
+  const LookSection({
+    required this.controller,
+    required this.onPickLut,
+    super.key,
+  });
+
+  final AppController controller;
+  final Future<String?> Function() onPickLut;
+
+  Future<void> _pickLut() async {
+    final path = await onPickLut();
+    if (path != null) {
+      await controller.useCustomLut(path);
+    }
+  }
+
+  /// Applies [look], and asks for a file first when the custom filter has
+  /// none or the one chosen last is gone.
+  void _select(Look look) {
+    final file = controller.settings.customLut;
+    if (look == Look.custom && (file.isEmpty || !File(file).existsSync())) {
+      _pickLut();
+    } else {
+      controller.selectLook(look);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = controller.settings;
+    final look = settings.look;
+    final file = settings.customLut;
+    return SettingsSection(
+      title: 'Filter',
+      icon: Icons.photo_filter_outlined,
+      children: [
+        LookSetting(value: look, onChanged: _select),
+        AmountSetting(
+          label: 'Strength',
+          help: 'How strongly the filter is applied.',
+          unit: ' %',
+          value: settings.lookStrength.toDouble(),
+          enabled: look != Look.none,
+          onChanged: (v) => controller.updateSettings(
+            settings.copyWith(lookStrength: v.round()),
+          ),
+        ),
+        if (look == Look.custom)
+          Row(
+            children: [
+              Expanded(
+                child: SettingNote(
+                  file.isEmpty ? 'No file chosen.' : p.basename(file),
+                ),
+              ),
+              TextButton(
+                onPressed: _pickLut,
+                child: Text(file.isEmpty ? 'Choose file' : 'Change file'),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// The list of filters, grouped under headings, with None first.
+class LookSetting extends StatelessWidget {
+  const LookSetting({required this.value, required this.onChanged, super.key});
+
+  final Look value;
+  final ValueChanged<Look> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final heading = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.primary,
+    );
+    final entries = <(Object, Widget, Widget)>[
+      for (final group in [null, ...LookGroup.values]) ...[
+        if (group != null)
+          (group, Text(group.label, style: heading), const SizedBox.shrink()),
+        for (final look in Look.values)
+          if (look.group == group)
+            (
+              look,
+              Padding(
+                padding: EdgeInsets.only(left: group == null ? 0 : 12),
+                child: Text(look.label, overflow: TextOverflow.ellipsis),
+              ),
+              Text(look.label, overflow: TextOverflow.ellipsis),
+            ),
+      ],
+    ];
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 128,
+            child: Tooltip(
+              message:
+                  'Gives the finished picture a look. It is applied after '
+                  'every other setting and shows in the preview.',
+              waitDuration: const Duration(milliseconds: 400),
+              child: Text('Filter', style: theme.textTheme.bodyMedium),
+            ),
+          ),
+          Expanded(
+            child: DropdownButton<Object>(
+              value: value,
+              isDense: true,
+              isExpanded: true,
+              alignment: AlignmentDirectional.centerEnd,
+              underline: const SizedBox.shrink(),
+              style: theme.textTheme.bodyMedium,
+              selectedItemBuilder: (context) => [
+                for (final (_, _, selected) in entries)
+                  Align(alignment: Alignment.centerRight, child: selected),
+              ],
+              items: [
+                for (final (choice, child, _) in entries)
+                  DropdownMenuItem(
+                    value: choice,
+                    enabled: choice is Look,
+                    child: child,
+                  ),
+              ],
+              onChanged: (choice) {
+                if (choice is Look) {
+                  onChanged(choice);
+                }
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -619,13 +777,15 @@ class PresetSelector extends StatelessWidget {
                         controller.selectPreset(medium, selection.single),
             ),
           ],
-          if (controller.isCustomized)
+          if (controller.canSavePreset)
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  'Adjusted by hand',
+                  controller.isCustomized
+                      ? 'Adjusted by hand'
+                      : 'With a filter',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -634,7 +794,7 @@ class PresetSelector extends StatelessWidget {
                   alignment: MainAxisAlignment.end,
                   overflowAlignment: OverflowBarAlignment.end,
                   children: [
-                    if (hasPreset)
+                    if (hasPreset && controller.isCustomized)
                       TextButton(
                         onPressed: controller.revertToPreset,
                         child: const Text('Back to preset'),

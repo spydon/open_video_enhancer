@@ -229,6 +229,7 @@ class FakeRunner implements FfmpegRunner {
 
 class FakeDialogs implements FileDialogs {
   String? movie;
+  String? lut;
   String? saveLocation;
   String? directory;
   String? suggestedName;
@@ -237,6 +238,9 @@ class FakeDialogs implements FileDialogs {
 
   @override
   Future<String?> pickMovie() async => movie;
+
+  @override
+  Future<String?> pickLut() async => lut;
 
   @override
   Future<String?> pickSaveLocation({

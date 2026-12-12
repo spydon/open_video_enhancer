@@ -210,16 +210,17 @@ class _HomePageState extends State<HomePage> {
           )
         : controller.sourcePath == null
         ? WelcomeView(onOpen: _open)
-        : _Workspace(controller: controller);
+        : _Workspace(controller: controller, onPickLut: dialogs.pickLut);
   }
 }
 
 class _Workspace extends StatelessWidget {
-  const _Workspace({required this.controller});
+  const _Workspace({required this.controller, required this.onPickLut});
 
   static const _settingsWidth = 400.0;
 
   final AppController controller;
+  final Future<String?> Function() onPickLut;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +238,7 @@ class _Workspace extends StatelessWidget {
         const VerticalDivider(width: 1),
         SizedBox(
           width: _settingsWidth,
-          child: SettingsPanel(controller: controller),
+          child: SettingsPanel(controller: controller, onPickLut: onPickLut),
         ),
       ],
     );
