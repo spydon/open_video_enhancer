@@ -125,6 +125,12 @@ h3 {
   color: var(--text);
 }
 
+.site-header nav .source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .film {
   position: relative;
   background: var(--frame);
