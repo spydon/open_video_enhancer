@@ -1,3 +1,9 @@
+## 1.9.0+15
+
+ - **FIX**: only add the Ubuntu archive when apt-get update loaded none. ([9b45e6e8](https://github.com/spydon/open_video_enhancer/commit/9b45e6e83d468ceab7c525291ae6b74fcad6bdec))
+ - **FEAT**: publish the Linux archive to the AUR as open-video-enhancer-bin. ([f4bacdad](https://github.com/spydon/open_video_enhancer/commit/f4bacdad08aee331d9493ee17c362ceaa32997ff))
+ - **FEAT**: publish the macOS application to a Homebrew tap. ([597d41b4](https://github.com/spydon/open_video_enhancer/commit/597d41b4a00db324ab5d98825a6daa3c56c86125))
+
 ## 1.8.0+14
 
  - **FIX**(macos): sign the application without get-task-allow so Apple notarizes it. ([4c72a366](https://github.com/spydon/open_video_enhancer/commit/4c72a366a48cfb96fb598914b702739213ef8ee7))
