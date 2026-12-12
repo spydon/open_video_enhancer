@@ -1,3 +1,12 @@
+## 1.10.0+16
+
+ - **FIX**: build the Flatpak on the runner, as the Flatpak container cannot update its runtime. ([eeca834c](https://github.com/spydon/open_video_enhancer/commit/eeca834c0050120490ab89a260b22e0a10bb783b))
+ - **FIX**: only add the Ubuntu archive when apt-get update loaded none. ([9b45e6e8](https://github.com/spydon/open_video_enhancer/commit/9b45e6e83d468ceab7c525291ae6b74fcad6bdec))
+ - **FEAT**: show icons next to every link in the website header. ([6ad27e1e](https://github.com/spydon/open_video_enhancer/commit/6ad27e1ed33c3f9c94038f4e35d22e8e79c748b4))
+ - **FEAT**: show the GitHub logo next to the Source code link in the website header. ([0c54ff4e](https://github.com/spydon/open_video_enhancer/commit/0c54ff4e24bf362a8ddbf7fd27a975598fde7eab))
+ - **FEAT**: publish the Linux archive to the AUR as open-video-enhancer-bin. ([f4bacdad](https://github.com/spydon/open_video_enhancer/commit/f4bacdad08aee331d9493ee17c362ceaa32997ff))
+ - **FEAT**: publish the macOS application to a Homebrew tap. ([597d41b4](https://github.com/spydon/open_video_enhancer/commit/597d41b4a00db324ab5d98825a6daa3c56c86125))
+
 ## 1.9.0+15
 
  - **FIX**: only add the Ubuntu archive when apt-get update loaded none. ([9b45e6e8](https://github.com/spydon/open_video_enhancer/commit/9b45e6e83d468ceab7c525291ae6b74fcad6bdec))
