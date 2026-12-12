@@ -57,7 +57,9 @@ install.
 - Linux: install it from [Flathub](https://flathub.org/apps/org.openvideoenhancer.OpenVideoEnhancer)
   with `flatpak install flathub org.openvideoenhancer.OpenVideoEnhancer`, from
   the [Snap Store](https://snapcraft.io/open-video-enhancer) with
-  `sudo snap install open-video-enhancer`, or install the Debian package with
+  `sudo snap install open-video-enhancer`, on Arch Linux from the
+  [AUR](https://aur.archlinux.org/packages/open-video-enhancer-bin) with
+  `yay -S open-video-enhancer-bin`, or install the Debian package with
   `sudo apt install ./Open-Video-Enhancer-*-linux-amd64.deb`. The AppImage and
   the archive work anywhere: make the AppImage executable with
   `chmod +x Open_Video_Enhancer-*.AppImage` and start it, or extract the archive
@@ -69,7 +71,8 @@ install.
   ordinary enlargement is used.
 
 Installed from Flathub, the Snap Store or the Microsoft Store, the application
-is updated by them, and installed with Homebrew, `brew upgrade` updates it.
+is updated by them, installed with Homebrew, `brew upgrade` updates it, and
+installed from the AUR, your AUR helper updates it.
 Otherwise, when the application opens it asks GitHub for the latest release and shows a
 notice with a download link when a newer version exists. Nothing about you or
 your movies is sent, and without a connection the check is skipped silently.
@@ -338,6 +341,14 @@ desktop entry and the AppStream metainfo are in [linux/packaging](linux/packagin
   secret from `snapcraft export-login --snaps open-video-enhancer --acls
   package_access,package_push,package_update,package_release -`, and the name
   `open-video-enhancer` registered with `snapcraft register`.
+- `tool/aur_package.sh` writes the PKGBUILD of the
+  [open-video-enhancer-bin](https://aur.archlinux.org/packages/open-video-enhancer-bin)
+  AUR package from [linux/packaging/aur/PKGBUILD](linux/packaging/aur/PKGBUILD),
+  with the archive as its source. For releases that are not prereleases, the
+  release workflow builds and installs the package in an Arch Linux container
+  and pushes the PKGBUILD and `.SRCINFO` to the AUR. This needs an
+  `AUR_SSH_PRIVATE_KEY` secret: the private half of an SSH key whose public
+  half is added to the AUR account that maintains the package.
 
 Without these secrets the publishing is skipped with a warning. Inside a
 Flatpak or a Snap the application does not ask GitHub for updates.

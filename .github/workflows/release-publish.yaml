@@ -687,3 +687,100 @@ jobs:
           fi
           git commit -m "open-video-enhancer ${VERSION%%+*}"
           git push
+
+  publish-aur:
+    name: Publish to the AUR
+    needs: [tag, release]
+    if: needs.tag.outputs.prerelease != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    container:
+      image: archlinux:base-devel
+    env:
+      AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+      AUR_PACKAGE: open-video-enhancer-bin
+      # The ED25519 host key of aur.archlinux.org, SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4.
+      AUR_HOST_KEY: aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN
+      VERSION: ${{ needs.tag.outputs.version }}
+      ARCHIVE: ${{ needs.tag.outputs.linux }}
+    steps:
+      - name: Check for the AUR SSH key
+        id: credentials
+        run: |
+          if [[ -z "$AUR_SSH_PRIVATE_KEY" ]]; then
+            echo "::warning::The AUR_SSH_PRIVATE_KEY secret is not set, so the AUR package is not updated."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install git and ssh
+        if: steps.credentials.outputs.present == 'true'
+        run: pacman -Syu --noconfirm --needed git openssh
+      - uses: actions/checkout@v7
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v8
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          name: linux-archive
+          path: ${{ runner.temp }}/archive
+      - name: Clone the AUR package
+        if: steps.credentials.outputs.present == 'true'
+        run: |
+          ssh_dir="$RUNNER_TEMP/ssh"
+          mkdir -p "$ssh_dir"
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$AUR_HOST_KEY" > "$ssh_dir/known_hosts"
+          chmod 700 "$ssh_dir"
+          chmod 600 "$ssh_dir/key"
+          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
+          echo "GIT_SSH_COMMAND=$GIT_SSH_COMMAND" >> "$GITHUB_ENV"
+          git config --global --add safe.directory '*'
+          # A package that does not exist yet clones as an empty repository,
+          # and the first push creates it.
+          git clone "ssh://aur@aur.archlinux.org/$AUR_PACKAGE.git" "$RUNNER_TEMP/aur"
+      - name: Write the PKGBUILD and .SRCINFO
+        if: steps.credentials.outputs.present == 'true'
+        run: |
+          aur="$RUNNER_TEMP/aur"
+          tool/aur_package.sh "$aur" "$RUNNER_TEMP/archive/$ARCHIVE" "$VERSION"
+          # makepkg refuses to run as root.
+          useradd --create-home builder
+          build="$RUNNER_TEMP/aur-build"
+          mkdir -p "$build"
+          cp "$aur/PKGBUILD" "$aur/LICENSE" "$RUNNER_TEMP/archive/$ARCHIVE" "$build/"
+          chown -R builder: "$build"
+          (cd "$build" && runuser -u builder -- makepkg --printsrcinfo > "$aur/.SRCINFO")
+          cat "$aur/.SRCINFO"
+      - name: Build the package with the released archive
+        if: steps.credentials.outputs.present == 'true'
+        working-directory: ${{ runner.temp }}/aur-build
+        run: |
+          runuser -u builder -- makepkg --nodeps --noconfirm
+          package=$(ls "$AUR_PACKAGE"-*.pkg.tar.zst)
+          bsdtar -tf "$package" > contents.txt
+          for file in usr/bin/open-video-enhancer opt/open-video-enhancer/open_video_enhancer \
+            opt/open-video-enhancer/helpers/ffmpeg usr/share/applications/org.openvideoenhancer.OpenVideoEnhancer.desktop \
+            "usr/share/licenses/$AUR_PACKAGE/LICENSE"; do
+            grep -qx "$file" contents.txt || { echo "::error::The package has no $file"; exit 1; }
+          done
+          pacman -U --noconfirm "$package"
+          missing=$(ldd /opt/open-video-enhancer/open_video_enhancer | grep 'not found' || true)
+          [[ -z "$missing" ]] || { echo "::error::The dependencies do not provide: $missing"; exit 1; }
+      - name: Push the update to the AUR
+        if: steps.credentials.outputs.present == 'true'
+        working-directory: ${{ runner.temp }}/aur
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO LICENSE
+          if git diff --cached --quiet; then
+            echo "The AUR package already installs $VERSION"
+            exit 0
+          fi
+          git commit -m "Update to $VERSION"
+          # The AUR only accepts the master branch.
+          git push origin HEAD:master
