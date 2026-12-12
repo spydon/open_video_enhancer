@@ -1,3 +1,8 @@
+## 1.8.0+14
+
+ - **FIX**(macos): sign the application without get-task-allow so Apple notarizes it. ([4c72a366](https://github.com/spydon/open_video_enhancer/commit/4c72a366a48cfb96fb598914b702739213ef8ee7))
+ - **FEAT**: sign the macOS application with a Developer ID and notarize the DMG. ([b3243dce](https://github.com/spydon/open_video_enhancer/commit/b3243dce592cfdcf72ebdef4359f1a63f385169a))
+
 ## 1.7.0+13
 
  - **FEAT**: sign the macOS application with a Developer ID and notarize the DMG. ([b3243dce](https://github.com/spydon/open_video_enhancer/commit/b3243dce592cfdcf72ebdef4359f1a63f385169a))
