@@ -745,7 +745,13 @@ jobs:
           git config --global --add safe.directory '*'
           # A package that does not exist yet clones as an empty repository,
           # and the first push creates it.
-          git clone "ssh://aur@aur.archlinux.org/$AUR_PACKAGE.git" "$RUNNER_TEMP/aur"
+          # The AUR sometimes resets the connection, so try a few times.
+          for attempt in 1 2 3; do
+            git clone "ssh://aur@aur.archlinux.org/$AUR_PACKAGE.git" "$RUNNER_TEMP/aur" && break
+            [[ $attempt -lt 3 ]] || exit 1
+            rm -rf "$RUNNER_TEMP/aur"
+            sleep 30
+          done
       - name: Write the PKGBUILD and .SRCINFO
         if: steps.credentials.outputs.present == 'true'
         run: |
@@ -787,4 +793,8 @@ jobs:
           fi
           git commit -m "Update to $VERSION"
           # The AUR only accepts the master branch.
-          git push origin HEAD:master
+          for attempt in 1 2 3; do
+            git push origin HEAD:master && break
+            [[ $attempt -lt 3 ]] || exit 1
+            sleep 30
+          done
