@@ -19,10 +19,13 @@ if [[ $# -eq 0 || $1 == -h || $1 == --help ]]; then
   exit 0
 fi
 
-sources=(/etc/apt/sources.list /etc/apt/sources.list.d/*)
-if ! grep -sqE '(archive|ports|security)\.ubuntu\.com' "${sources[@]}"; then
-  # shellcheck source=/dev/null
-  codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+# shellcheck source=/dev/null
+codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+
+# Mirrors can be configured in ways a look at the sources files misses (such as
+# mirror+file:/etc/apt/apt-mirrors.txt), so check what apt-get update loaded.
+sudo apt-get update
+if ! apt-cache policy | grep -q "o=Ubuntu,a=$codename,"; then
   case "$(dpkg --print-architecture)" in
     amd64 | i386)
       archive=http://archive.ubuntu.com/ubuntu
@@ -33,7 +36,7 @@ if ! grep -sqE '(archive|ports|security)\.ubuntu\.com' "${sources[@]}"; then
       security=$archive
       ;;
   esac
-  echo "The apt sources have no Ubuntu archive, adding $archive for $codename"
+  echo "apt-get update loaded no Ubuntu archive, adding $archive for $codename"
   sudo tee /etc/apt/sources.list.d/ubuntu-archive.sources >/dev/null <<SOURCES
 Types: deb
 URIs: $archive
@@ -47,7 +50,7 @@ Suites: $codename-security
 Components: main restricted universe multiverse
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 SOURCES
+  sudo apt-get update
 fi
 
-sudo apt-get update
 sudo apt-get install -y "$@"
