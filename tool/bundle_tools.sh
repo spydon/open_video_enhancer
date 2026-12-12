@@ -66,10 +66,14 @@ identity=${MACOS_SIGNING_IDENTITY:--}
 if [[ "$identity" == - ]]; then
   sign=(codesign --force --sign - --timestamp=none)
   preserve=--preserve-metadata=identifier,entitlements,flags,runtime
+  app_entitlements=("$preserve")
   helper_entitlements=()
 else
   sign=(codesign --force --sign "$identity" --timestamp --options runtime)
   preserve=--preserve-metadata=identifier,entitlements
+  # The ad hoc signature from the Flutter build carries get-task-allow, which notarization refuses, so the
+  # application gets the entitlements of the release configuration instead of keeping its own.
+  app_entitlements=(--preserve-metadata=identifier --entitlements "$root/macos/Runner/Release.entitlements")
   # The standalone helpers (ffmpeg, vspipe, Python and so on) run under the hardened runtime too and
   # get the same exceptions as the python.org builds of Python.
   helper_entitlements=(--entitlements "$root/tool/macos_helpers.entitlements")
@@ -113,9 +117,13 @@ echo "Signed $signed Mach-O files individually"
 for bundle in ${nested_bundles[@]+"${nested_bundles[@]}"}; do
   "${sign[@]}" "$preserve" "$bundle"
 done
-"${sign[@]}" "$preserve" "$app"
+"${sign[@]}" "${app_entitlements[@]}" "$app"
 
-[[ "$(entitlements_of "$app")" == "$entitlements_before" ]] || fail "the entitlements of $app changed while signing"
+if [[ "$identity" == - ]]; then
+  [[ "$(entitlements_of "$app")" == "$entitlements_before" ]] || fail "the entitlements of $app changed while signing"
+elif entitlements_of "$app" | grep -q get-task-allow; then
+  fail "$app still has the get-task-allow entitlement, which notarization refuses"
+fi
 codesign --verify --deep --strict --verbose=2 "$app"
 if [[ "$identity" != - ]]; then
   codesign --display --verbose=2 "$app" 2>&1 | grep -q 'flags=.*runtime' || fail "$app is not signed with the hardened runtime"
