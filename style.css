@@ -117,18 +117,15 @@ h3 {
 }
 
 .site-header nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   color: var(--muted);
   text-decoration: none;
 }
 
 .site-header nav a:hover {
   color: var(--text);
-}
-
-.site-header nav .source-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
 }
 
 .film {
