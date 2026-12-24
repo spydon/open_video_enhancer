@@ -575,6 +575,51 @@ jobs:
           sudo snap install snapcraft --classic
           snapcraft upload --release="$CHANNEL" "$SNAP_FILE"
 
+  publish-microsoft-store:
+    name: Publish to the Microsoft Store
+    needs: [tag, build-store, release]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+      AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+      AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+      SELLER_ID: ${{ secrets.SELLER_ID }}
+      PRODUCT_ID: 9N6G5T27PNX4
+      PACKAGE: ${{ needs.tag.outputs.store }}
+    steps:
+      - name: Check for the Partner Center credentials
+        id: credentials
+        run: |
+          if [[ -z "$AZURE_AD_TENANT_ID" || -z "$AZURE_AD_APPLICATION_CLIENT_ID" || -z "$AZURE_AD_APPLICATION_SECRET" || -z "$SELLER_ID" ]]; then
+            echo "::warning::The AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET and SELLER_ID secrets are not all set, so the Microsoft Store is not updated."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v8
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          name: microsoft-store-package
+      - uses: microsoft/microsoft-store-apppublisher@v1.4
+        if: steps.credentials.outputs.present == 'true'
+        with:
+          version: v0.4.5
+      - name: Submit the package to the Microsoft Store
+        if: steps.credentials.outputs.present == 'true'
+        run: |
+          msstore reconfigure \
+            --tenantId "$AZURE_AD_TENANT_ID" \
+            --sellerId "$SELLER_ID" \
+            --clientId "$AZURE_AD_APPLICATION_CLIENT_ID" \
+            --clientSecret "$AZURE_AD_APPLICATION_SECRET"
+          msstore publish "$PACKAGE" --appId "$PRODUCT_ID" --replacePackages --uploadTimeout 1800
+
   publish-flathub:
     name: Publish to Flathub
     needs: [tag, release]

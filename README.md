@@ -468,8 +468,15 @@ from [windows/installer.iss](windows/installer.iss). On Windows, in Git Bash,
 prepared with `tool/bundle_tools.sh`.
 
 For the Microsoft Store, the release workflow also builds an MSIX package and
-keeps it as the `microsoft-store-package` artifact of the run, ready to upload
-in Partner Center, where the Store signs it. That build is made with
+keeps it as the `microsoft-store-package` artifact of the run. It then submits
+the package with the [Microsoft Store Developer CLI](https://github.com/microsoft/msstore-cli),
+and the Store signs and publishes it when it passes certification. This needs
+the secrets `AZURE_AD_TENANT_ID`, `AZURE_AD_APPLICATION_CLIENT_ID` and
+`AZURE_AD_APPLICATION_SECRET` of a Microsoft Entra application with the Manager
+role in Partner Center, and `SELLER_ID`. Without them the submission is skipped
+with a warning, and the artifact can be uploaded in Partner Center by hand. A
+submission replaces one that is still pending, and leaves the texts of the
+listing as they are. The package is built with
 `--dart-define=OPEN_VIDEO_ENHANCER_MICROSOFT_STORE=true`, which leaves updates
 to the Store instead of checking GitHub. It needs the repository variables
 `MICROSOFT_STORE_IDENTITY_NAME`, `MICROSOFT_STORE_PUBLISHER` and
