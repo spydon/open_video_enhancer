@@ -1,3 +1,7 @@
+## 1.12.1
+
+ - **FIX**: keep the macOS command line running after its window is hidden. ([750b8720](https://github.com/spydon/open_video_enhancer/commit/750b8720f35ae3e56824f69aec8a7e1d01638b8c))
+
 ## 1.12.0
 
  - **FIX**: keep the progress moving while the last step of an export starts. ([ff919551](https://github.com/spydon/open_video_enhancer/commit/ff919551a7553b3c55a737aa160df653abe5ebc8))
