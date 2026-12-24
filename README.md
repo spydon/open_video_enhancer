@@ -232,6 +232,7 @@ for example). The settings are then applied in this order:
 | Cleanup   | Noise, other methods, color noise    | `atadenoise`, `hqdn3d`, `nlmeans`, `chromanr`   |
 | Character | Keep texture                         | `blend` with the picture before denoising       |
 | Color     | Levels, warmth, brightness, contrast | `normalize`, `colortemperature`, `eq`           |
+| Color     | Saturation                           | `hue`                                           |
 | Detail    | Clarity, height                      | `unsharp`, `scale` (Lanczos)                    |
 | Detail    | Learned upscaling                    | Real-ESRGAN, mixed with the Lanczos enlargement |
 | Detail    | Sharpen                              | `cas`                                           |

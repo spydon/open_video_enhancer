@@ -715,6 +715,22 @@ void main() {
       );
     });
 
+    test('saturation keeps the balance of the colors', () async {
+      Future<({double y, double u, double v, double saturation})> saturated(
+        int saturation,
+      ) async => stats(
+        await exportWith(
+          EnhanceSettings(saturation: saturation, quality: 100),
+          'saturation$saturation',
+        ),
+      );
+      final before = await saturated(0);
+      final after = await saturated(5);
+      expect(after.saturation, greaterThan(before.saturation));
+      expect(after.u, closeTo(128 + 1.05 * (before.u - 128), 0.4));
+      expect(after.v, closeTo(128 + 1.05 * (before.v - 128), 0.4));
+    });
+
     test('black and white leaves no color, and sepia a warm tone', () async {
       final gray = await stats(
         await exportWith(

@@ -1925,10 +1925,9 @@ class FfmpegCommandBuilder {
   List<String> _colorFilters() {
     final levels = _unit(settings.autoLevels);
     final warmth = _unit(settings.warmth);
-    final hasManualAdjustment =
+    final adjustsLuma =
         settings.brightness != 0 ||
         settings.contrast != 0 ||
-        settings.saturation != 0 ||
         settings.midtones != 0;
     final smoothing = math.max(1, (geometry.frameRate * 2).round());
     final temperature = warmth > 0
@@ -1941,11 +1940,14 @@ class FfmpegCommandBuilder {
       if (warmth != 0)
         'colortemperature=temperature=${temperature.round()}:pl=1',
       if (levels > 0 || warmth != 0) 'format=$_workingFormat',
-      if (hasManualAdjustment)
+      if (adjustsLuma)
         'eq=brightness=${_number(0.25 * _unit(settings.brightness))}'
             ':contrast=${_number(1 + 0.5 * _unit(settings.contrast))}'
-            ':saturation=${_number(1 + _unit(settings.saturation))}'
             ':gamma=${_number(math.pow(2, _unit(settings.midtones)).toDouble())}',
+      // The saturation of eq tints everything green, because it rounds gray
+      // down in both chroma planes.
+      if (settings.saturation != 0)
+        'hue=s=${_number(1 + _unit(settings.saturation))}',
     ];
     return filters;
   }
