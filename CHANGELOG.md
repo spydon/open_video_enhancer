@@ -1,3 +1,8 @@
+## 1.12.0
+
+ - **FIX**: keep the progress moving while the last step of an export starts. ([ff919551](https://github.com/spydon/open_video_enhancer/commit/ff919551a7553b3c55a737aa160df653abe5ebc8))
+ - **FEAT**: remove the empty space around every recording of a movie. ([dc98b2d6](https://github.com/spydon/open_video_enhancer/commit/dc98b2d6fcc1f57195b0bac7f84a60e13677cdc5))
+
 ## 1.11.0+17
 
  - **FIX**: read the size of a phone movie that is filmed upright. ([d789ec6c](https://github.com/spydon/open_video_enhancer/commit/d789ec6c2abfb495e063cac160842d67cd53b732))
