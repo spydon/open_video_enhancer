@@ -9,7 +9,8 @@ Enhances a short test movie, made with <ffmpeg>, with the command line of the
 built application, such as build/linux/x64/release/bundle/open_video_enhancer,
 and checks that it leaves progress out of a file, says what it wrote, exits
 with 0 and leaves a movie behind. Also checks --help and the exit code of a
-wrong option.
+wrong option. On macOS the movie is enhanced 20 more times, because the
+application can quit too early in only some of the runs.
 USAGE
 }
 
@@ -64,4 +65,22 @@ if grep -q ' %' "$work/run.txt"; then
 fi
 grep -q '^Wrote ' "$work/run.txt" || fail "no line about the written movie"
 [[ -s "$work/clean.mp4" ]] || fail "no movie was written"
+
+if [[ "$(uname)" == Darwin ]]; then
+  echo "== 20 more runs, 4 at a time"
+  seq 20 | xargs -P 4 -I{} sh -c '
+    run="$1"; work="$2"; movie="$3"; shift 3
+    "$@" -t vhs -o "$work/clean-$run.mp4" "$movie" > "$work/run-$run.txt" 2>&1 ||
+      echo "exited with $?" >> "$work/run-$run.txt"
+  ' sh {} "$work" "$movie" "$@"
+  failed=0
+  for run in $(seq 20); do
+    if ! grep -q '^Wrote ' "$work/run-$run.txt" || [[ ! -s "$work/clean-$run.mp4" ]]; then
+      echo "Run $run wrote no movie:"
+      cat "$work/run-$run.txt"
+      failed=$((failed + 1))
+    fi
+  done
+  [[ $failed == 0 ]] || fail "$failed of 20 runs wrote no movie"
+fi
 echo "The command line works."

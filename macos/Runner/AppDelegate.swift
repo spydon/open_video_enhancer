@@ -4,7 +4,8 @@ import FlutterMacOS
 @main
 class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    return true
+    // The command line hides the window, which macOS can take for closing it.
+    return MainFlutterWindow.commandLineArguments().isEmpty
   }
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

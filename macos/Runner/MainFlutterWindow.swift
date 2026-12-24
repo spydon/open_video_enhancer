@@ -27,7 +27,7 @@ class MainFlutterWindow: NSWindow {
 
   /// The arguments given on the command line, without the ones macOS and
   /// Xcode add when they launch the application.
-  private static func commandLineArguments() -> [String] {
+  static func commandLineArguments() -> [String] {
     var arguments: [String] = []
     var iterator = CommandLine.arguments.dropFirst().makeIterator()
     while let argument = iterator.next() {
