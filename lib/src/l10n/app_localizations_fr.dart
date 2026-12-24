@@ -333,16 +333,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Éclaircit ou assombrit le milieu de la plage de luminosité.';
 
   @override
-  String get blackBordersLabel => 'Bandes noires';
+  String get emptySpaceLabel => 'Supprimer l’espace vide';
 
   @override
-  String get blackBordersHelp => 'Recadre sur la zone qui contient l’image.';
+  String get emptySpaceHelp =>
+      'Recadre chaque enregistrement sur la zone qui contient l’image. Les enregistrements de tailles différentes d’un même film sont ramenés à une seule taille.';
 
   @override
-  String get blackBordersNone => 'Aucune bande trouvée';
+  String get emptySpaceNone => 'Aucun espace vide trouvé';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Zones d’image différentes : $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'L’image fait $width x $height';
   }
 

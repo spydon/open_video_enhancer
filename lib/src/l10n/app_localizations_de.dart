@@ -335,17 +335,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Hebt oder senkt die Mitte des Helligkeitsbereichs.';
 
   @override
-  String get blackBordersLabel => 'Schwarze Ränder';
+  String get emptySpaceLabel => 'Leeren Raum entfernen';
 
   @override
-  String get blackBordersHelp =>
-      'Schneidet auf den Bereich zu, der das Bild enthält.';
+  String get emptySpaceHelp =>
+      'Schneidet jede Aufnahme auf den Bereich zu, der das Bild enthält. Unterschiedlich große Aufnahmen in einem Film werden auf eine Größe gebracht.';
 
   @override
-  String get blackBordersNone => 'Keine Ränder gefunden';
+  String get emptySpaceNone => 'Kein leerer Raum gefunden';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Verschiedene Bildbereiche: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Bild ist $width x $height';
   }
 

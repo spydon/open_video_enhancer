@@ -314,16 +314,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get midtonesHelp => '提高或降低亮度范围的中间部分。';
 
   @override
-  String get blackBordersLabel => '黑边';
+  String get emptySpaceLabel => '去除空白区域';
 
   @override
-  String get blackBordersHelp => '裁剪到有画面的区域。';
+  String get emptySpaceHelp => '将每段录像裁剪到有画面的区域。同一影片中大小不同的录像会统一为一种大小。';
 
   @override
-  String get blackBordersNone => '未发现黑边';
+  String get emptySpaceNone => '未发现空白区域';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return '不同的画面区域：$count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return '画面为 $width x $height';
   }
 
@@ -1343,16 +1348,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get midtonesHelp => '提高或降低亮度範圍的中間部分。';
 
   @override
-  String get blackBordersLabel => '黑邊';
+  String get emptySpaceLabel => '移除空白區域';
 
   @override
-  String get blackBordersHelp => '裁切到有畫面的區域。';
+  String get emptySpaceHelp => '將每段錄影裁切到有畫面的區域。同一影片中大小不同的錄影會統一為一種大小。';
 
   @override
-  String get blackBordersNone => '未發現黑邊';
+  String get emptySpaceNone => '未發現空白區域';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return '不同的畫面區域：$count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return '畫面為 $width x $height';
   }
 

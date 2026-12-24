@@ -333,17 +333,22 @@ class AppLocalizationsMs extends AppLocalizations {
       'Menaikkan atau menurunkan bahagian tengah julat kecerahan.';
 
   @override
-  String get blackBordersLabel => 'Jidar hitam';
+  String get emptySpaceLabel => 'Buang ruang kosong';
 
   @override
-  String get blackBordersHelp =>
-      'Memangkas ke kawasan yang mengandungi gambar.';
+  String get emptySpaceHelp =>
+      'Memangkas setiap rakaman ke kawasan yang mengandungi gambar. Rakaman yang berlainan saiz dalam satu filem dijadikan satu saiz.';
 
   @override
-  String get blackBordersNone => 'Tiada jidar ditemui';
+  String get emptySpaceNone => 'Tiada ruang kosong ditemui';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Kawasan gambar yang berbeza: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Gambar ialah $width x $height';
   }
 

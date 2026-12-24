@@ -332,16 +332,22 @@ class AppLocalizationsId extends AppLocalizations {
       'Menaikkan atau menurunkan bagian tengah rentang kecerahan.';
 
   @override
-  String get blackBordersLabel => 'Tepi hitam';
+  String get emptySpaceLabel => 'Hapus ruang kosong';
 
   @override
-  String get blackBordersHelp => 'Memotong ke area yang berisi gambar.';
+  String get emptySpaceHelp =>
+      'Memotong setiap rekaman ke area yang berisi gambar. Rekaman dengan ukuran berbeda dalam satu film disamakan ukurannya.';
 
   @override
-  String get blackBordersNone => 'Tidak ada tepi hitam';
+  String get emptySpaceNone => 'Tidak ada ruang kosong';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Area gambar yang berbeda: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Gambar $width x $height';
   }
 

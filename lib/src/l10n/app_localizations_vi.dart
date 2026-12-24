@@ -328,16 +328,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get midtonesHelp => 'Nâng hoặc hạ phần giữa của dải độ sáng.';
 
   @override
-  String get blackBordersLabel => 'Viền đen';
+  String get emptySpaceLabel => 'Xóa khoảng trống';
 
   @override
-  String get blackBordersHelp => 'Cắt lấy vùng có hình ảnh.';
+  String get emptySpaceHelp =>
+      'Cắt mỗi đoạn ghi lấy vùng có hình ảnh. Các đoạn ghi có kích thước khác nhau trong cùng một phim được đưa về một kích thước.';
 
   @override
-  String get blackBordersNone => 'Không tìm thấy viền';
+  String get emptySpaceNone => 'Không tìm thấy khoảng trống';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Vùng hình ảnh khác nhau: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Hình ảnh: $width x $height';
   }
 

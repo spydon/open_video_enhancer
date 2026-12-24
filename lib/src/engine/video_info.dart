@@ -20,6 +20,16 @@ class CropRect {
 
   int get bottom => y + height;
 
+  int get pixels => width * height;
+
+  /// Whether [other] lies inside this, or sticks out by at most [slackX]
+  /// and [slackY] pixels on each side.
+  bool holds(CropRect other, [int slackX = 0, int slackY = 0]) =>
+      other.x >= x - slackX &&
+      other.y >= y - slackY &&
+      other.right <= right + slackX &&
+      other.bottom <= bottom + slackY;
+
   /// The smallest rectangle that contains both this and [other].
   CropRect union(CropRect other) {
     final left = math.min(x, other.x);
@@ -45,6 +55,36 @@ class CropRect {
 
   @override
   String toString() => '$width:$height:$x:$y';
+}
+
+/// A stretch of a movie whose picture fills the same part of the frame.
+class PictureArea {
+  const PictureArea({
+    required this.start,
+    required this.end,
+    required this.crop,
+  });
+
+  final Duration start;
+  final Duration end;
+  final CropRect crop;
+
+  Duration get length => end - start;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PictureArea &&
+      other.start == start &&
+      other.end == end &&
+      other.crop == crop;
+
+  @override
+  int get hashCode => Object.hash(start, end, crop);
+
+  @override
+  String toString() =>
+      '$crop from ${start.inMilliseconds / 1000} '
+      'to ${end.inMilliseconds / 1000} seconds';
 }
 
 /// The part of a movie to process. A null bound means the start or the end of
@@ -217,6 +257,7 @@ class VideoAnalysis {
   const VideoAnalysis({
     required this.info,
     this.crop,
+    this.areas = const [],
     this.interlaced = false,
     this.duplicateCycle,
     this.sound,
@@ -225,8 +266,21 @@ class VideoAnalysis {
 
   final VideoInfo info;
 
-  /// The area that holds the picture when the file has black borders.
+  /// The area that holds the picture when there is empty space around it.
+  /// When it changes, this is the area that lasts the longest.
   final CropRect? crop;
+
+  /// The areas that hold the picture one after the other when the movie is
+  /// made of recordings that fill different parts of the frame, empty when
+  /// all of it fills the same part.
+  final List<PictureArea> areas;
+
+  /// The area that holds the picture at [position].
+  CropRect areaAt(Duration position) =>
+      areas.where((area) => position < area.end).firstOrNull?.crop ??
+      areas.lastOrNull?.crop ??
+      crop ??
+      info.fullFrame;
 
   final bool interlaced;
 
@@ -242,12 +296,13 @@ class VideoAnalysis {
   /// tape, null when that could not be measured.
   final TapeSigns? tape;
 
-  /// The height of the picture inside the black borders.
+  /// The height of the picture inside the empty space.
   int get pictureHeight => crop?.height ?? info.height;
 
   VideoAnalysis withSound(SoundAnalysis? sound) => VideoAnalysis(
     info: info,
     crop: crop,
+    areas: areas,
     interlaced: interlaced,
     duplicateCycle: duplicateCycle,
     sound: sound,
@@ -257,6 +312,7 @@ class VideoAnalysis {
   VideoAnalysis withTape(TapeSigns? tape) => VideoAnalysis(
     info: info,
     crop: crop,
+    areas: areas,
     interlaced: interlaced,
     duplicateCycle: duplicateCycle,
     sound: sound,

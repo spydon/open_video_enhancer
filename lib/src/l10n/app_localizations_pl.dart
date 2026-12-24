@@ -332,16 +332,22 @@ class AppLocalizationsPl extends AppLocalizations {
   String get midtonesHelp => 'Podnosi lub obniża środek zakresu jasności.';
 
   @override
-  String get blackBordersLabel => 'Czarne pasy';
+  String get emptySpaceLabel => 'Usuń puste miejsce';
 
   @override
-  String get blackBordersHelp => 'Przycina do obszaru, w którym jest obraz.';
+  String get emptySpaceHelp =>
+      'Przycina każde nagranie do obszaru, w którym jest obraz. Nagrania o różnych rozmiarach w jednym filmie są sprowadzane do jednego rozmiaru.';
 
   @override
-  String get blackBordersNone => 'Nie znaleziono pasów';
+  String get emptySpaceNone => 'Nie znaleziono pustego miejsca';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Różne obszary obrazu: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Obraz ma $width x $height';
   }
 

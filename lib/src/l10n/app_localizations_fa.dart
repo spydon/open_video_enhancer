@@ -332,17 +332,22 @@ class AppLocalizationsFa extends AppLocalizations {
   String get midtonesHelp => 'میانه‌ی گستره‌ی روشنایی را بالا یا پایین می‌برد.';
 
   @override
-  String get blackBordersLabel => 'حاشیه‌های سیاه';
+  String get emptySpaceLabel => 'حذف فضای خالی';
 
   @override
-  String get blackBordersHelp =>
-      'تصویر را به ناحیه‌ای که تصویر واقعی در آن است برش می‌دهد.';
+  String get emptySpaceHelp =>
+      'هر ضبط را به ناحیه‌ای که تصویر در آن است برش می‌دهد. ضبط‌های با اندازه‌های متفاوت در یک فیلم هم‌اندازه می‌شوند.';
 
   @override
-  String get blackBordersNone => 'حاشیه‌ای پیدا نشد';
+  String get emptySpaceNone => 'فضای خالی پیدا نشد';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'ناحیه‌های تصویر متفاوت: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'تصویر $width × $height است';
   }
 

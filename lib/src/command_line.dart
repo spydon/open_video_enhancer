@@ -466,7 +466,10 @@ void _describe(
       '${info.frameRate.toStringAsFixed(2)} frames per second, '
       '${info.duration.inSeconds} seconds',
     )
-    ..writeln('Detected picture area: ${analysis.crop ?? 'full frame'}')
+    ..writeln(
+      'Detected picture area: '
+      '${analysis.areas.isEmpty ? analysis.crop ?? 'full frame' : analysis.areas.join(', ')}',
+    )
     ..writeln('Detected interlacing: ${analysis.interlaced}')
     ..writeln(
       'Detected repeated frames: '

@@ -333,17 +333,22 @@ class AppLocalizationsNl extends AppLocalizations {
       'Verhoogt of verlaagt het midden van het helderheidsbereik.';
 
   @override
-  String get blackBordersLabel => 'Zwarte randen';
+  String get emptySpaceLabel => 'Lege ruimte verwijderen';
 
   @override
-  String get blackBordersHelp =>
-      'Snijdt bij tot het gebied waarin het beeld staat.';
+  String get emptySpaceHelp =>
+      'Snijdt elke opname bij tot het gebied waarin het beeld staat. Opnamen van verschillende grootte in één film krijgen dezelfde grootte.';
 
   @override
-  String get blackBordersNone => 'Geen randen gevonden';
+  String get emptySpaceNone => 'Geen lege ruimte gevonden';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Verschillende beeldgebieden: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Beeld is $width x $height';
   }
 

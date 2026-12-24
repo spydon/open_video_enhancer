@@ -329,16 +329,22 @@ class AppLocalizationsUr extends AppLocalizations {
       'روشنی کی رینج کے درمیانی حصے کو اوپر یا نیچے کرتا ہے۔';
 
   @override
-  String get blackBordersLabel => 'سیاہ پٹیاں';
+  String get emptySpaceLabel => 'خالی جگہ ہٹائیں';
 
   @override
-  String get blackBordersHelp => 'اس حصے تک کراپ کرتا ہے جس میں تصویر ہے۔';
+  String get emptySpaceHelp =>
+      'ہر ریکارڈنگ کو اس حصے تک کراپ کرتا ہے جس میں تصویر ہے۔ ایک ہی فلم کی مختلف سائز کی ریکارڈنگز ایک سائز میں لائی جاتی ہیں۔';
 
   @override
-  String get blackBordersNone => 'کوئی پٹی نہیں ملی';
+  String get emptySpaceNone => 'کوئی خالی جگہ نہیں ملی';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'تصویر کے مختلف حصے: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'تصویر $width × $height ہے';
   }
 

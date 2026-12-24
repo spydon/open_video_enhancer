@@ -710,29 +710,35 @@ abstract class AppLocalizations {
   /// **'Lifts or lowers the middle of the brightness range.'**
   String get midtonesHelp;
 
-  /// No description provided for @blackBordersLabel.
+  /// No description provided for @emptySpaceLabel.
   ///
   /// In en, this message translates to:
-  /// **'Black borders'**
-  String get blackBordersLabel;
+  /// **'Remove empty space'**
+  String get emptySpaceLabel;
 
-  /// No description provided for @blackBordersHelp.
+  /// No description provided for @emptySpaceHelp.
   ///
   /// In en, this message translates to:
-  /// **'Crops to the area that holds the picture.'**
-  String get blackBordersHelp;
+  /// **'Crops every recording to the area that holds the picture. Movies with recordings of different sizes are brought to one size.'**
+  String get emptySpaceHelp;
 
-  /// No description provided for @blackBordersNone.
+  /// No description provided for @emptySpaceNone.
   ///
   /// In en, this message translates to:
-  /// **'No borders found'**
-  String get blackBordersNone;
+  /// **'No empty space found'**
+  String get emptySpaceNone;
 
-  /// No description provided for @blackBordersFound.
+  /// Shown when the picture fills different parts of the frame along the movie.
+  ///
+  /// In en, this message translates to:
+  /// **'Different picture areas: {count}'**
+  String emptySpaceSeveral(int count);
+
+  /// No description provided for @emptySpaceFound.
   ///
   /// In en, this message translates to:
   /// **'Picture is {width} x {height}'**
-  String blackBordersFound(int width, int height);
+  String emptySpaceFound(int width, int height);
 
   /// No description provided for @rotateLabel.
   ///
@@ -743,7 +749,7 @@ abstract class AppLocalizations {
   /// No description provided for @rotateHelp.
   ///
   /// In en, this message translates to:
-  /// **'Turns a picture that was filmed or scanned the wrong way round. Black borders and trims follow the turned picture.'**
+  /// **'Turns a picture that was filmed or scanned the wrong way round. The empty space and the trims follow the turned picture.'**
   String get rotateHelp;
 
   /// No description provided for @rotateNone.

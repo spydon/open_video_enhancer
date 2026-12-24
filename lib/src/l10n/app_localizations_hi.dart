@@ -331,16 +331,22 @@ class AppLocalizationsHi extends AppLocalizations {
       'चमक की रेंज के बीच वाले हिस्से को ऊपर या नीचे करता है।';
 
   @override
-  String get blackBordersLabel => 'काली पट्टियाँ';
+  String get emptySpaceLabel => 'खाली जगह हटाएँ';
 
   @override
-  String get blackBordersHelp => 'उस हिस्से तक क्रॉप करता है जिसमें तस्वीर है।';
+  String get emptySpaceHelp =>
+      'हर रिकॉर्डिंग को उस हिस्से तक क्रॉप करता है जिसमें तस्वीर है। एक ही फ़िल्म की अलग-अलग आकार की रिकॉर्डिंग एक आकार में लाई जाती हैं।';
 
   @override
-  String get blackBordersNone => 'कोई पट्टी नहीं मिली';
+  String get emptySpaceNone => 'कोई खाली जगह नहीं मिली';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'तस्वीर के अलग-अलग हिस्से: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'तस्वीर $width x $height है';
   }
 

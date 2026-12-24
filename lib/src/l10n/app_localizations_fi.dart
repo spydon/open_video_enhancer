@@ -332,16 +332,22 @@ class AppLocalizationsFi extends AppLocalizations {
   String get midtonesHelp => 'Nostaa tai laskee kirkkausalueen keskikohtaa.';
 
   @override
-  String get blackBordersLabel => 'Mustat reunat';
+  String get emptySpaceLabel => 'Poista tyhjä tila';
 
   @override
-  String get blackBordersHelp => 'Rajaa kuvan siihen alueeseen, jossa kuva on.';
+  String get emptySpaceHelp =>
+      'Rajaa jokaisen tallenteen alueeseen, jossa kuva on. Saman elokuvan erikokoiset tallenteet muutetaan samankokoisiksi.';
 
   @override
-  String get blackBordersNone => 'Reunoja ei löytynyt';
+  String get emptySpaceNone => 'Tyhjää tilaa ei löytynyt';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Erilaisia kuva-alueita: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Kuva on $width x $height';
   }
 

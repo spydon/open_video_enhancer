@@ -333,16 +333,22 @@ class AppLocalizationsCa extends AppLocalizations {
       'Puja o baixa la part central de l\'interval de brillantor.';
 
   @override
-  String get blackBordersLabel => 'Vores negres';
+  String get emptySpaceLabel => 'Elimina l\'espai buit';
 
   @override
-  String get blackBordersHelp => 'Retalla a l\'àrea que conté la imatge.';
+  String get emptySpaceHelp =>
+      'Retalla cada gravació a l\'àrea que conté la imatge. Les gravacions de mides diferents d\'una mateixa pel·lícula s\'ajusten a una sola mida.';
 
   @override
-  String get blackBordersNone => 'No s\'han trobat vores';
+  String get emptySpaceNone => 'No s\'ha trobat espai buit';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Àrees d\'imatge diferents: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'La imatge fa $width x $height';
   }
 

@@ -332,16 +332,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lifts or lowers the middle of the brightness range.';
 
   @override
-  String get blackBordersLabel => 'Black borders';
+  String get emptySpaceLabel => 'Remove empty space';
 
   @override
-  String get blackBordersHelp => 'Crops to the area that holds the picture.';
+  String get emptySpaceHelp =>
+      'Crops every recording to the area that holds the picture. Movies with recordings of different sizes are brought to one size.';
 
   @override
-  String get blackBordersNone => 'No borders found';
+  String get emptySpaceNone => 'No empty space found';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Different picture areas: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Picture is $width x $height';
   }
 
@@ -350,7 +356,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rotateHelp =>
-      'Turns a picture that was filmed or scanned the wrong way round. Black borders and trims follow the turned picture.';
+      'Turns a picture that was filmed or scanned the wrong way round. The empty space and the trims follow the turned picture.';
 
   @override
   String get rotateNone => 'None';

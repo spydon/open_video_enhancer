@@ -332,16 +332,22 @@ class AppLocalizationsTe extends AppLocalizations {
       'ప్రకాశ పరిధి మధ్య భాగాన్ని పెంచుతుంది లేదా తగ్గిస్తుంది.';
 
   @override
-  String get blackBordersLabel => 'నల్ల అంచులు';
+  String get emptySpaceLabel => 'ఖాళీ స్థలాన్ని తీసివేయి';
 
   @override
-  String get blackBordersHelp => 'చిత్రం ఉన్న ప్రాంతానికి క్రాప్ చేస్తుంది.';
+  String get emptySpaceHelp =>
+      'ప్రతి రికార్డింగ్‌ను చిత్రం ఉన్న ప్రాంతానికి క్రాప్ చేస్తుంది. ఒకే సినిమాలోని వేర్వేరు పరిమాణాల రికార్డింగ్‌లు ఒకే పరిమాణానికి మార్చబడతాయి.';
 
   @override
-  String get blackBordersNone => 'అంచులు కనబడలేదు';
+  String get emptySpaceNone => 'ఖాళీ స్థలం కనబడలేదు';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'వేర్వేరు చిత్ర ప్రాంతాలు: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'చిత్రం $width x $height';
   }
 

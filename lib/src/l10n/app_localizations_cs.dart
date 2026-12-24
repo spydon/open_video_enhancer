@@ -329,16 +329,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get midtonesHelp => 'Zvedá nebo snižuje střed rozsahu jasu.';
 
   @override
-  String get blackBordersLabel => 'Černé okraje';
+  String get emptySpaceLabel => 'Odstranit prázdné místo';
 
   @override
-  String get blackBordersHelp => 'Ořízne na oblast, ve které je obraz.';
+  String get emptySpaceHelp =>
+      'Ořízne každý záznam na oblast, ve které je obraz. Různě velké záznamy v jednom filmu se převedou na stejnou velikost.';
 
   @override
-  String get blackBordersNone => 'Nenalezeny žádné okraje';
+  String get emptySpaceNone => 'Nenalezeno žádné prázdné místo';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Různé oblasti obrazu: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Obraz má $width x $height';
   }
 

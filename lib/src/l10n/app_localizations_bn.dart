@@ -330,16 +330,22 @@ class AppLocalizationsBn extends AppLocalizations {
   String get midtonesHelp => 'উজ্জ্বলতার পরিসরের মাঝের অংশ বাড়ায় বা কমায়।';
 
   @override
-  String get blackBordersLabel => 'কালো পাড়';
+  String get emptySpaceLabel => 'ফাঁকা জায়গা সরান';
 
   @override
-  String get blackBordersHelp => 'ছবি থাকা অংশ পর্যন্ত ক্রপ করে।';
+  String get emptySpaceHelp =>
+      'প্রতিটি রেকর্ডিং ছবি থাকা অংশ পর্যন্ত ক্রপ করে। একই ভিডিওর ভিন্ন আকারের রেকর্ডিং এক আকারে আনা হয়।';
 
   @override
-  String get blackBordersNone => 'কোনো পাড় পাওয়া যায়নি';
+  String get emptySpaceNone => 'কোনো ফাঁকা জায়গা পাওয়া যায়নি';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'ছবির ভিন্ন অংশ: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'ছবি $width x $height';
   }
 

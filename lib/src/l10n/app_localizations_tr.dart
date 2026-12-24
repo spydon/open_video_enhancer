@@ -330,16 +330,22 @@ class AppLocalizationsTr extends AppLocalizations {
       'Parlaklık aralığının ortasını yükseltir veya düşürür.';
 
   @override
-  String get blackBordersLabel => 'Siyah kenarlar';
+  String get emptySpaceLabel => 'Boş alanı kaldır';
 
   @override
-  String get blackBordersHelp => 'Görüntünün bulunduğu alana göre kırpar.';
+  String get emptySpaceHelp =>
+      'Her kaydı görüntünün bulunduğu alana göre kırpar. Aynı filmdeki farklı boyutlu kayıtlar tek bir boyuta getirilir.';
 
   @override
-  String get blackBordersNone => 'Kenar bulunamadı';
+  String get emptySpaceNone => 'Boş alan bulunamadı';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Farklı görüntü alanları: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Görüntü $width x $height';
   }
 

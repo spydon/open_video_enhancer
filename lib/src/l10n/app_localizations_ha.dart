@@ -333,16 +333,22 @@ class AppLocalizationsHa extends AppLocalizations {
   String get midtonesHelp => 'Yana ɗaga ko sauke tsakiyar kewayon haske.';
 
   @override
-  String get blackBordersLabel => 'Baƙaƙen gefuna';
+  String get emptySpaceLabel => 'Cire sarari mara komai';
 
   @override
-  String get blackBordersHelp => 'Yana yanke zuwa wurin da hoton yake.';
+  String get emptySpaceHelp =>
+      'Yana yanke kowane ɗaukar bidiyo zuwa wurin da hoton yake. Ana mai da ɗaukar bidiyo masu girma daban-daban a fim ɗaya zuwa girma ɗaya.';
 
   @override
-  String get blackBordersNone => 'Ba a sami gefuna ba';
+  String get emptySpaceNone => 'Ba a sami sarari mara komai ba';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Wuraren hoto daban-daban: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Hoton $width x $height ne';
   }
 

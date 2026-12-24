@@ -319,16 +319,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get midtonesHelp => '밝기 범위의 중간 부분을 올리거나 내립니다.';
 
   @override
-  String get blackBordersLabel => '검은 테두리';
+  String get emptySpaceLabel => '빈 공간 제거';
 
   @override
-  String get blackBordersHelp => '화면이 있는 영역만 남기고 잘라냅니다.';
+  String get emptySpaceHelp =>
+      '녹화마다 화면이 있는 영역만 남기고 잘라냅니다. 한 영상에 크기가 다른 녹화가 있으면 같은 크기로 맞춥니다.';
 
   @override
-  String get blackBordersNone => '테두리가 없습니다';
+  String get emptySpaceNone => '빈 공간이 없습니다';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return '서로 다른 화면 영역: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return '화면 크기 $width x $height';
   }
 

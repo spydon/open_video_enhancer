@@ -728,6 +728,92 @@ void main() {
       );
     });
 
+    group('of recordings that fill different parts of the frame', () {
+      const small = CropRect(width: 474, height: 356, x: 0, y: 0);
+      const large = CropRect(width: 640, height: 480, x: 0, y: 0);
+      VideoAnalysis recordings(CropRect second, {int seconds = 100}) =>
+          VideoAnalysis(
+            info: _tape.info,
+            crop: small,
+            areas: [
+              const PictureArea(
+                start: Duration.zero,
+                end: Duration(seconds: 500),
+                crop: small,
+              ),
+              PictureArea(
+                start: const Duration(seconds: 500),
+                end: Duration(seconds: 500 + seconds),
+                crop: second,
+              ),
+            ],
+          );
+      String graph(FfmpegCommandBuilder builder) => _valueAfter(
+        builder.exportPlan('out.mp4').steps.last.arguments,
+        '-filter_complex',
+      );
+
+      test('brings them to the size of the largest', () {
+        final builder = _builder(recordings(large), const EnhanceSettings());
+        final geometry = builder.geometry;
+        expect(geometry.crop, isNull);
+        expect((geometry.width, geometry.height), (640, 480));
+        expect(
+          graph(builder),
+          allOf(
+            contains('[ar_i0]crop=474:356:0:0,scale=640:480:'),
+            contains('[ar_i1]crop=640:480:0:0,scale=640:480:'),
+            contains("overlay=enable='between(t,500.000,600.000)'"),
+          ),
+        );
+      });
+
+      test('counts the time from where the export starts', () {
+        final builder = _builder(
+          recordings(large),
+          const EnhanceSettings(),
+          range: const TimeRange(start: Duration(seconds: 490)),
+        );
+        expect(graph(builder), contains('between(t,10.000,110.000)'));
+      });
+
+      test('lets a short one of another shape keep the output size', () {
+        const title = CropRect(width: 852, height: 480, x: 0, y: 0);
+        final builder = _builder(
+          recordings(title, seconds: 5),
+          const EnhanceSettings(),
+        );
+        final geometry = builder.geometry;
+        expect((geometry.width, geometry.height), (474, 356));
+        expect(graph(builder), contains('pad=474:356:'));
+      });
+
+      test('trims and turns each of them', () {
+        final trimmed = _builder(
+          recordings(large),
+          const EnhanceSettings(trimBottom: 10),
+        ).geometry;
+        expect(
+          [for (final area in trimmed.areas) area.crop.height],
+          [322, 432],
+        );
+        final turned = _builder(
+          recordings(large),
+          const EnhanceSettings(rotation: Rotation.clockwise),
+        ).geometry;
+        expect((turned.width, turned.height), (480, 640));
+      });
+
+      test('keeps the whole frame when the empty space is kept', () {
+        final geometry = _builder(
+          recordings(large),
+          const EnhanceSettings(autoCrop: false),
+        ).geometry;
+        expect(geometry.areas, isEmpty);
+        expect((geometry.width, geometry.height), (852, 480));
+      });
+    });
+
     test('keeps the frame size for every edge handling', () {
       for (final stabilizer in Stabilizer.values) {
         for (final edges in StabilizeEdges.values) {
@@ -1181,7 +1267,12 @@ void main() {
       expect(prepare.duration, const Duration(seconds: 6));
       expect(render.duration, const Duration(seconds: 5));
       final graph = _valueAfter(render.arguments, '-filter_complex');
-      expect(graph, startsWith('[1:v:0]format=yuv420p,settb=1/20,setpts=N,'));
+      expect(
+        graph,
+        startsWith(
+          '[1:v:0]format=yuv420p,scale=1440:1080:flags=bicubic,setsar=1,format=yuv420p,settb=1/20,setpts=N[pv_l];',
+        ),
+      );
       expect(graph, contains('[0:v]settb=1/20,setpts=N'));
       expect(graph, endsWith('[pv_l][pv_r]hstack=inputs=2[vout]'));
       expect(
@@ -1777,7 +1868,7 @@ void main() {
         graph,
         startsWith(
           '[1:v:0]decimate=cycle=6,format=yuv420p,trim=start_frame=25,'
-          'settb=1/25,setpts=N,',
+          'crop=474:356:0:0,',
         ),
       );
       expect(graph, contains('[0:v]settb=1/25,setpts=N,setparams='));

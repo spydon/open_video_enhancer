@@ -318,16 +318,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get midtonesHelp => '明るさの範囲の中間部分を明るく、または暗くします。';
 
   @override
-  String get blackBordersLabel => '黒い縁';
+  String get emptySpaceLabel => '余白を取り除く';
 
   @override
-  String get blackBordersHelp => '映像のある範囲だけを残して切り抜きます。';
+  String get emptySpaceHelp =>
+      '録画ごとに映像のある範囲だけを残して切り抜きます。1 本の動画に大きさの違う録画がある場合は、同じ大きさにそろえます。';
 
   @override
-  String get blackBordersNone => '縁は見つかりませんでした';
+  String get emptySpaceNone => '余白は見つかりませんでした';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return '異なる映像範囲: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return '映像は $width x $height';
   }
 

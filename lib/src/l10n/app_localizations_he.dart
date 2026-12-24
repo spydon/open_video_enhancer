@@ -329,16 +329,22 @@ class AppLocalizationsHe extends AppLocalizations {
   String get midtonesHelp => 'מעלה או מוריד את אמצע טווח הבהירות.';
 
   @override
-  String get blackBordersLabel => 'שוליים שחורים';
+  String get emptySpaceLabel => 'הסרת שטח ריק';
 
   @override
-  String get blackBordersHelp => 'חותך לאזור שמכיל את התמונה.';
+  String get emptySpaceHelp =>
+      'חותך כל הקלטה לאזור שמכיל את התמונה. הקלטות בגדלים שונים באותו סרט מובאות לגודל אחד.';
 
   @override
-  String get blackBordersNone => 'לא נמצאו שוליים';
+  String get emptySpaceNone => 'לא נמצא שטח ריק';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'אזורי תמונה שונים: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'התמונה בגודל $width × $height';
   }
 

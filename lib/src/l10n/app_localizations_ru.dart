@@ -335,16 +335,22 @@ class AppLocalizationsRu extends AppLocalizations {
       'Поднимает или опускает середину диапазона яркости.';
 
   @override
-  String get blackBordersLabel => 'Чёрные поля';
+  String get emptySpaceLabel => 'Убрать пустое место';
 
   @override
-  String get blackBordersHelp => 'Обрезает до области с изображением.';
+  String get emptySpaceHelp =>
+      'Обрезает каждую запись до области с изображением. Записи разного размера в одном фильме приводятся к одному размеру.';
 
   @override
-  String get blackBordersNone => 'Полей не найдено';
+  String get emptySpaceNone => 'Пустого места не найдено';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Разные области изображения: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Изображение $width x $height';
   }
 

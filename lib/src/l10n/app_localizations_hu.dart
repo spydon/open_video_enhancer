@@ -331,17 +331,22 @@ class AppLocalizationsHu extends AppLocalizations {
   String get midtonesHelp => 'Emeli vagy csökkenti a fényerőtartomány közepét.';
 
   @override
-  String get blackBordersLabel => 'Fekete keret';
+  String get emptySpaceLabel => 'Üres terület eltávolítása';
 
   @override
-  String get blackBordersHelp =>
-      'Levágja a képet arra a területre, ahol a kép van.';
+  String get emptySpaceHelp =>
+      'Minden felvételt arra a területre vág, ahol a kép van. Az egy filmben lévő eltérő méretű felvételek azonos méretűek lesznek.';
 
   @override
-  String get blackBordersNone => 'Nincs keret';
+  String get emptySpaceNone => 'Nincs üres terület';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Eltérő képterületek: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'A kép $width x $height';
   }
 

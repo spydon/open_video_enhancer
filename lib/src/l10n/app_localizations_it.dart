@@ -334,16 +334,22 @@ class AppLocalizationsIt extends AppLocalizations {
       'Alza o abbassa la parte centrale della gamma di luminosità.';
 
   @override
-  String get blackBordersLabel => 'Bordi neri';
+  String get emptySpaceLabel => 'Rimuovi lo spazio vuoto';
 
   @override
-  String get blackBordersHelp => 'Ritaglia l\'area che contiene l\'immagine.';
+  String get emptySpaceHelp =>
+      'Ritaglia ogni registrazione sull\'area che contiene l\'immagine. Le registrazioni di dimensioni diverse nello stesso filmato vengono portate a un\'unica dimensione.';
 
   @override
-  String get blackBordersNone => 'Nessun bordo trovato';
+  String get emptySpaceNone => 'Nessuno spazio vuoto trovato';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Aree dell\'immagine diverse: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'L\'immagine è $width x $height';
   }
 

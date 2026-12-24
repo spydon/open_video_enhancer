@@ -9,6 +9,7 @@ import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
+import 'package:open_video_enhancer/src/engine/picture_areas.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:path/path.dart' as p;
 
@@ -33,6 +34,9 @@ enum Stabilizer {
 class OutputGeometry {
   const OutputGeometry({
     required this.crop,
+    required this.areas,
+    required this.pictureWidth,
+    required this.pictureHeight,
     required this.width,
     required this.height,
     required this.frameRateNumerator,
@@ -41,8 +45,19 @@ class OutputGeometry {
     required this.decimateCycle,
   });
 
-  /// The part of the source frame that is kept, null when all of it is.
+  /// The part of the source frame that is kept, null when all of it is or
+  /// when it changes along the movie as in [areas].
   final CropRect? crop;
+
+  /// The parts of the source frame that are kept one after the other, empty
+  /// when it is the same part all the time.
+  final List<PictureArea> areas;
+
+  /// The size of the picture before it is enlarged to [width] and [height].
+  /// Every one of the [areas] is brought to this size.
+  final int pictureWidth;
+  final int pictureHeight;
+
   final int width;
   final int height;
   final int frameRateNumerator;
@@ -211,7 +226,7 @@ class FfmpegCommandBuilder {
 
   /// Whether the output height enlarges the picture, which learned
   /// upscaling needs to do anything.
-  bool get enlarges => geometry.height > _picture.height;
+  bool get enlarges => geometry.height > geometry.pictureHeight;
 
   /// Whether Real-ESRGAN draws part of the enlargement.
   bool get upscalesLearned =>
@@ -223,7 +238,7 @@ class FfmpegCommandBuilder {
 
   /// The frames per second that learned upscaling is assumed to reach.
   double get learnedUpscaleFramesPerSecond =>
-      RealEsrgan.framesPerSecond(_picture.width, _picture.height);
+      RealEsrgan.framesPerSecond(geometry.pictureWidth, geometry.pictureHeight);
 
   /// How long learned upscaling takes for the exported movie.
   Duration get learnedUpscaleEstimate =>
@@ -231,10 +246,8 @@ class FfmpegCommandBuilder {
 
   /// The space that the chunks of learned upscaling take at most.
   int get upscaleBytes =>
-      RealEsrgan.chunkSpace(_picture.width, _picture.height) + spaceReserve;
-
-  /// The part of the source frame that is kept.
-  CropRect get _picture => geometry.crop ?? _frame;
+      RealEsrgan.chunkSpace(geometry.pictureWidth, geometry.pictureHeight) +
+      spaceReserve;
 
   /// The whole frame once it is turned.
   CropRect get _frame => settings.rotation.turnsSideways
@@ -328,9 +341,11 @@ class FfmpegCommandBuilder {
 
   /// The space the lossless frames of [length] of movie take at most.
   int intermediateBytes(Duration length) {
-    final picture = _picture;
     final frames = length.inMicroseconds / 1e6 * geometry.frameRate;
-    return (frames * picture.width * picture.height * intermediateBytesPerPixel)
+    return (frames *
+                geometry.pictureWidth *
+                geometry.pictureHeight *
+                intermediateBytesPerPixel)
             .round() +
         spaceReserve;
   }
@@ -341,7 +356,9 @@ class FfmpegCommandBuilder {
   /// the colors wrote the corrections.
   String videoFilterGraph([String? motionFile, String? colorScript]) =>
       '${_timingChain()},'
-      '${_enhanceChain(_finishingFilters(_outputFormat), (motion: motionFile, colors: colorScript))}';
+      '${_enhanceChain(_finishingFilters(_outputFormat), (start: _exportStart, motion: motionFile, colors: colorScript))}';
+
+  Duration get _exportStart => range.startOr(Duration.zero);
 
   /// Escapes [value] for use as an option value inside a filter graph, which
   /// is parsed twice: once as the graph and once as the options of a filter.
@@ -355,6 +372,7 @@ class FfmpegCommandBuilder {
       length: range.isEmpty ? null : sourceDuration,
     );
     return _plan(
+      start: _exportStart,
       input: input,
       analyzedLength: sourceDuration,
       sound: (input: input, length: sourceDuration),
@@ -573,6 +591,7 @@ class FfmpegCommandBuilder {
       );
     }
     return _plan(
+      start: start,
       input: input,
       analyzedLength: length,
       label: previewLabel,
@@ -583,7 +602,7 @@ class FfmpegCommandBuilder {
         '-an',
         '-filter_complex',
         '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
-            '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain()].join(',')}[before];'
+            '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain(start)].join(',')}[before];'
             '[pv_a]${_enhanceChain(finishing, passes, window == null ? null : 'trim=start=${_seconds(window.from)}:end=${_seconds(window.to)}')}[after]',
         ..._pictureOutput('before', beforePath),
         ..._pictureOutput('after', afterPath),
@@ -626,6 +645,7 @@ class FfmpegCommandBuilder {
     final length = shown + context > ahead ? shown + context : ahead;
     final input = _inputArguments(start: start, length: length);
     return _plan(
+      start: start,
       input: input,
       analyzedLength: length,
       label: previewLabel,
@@ -635,7 +655,7 @@ class FfmpegCommandBuilder {
           input: input,
           graph:
               '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
-              '[pv_b]trim=end_frame=$shownFrame,${_beforeChain()}[before];'
+              '[pv_b]trim=end_frame=$shownFrame,${_beforeChain(start)}[before];'
               '[pv_a]${_preparationFilters(passes, 'trim=start_frame=$firstFrame:end_frame=$lastFrame').join(',')}',
           intermediate: intermediate,
           extraOutputs: _pictureOutput('before', beforePath),
@@ -668,10 +688,8 @@ class FfmpegCommandBuilder {
   }) {
     final context = _previewContext;
     final leadIn = position > context ? context : position;
-    final input = _inputArguments(
-      start: position - leadIn,
-      length: length + leadIn,
-    );
+    final start = position - leadIn;
+    final input = _inputArguments(start: start, length: length + leadIn);
     final sound = _inputArguments(start: position, length: length);
     final skipped = math.max(
       0,
@@ -679,12 +697,14 @@ class FfmpegCommandBuilder {
     );
     final skip = skipped > 0 ? 'trim=start_frame=$skipped' : null;
     return _plan(
+      start: start,
       input: input,
       analyzedLength: length + leadIn,
       sound: (input: sound, length: length),
       label: previewLabel,
       duration: length * speedFactor,
       arguments: (passes, values) => _previewClipArguments(
+        start: start,
         input: input,
         leadIn: leadIn,
         outputPath: outputPath,
@@ -699,6 +719,7 @@ class FfmpegCommandBuilder {
           intermediate: intermediate,
         ),
         finish: (intermediate, values) => _previewClipArguments(
+          start: start,
           input: input,
           leadIn: leadIn,
           outputPath: outputPath,
@@ -715,6 +736,7 @@ class FfmpegCommandBuilder {
         cleanDegrained: (intermediate) =>
             _cleanDegrainedArguments(intermediate, startFrame: skipped),
         finish: (values) => _upscaledClipArguments(
+          start: start,
           input: input,
           sound: sound,
           skip: skip,
@@ -729,6 +751,7 @@ class FfmpegCommandBuilder {
   /// The arguments of the clip that reads the upscaled frames from its
   /// standard input, next to the untouched [input] and the [sound].
   List<String> _upscaledClipArguments({
+    required Duration start,
     required List<String> input,
     required List<String> sound,
     required String? skip,
@@ -737,7 +760,7 @@ class FfmpegCommandBuilder {
     required PlanValues values,
   }) {
     final cap = geometry.height > 1080 ? ',scale=-2:1080:flags=bicubic' : '';
-    final before = [_timingChain(), ?skip, _renumber, _beforeChain()];
+    final before = [_timingChain(), ?skip, _beforeChain(start), _renumber];
     final after = [_renumber, _outputColors, ..._detailFilters(_workingFormat)];
     return [
       ..._globalArguments,
@@ -837,7 +860,7 @@ class FfmpegCommandBuilder {
     '-pix_fmt',
     _workingFormat,
     '-video_size',
-    '${_picture.width}x${_picture.height}',
+    '${geometry.pictureWidth}x${geometry.pictureHeight}',
     '-framerate',
     _frameRateText,
     '-i',
@@ -886,11 +909,12 @@ class FfmpegCommandBuilder {
     List<ExternalCommand> source,
     String directory,
   ) {
-    final picture = _picture;
+    final width = geometry.pictureWidth;
+    final height = geometry.pictureHeight;
     return ChunkedFrames(
       source: source,
-      frameBytes: picture.width * picture.height * 3 ~/ 2,
-      chunkFrames: RealEsrgan.chunkFrames(picture.width, picture.height),
+      frameBytes: width * height * 3 ~/ 2,
+      chunkFrames: RealEsrgan.chunkFrames(width, height),
       frameRate: geometry.frameRate,
       directory: directory,
       directories: const ['cleaned', 'upscaled'],
@@ -937,6 +961,7 @@ class FfmpegCommandBuilder {
   /// [intermediate], from the frames that `vspipe` delivers next to the
   /// untouched [input].
   List<String> _previewClipArguments({
+    required Duration start,
     required List<String> input,
     required Duration leadIn,
     required String outputPath,
@@ -954,11 +979,11 @@ class FfmpegCommandBuilder {
       '-filter_complex',
       if (intermediate == null)
         '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
-            '[pv_b]${_beforeChain()}$cap[pv_l];'
+            '[pv_b]${_beforeChain(start)}$cap[pv_l];'
             '[pv_a]${_enhanceChain(_finishingFilters(_workingFormat), passes)}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2$_retime[vout]'
       else
-        '[$original:v:0]${_timingChain()},$_renumber,${_beforeChain()}$cap[pv_l];'
+        '[$original:v:0]${_timingChain()},${_beforeChain(start)},$_renumber$cap[pv_l];'
             '${_degrainedGraph(_finishingFilters(_workingFormat))}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2$_retime[vout]',
       '-map',
@@ -994,7 +1019,8 @@ class FfmpegCommandBuilder {
   /// needs one. It reads the same [input] and restores the same cadence and
   /// crop, so that it sees exactly the frames the last step sees. When the
   /// plan writes [sound], passes that sample the noise and measure the
-  /// loudness of the cleaned sound of that part come next.
+  /// loudness of the cleaned sound of that part come next. [start] is where
+  /// in the movie the [input] begins.
   ///
   /// With motion compensated noise removal the last step is replaced by the
   /// two steps of [degrained]: one that writes the lossless frames in front
@@ -1004,6 +1030,7 @@ class FfmpegCommandBuilder {
   /// the cleaned frames of [upscaled] instead, which are upscaled in chunks
   /// and handed to the last step of [upscaled].
   FfmpegPlan _plan({
+    required Duration start,
     required List<String> input,
     required Duration analyzedLength,
     required String label,
@@ -1020,7 +1047,7 @@ class FfmpegCommandBuilder {
     final (colorSamples, colorScript) = restoresColors
         ? ('${temporary('colors')}.yuv', '${temporary('colors')}.cmd')
         : (null, null);
-    final passes = (motion: motionFile, colors: colorScript);
+    final passes = (start: start, motion: motionFile, colors: colorScript);
     final cleanup = soundCleanup;
     final vspipe = this.vspipe;
     final degrain = _degrain;
@@ -1046,7 +1073,7 @@ class FfmpegCommandBuilder {
     return FfmpegPlan(
       [
         if (colorSamples != null && colorScript != null)
-          _colorStep(input, analyzedLength, colorSamples, colorScript),
+          _colorStep(start, input, analyzedLength, colorSamples, colorScript),
         if (motionFile != null)
           FfmpegStep(
             label: analyzingLabel,
@@ -1057,7 +1084,7 @@ class FfmpegCommandBuilder {
               ...input,
               '-an',
               '-filter_complex',
-              '[0:v:0]${[_timingChain(), if (geometry.crop case final crop?) 'crop=$crop', _motionDetectFilter(motionFile)].join(',')}',
+              '[0:v:0]${[_timingChain(), ?_cropGraph(start), _motionDetectFilter(motionFile)].join(',')}',
               '-f',
               'null',
               '-progress',
@@ -1132,6 +1159,7 @@ class FfmpegCommandBuilder {
   /// Measures the colors of every shot of [input] in small sample frames
   /// and turns them into the corrections in [script].
   FfmpegStep _colorStep(
+    Duration start,
     List<String> input,
     Duration length,
     String samples,
@@ -1145,7 +1173,7 @@ class FfmpegCommandBuilder {
       ...input,
       '-an',
       '-filter_complex',
-      '[0:v:0]${[_timingChain(), if (geometry.crop case final crop?) 'crop=$crop', ColorRestoration.measureFilters].join(',')}',
+      '[0:v:0]${[_timingChain(), ?_cropGraph(start), ColorRestoration.measureFilters].join(',')}',
       '-f',
       'rawvideo',
       '-progress',
@@ -1414,22 +1442,103 @@ class FfmpegCommandBuilder {
     return arguments;
   }
 
-  OutputGeometry _computeGeometry() {
-    final detected = switch (analysis.crop) {
-      final crop? when settings.autoCrop => _turned(crop),
-      _ => null,
-    };
-    final base = detected ?? _frame;
+  /// [base] without the edges that are trimmed.
+  CropRect _trimmed(CropRect base) {
     final left = _even(base.width * settings.trimLeft / 100);
     final top = _even(base.height * settings.trimTop / 100);
     final right = _even(base.width * settings.trimRight / 100);
     final bottom = _even(base.height * settings.trimBottom / 100);
-    final picture = CropRect(
+    return CropRect(
       x: base.x + left,
       y: base.y + top,
       width: math.max(16, _even((base.width - left - right).toDouble())),
       height: math.max(16, _even((base.height - top - bottom).toDouble())),
     );
+  }
+
+  /// The size that every one of [areas] is brought to: the shape of [main],
+  /// the picture that is shown the longest, and large enough for every
+  /// picture that is shown for a while to keep its detail.
+  static (int, int) _commonSize(CropRect main, List<PictureArea> areas) {
+    final scale = areas
+        .where((area) => area.length >= PictureAreas.shortest)
+        .map(
+          (area) => math.max(
+            area.crop.width / main.width,
+            area.crop.height / main.height,
+          ),
+        )
+        .fold(1.0, math.max);
+    return (
+      _even(main.width * scale, round: true),
+      _even(main.height * scale, round: true),
+    );
+  }
+
+  /// Crops to the picture of a movie that is read from [start] on. Pictures
+  /// that fill different parts of the frame are brought to the same size,
+  /// each with its own crop while it is shown. [name] keeps the labels
+  /// apart when the graph holds the crop twice. Null when nothing is cut.
+  String? _cropGraph(Duration start, {String name = 'ar'}) {
+    final crops = <CropRect, List<PictureArea>>{};
+    for (final area in geometry.areas) {
+      crops.putIfAbsent(area.crop, () => []).add(area);
+    }
+    if (crops.isEmpty) {
+      return geometry.crop == null ? null : 'crop=${geometry.crop}';
+    }
+    final pictures = crops.keys.toList();
+    final graph = StringBuffer('split=${pictures.length}')
+      ..writeAll([for (var i = 0; i < pictures.length; i++) '[${name}_i$i]']);
+    for (final (index, picture) in pictures.indexed) {
+      graph.write(
+        ';[${name}_i$index]crop=$picture,${_fitFilter(picture)}'
+        '[${name}_o$index]',
+      );
+    }
+    var shown = '${name}_o0';
+    for (final (index, picture) in pictures.indexed.skip(1)) {
+      final times = [
+        for (final area in crops[picture]!)
+          'between(t,${_seconds(area.start - start)},'
+              '${_seconds(area.end - start)})',
+      ].join('+');
+      graph.write(";[$shown][${name}_o$index]overlay=enable='$times'");
+      if (index < pictures.length - 1) {
+        shown = '${name}_s$index';
+        graph.write('[$shown]');
+      }
+    }
+    return '$graph';
+  }
+
+  /// Brings [picture] to the common size. Only a picture of another shape
+  /// gets bars, a difference of a few pixels is stretched.
+  String _fitFilter(CropRect picture) {
+    final width = geometry.pictureWidth;
+    final height = geometry.pictureHeight;
+    const flags = 'flags=lanczos+accurate_rnd+full_chroma_int';
+    final stretch = (picture.width * height) / (picture.height * width);
+    if ((stretch - 1).abs() <= 0.03) {
+      return 'scale=$width:$height:$flags,setsar=1';
+    }
+    return 'scale=$width:$height:force_original_aspect_ratio=decrease'
+        ':force_divisible_by=2:$flags,'
+        'pad=$width:$height:(ow-iw)/2:(oh-ih)/2,setsar=1';
+  }
+
+  OutputGeometry _computeGeometry() {
+    final detected = switch (analysis.crop) {
+      final crop? when settings.autoCrop => _turned(crop),
+      _ => null,
+    };
+    final picture = _trimmed(detected ?? _frame);
+    final areas = [
+      if (settings.autoCrop)
+        for (final PictureArea(:start, :end, :crop) in analysis.areas)
+          PictureArea(start: start, end: end, crop: _trimmed(_turned(crop))),
+    ];
+    final (pictureWidth, pictureHeight) = _commonSize(picture, areas);
 
     final deinterlace = switch (settings.deinterlace) {
       .auto => analysis.interlaced,
@@ -1447,13 +1556,16 @@ class FfmpegCommandBuilder {
     }
     final divisor = numerator.gcd(denominator);
 
-    final height = settings.outputHeight.pixels ?? picture.height;
+    final height = settings.outputHeight.pixels ?? pictureHeight;
     final width = _even(
-      picture.width * _pixelAspect * height / picture.height,
+      pictureWidth * _pixelAspect * height / pictureHeight,
       round: true,
     );
     return OutputGeometry(
-      crop: picture == _frame ? null : picture,
+      crop: areas.isNotEmpty || picture == _frame ? null : picture,
+      areas: areas,
+      pictureWidth: pictureWidth,
+      pictureHeight: pictureHeight,
       width: width,
       height: height,
       frameRateNumerator: numerator ~/ divisor,
@@ -1487,8 +1599,8 @@ class FfmpegCommandBuilder {
     'format=$_workingFormat',
   ].join(',');
 
-  String _beforeChain() => [
-    if (geometry.crop case final crop?) 'crop=$crop',
+  String _beforeChain(Duration start) => [
+    ?_cropGraph(start, name: 'br'),
     'scale=${geometry.width}:${geometry.height}:flags=bicubic',
     'setsar=1',
     'format=$_workingFormat',
@@ -1517,10 +1629,15 @@ class FfmpegCommandBuilder {
     _Passes passes = _noPasses,
     String? window,
   ]) {
-    final picture = _picture;
+    final picture = CropRect(
+      width: geometry.pictureWidth,
+      height: geometry.pictureHeight,
+      x: 0,
+      y: 0,
+    );
     return [
       if (settings.deblock > 0) _deblockFilter(_unit(settings.deblock)),
-      if (geometry.crop case final crop?) 'crop=$crop',
+      ?_cropGraph(passes.start),
       if (passes.colors case final script? when restoresColors)
         ColorRestoration.filters(filterValue(script)),
       if (settings.stabilize > 0)
@@ -1538,10 +1655,9 @@ class FfmpegCommandBuilder {
 
   /// The filters behind the noise removal: color, scale, sharpen and grain.
   List<String> _finishingFilters(String pixelFormat) {
-    final picture = _picture;
     final needsScale =
-        picture.width != geometry.width ||
-        picture.height != geometry.height ||
+        geometry.pictureWidth != geometry.width ||
+        geometry.pictureHeight != geometry.height ||
         _inputMatrix != _outputMatrix;
     return [
       ..._pictureFilters(),
@@ -1557,7 +1673,7 @@ class FfmpegCommandBuilder {
   List<String> _pictureFilters() => [
     ..._colorFilters(),
     if (settings.clarity > 0)
-      _clarityFilter(_unit(settings.clarity), _picture.height),
+      _clarityFilter(_unit(settings.clarity), geometry.pictureHeight),
   ];
 
   /// Sharpening, the look and grain, which work on the enlarged picture.
@@ -1860,9 +1976,9 @@ class FfmpegCommandBuilder {
 
 /// Files that the measuring passes of a plan write for the steps after
 /// them: the camera motion and the color corrections.
-typedef _Passes = ({String? motion, String? colors});
+typedef _Passes = ({Duration start, String? motion, String? colors});
 
-const _Passes _noPasses = (motion: null, colors: null);
+const _Passes _noPasses = (start: .zero, motion: null, colors: null);
 
 /// How a plan with learned upscaling makes the arguments of the run that
 /// writes the cleaned frames, from the movie or, with motion compensated

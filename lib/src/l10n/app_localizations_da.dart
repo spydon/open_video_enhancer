@@ -332,17 +332,22 @@ class AppLocalizationsDa extends AppLocalizations {
   String get midtonesHelp => 'Hæver eller sænker midten af lysstyrkeområdet.';
 
   @override
-  String get blackBordersLabel => 'Sorte kanter';
+  String get emptySpaceLabel => 'Fjern tom plads';
 
   @override
-  String get blackBordersHelp =>
-      'Beskærer til det område, der indeholder billedet.';
+  String get emptySpaceHelp =>
+      'Beskærer hver optagelse til det område, der indeholder billedet. Optagelser af forskellig størrelse i samme film gøres lige store.';
 
   @override
-  String get blackBordersNone => 'Ingen kanter fundet';
+  String get emptySpaceNone => 'Ingen tom plads fundet';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Forskellige billedområder: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Billedet er $width x $height';
   }
 

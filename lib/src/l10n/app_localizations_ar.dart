@@ -334,16 +334,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get midtonesHelp => 'يرفع منتصف نطاق السطوع أو يخفضه.';
 
   @override
-  String get blackBordersLabel => 'الحواف السوداء';
+  String get emptySpaceLabel => 'إزالة المساحة الفارغة';
 
   @override
-  String get blackBordersHelp => 'يقص الصورة إلى المنطقة التي تحتوي عليها.';
+  String get emptySpaceHelp =>
+      'يقص كل تسجيل إلى المنطقة التي تحتوي على الصورة. التسجيلات ذات الأحجام المختلفة في الفيلم نفسه تصبح بحجم واحد.';
 
   @override
-  String get blackBordersNone => 'لم يُعثر على حواف';
+  String get emptySpaceNone => 'لم يُعثر على مساحة فارغة';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'مناطق الصورة المختلفة: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'الصورة $width × $height';
   }
 

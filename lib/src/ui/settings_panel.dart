@@ -32,11 +32,26 @@ class SettingsPanel extends StatelessWidget {
     final analysis = controller.analysis;
     final update = controller.updateSettings;
     final crop = analysis?.crop;
+    final areas = {...?analysis?.areas.map((area) => area.crop)}.length;
     final cycle = analysis?.duplicateCycle;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 6),
       children: [
         PresetSelector(controller: controller),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 6, 24, 6),
+          child: ToggleSetting(
+            label: l10n.emptySpaceLabel,
+            help: l10n.emptySpaceHelp,
+            detail: areas > 1
+                ? l10n.emptySpaceSeveral(areas)
+                : crop == null
+                ? l10n.emptySpaceNone
+                : l10n.emptySpaceFound(crop.width, crop.height),
+            value: settings.autoCrop,
+            onChanged: (v) => update(settings.copyWith(autoCrop: v)),
+          ),
+        ),
         SettingsSection(
           title: l10n.sectionCleanup,
           icon: Icons.auto_fix_high,
@@ -273,15 +288,6 @@ class SettingsPanel extends StatelessWidget {
               values: DisplayAspect.values,
               labelOf: (aspect) => aspect.localized(l10n),
               onChanged: (v) => update(settings.copyWith(displayAspect: v)),
-            ),
-            ToggleSetting(
-              label: l10n.blackBordersLabel,
-              help: l10n.blackBordersHelp,
-              detail: crop == null
-                  ? l10n.blackBordersNone
-                  : l10n.blackBordersFound(crop.width, crop.height),
-              value: settings.autoCrop,
-              onChanged: (v) => update(settings.copyWith(autoCrop: v)),
             ),
             AmountSetting(
               label: l10n.trimTopLabel,

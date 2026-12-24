@@ -334,16 +334,22 @@ class AppLocalizationsRo extends AppLocalizations {
       'Ridică sau coboară mijlocul gamei de luminozitate.';
 
   @override
-  String get blackBordersLabel => 'Margini negre';
+  String get emptySpaceLabel => 'Elimină spațiul gol';
 
   @override
-  String get blackBordersHelp => 'Decupează la zona care conține imaginea.';
+  String get emptySpaceHelp =>
+      'Decupează fiecare înregistrare la zona care conține imaginea. Înregistrările de dimensiuni diferite din același film sunt aduse la o singură dimensiune.';
 
   @override
-  String get blackBordersNone => 'Nu s-au găsit margini';
+  String get emptySpaceNone => 'Nu s-a găsit spațiu gol';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Zone de imagine diferite: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Imaginea este $width x $height';
   }
 

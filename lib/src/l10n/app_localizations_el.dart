@@ -333,17 +333,22 @@ class AppLocalizationsEl extends AppLocalizations {
       'Ανεβάζει ή κατεβάζει το μέσο του εύρους φωτεινότητας.';
 
   @override
-  String get blackBordersLabel => 'Μαύρα περιθώρια';
+  String get emptySpaceLabel => 'Αφαίρεση κενού χώρου';
 
   @override
-  String get blackBordersHelp =>
-      'Περικόπτει στην περιοχή που περιέχει την εικόνα.';
+  String get emptySpaceHelp =>
+      'Περικόπτει κάθε εγγραφή στην περιοχή που περιέχει την εικόνα. Οι εγγραφές διαφορετικού μεγέθους στην ίδια ταινία αποκτούν το ίδιο μέγεθος.';
 
   @override
-  String get blackBordersNone => 'Δεν βρέθηκαν περιθώρια';
+  String get emptySpaceNone => 'Δεν βρέθηκε κενός χώρος';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Διαφορετικές περιοχές εικόνας: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Η εικόνα είναι $width x $height';
   }
 

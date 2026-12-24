@@ -332,16 +332,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sube o baja la parte central del rango de brillo.';
 
   @override
-  String get blackBordersLabel => 'Bordes negros';
+  String get emptySpaceLabel => 'Quitar el espacio vacío';
 
   @override
-  String get blackBordersHelp => 'Recorta al área que contiene la imagen.';
+  String get emptySpaceHelp =>
+      'Recorta cada grabación al área que contiene la imagen. Las grabaciones de distinto tamaño de una misma película se ajustan a un solo tamaño.';
 
   @override
-  String get blackBordersNone => 'No se encontraron bordes';
+  String get emptySpaceNone => 'No se encontró espacio vacío';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Áreas de imagen distintas: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'La imagen mide $width x $height';
   }
 

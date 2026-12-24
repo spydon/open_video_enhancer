@@ -127,6 +127,117 @@ void main() {
     expect(tapeAnalysis.info.hasAudio, isTrue);
   });
 
+  test(
+    'removes the empty space around recordings of different sizes',
+    () async {
+      final movie = p.join(directory.path, 'recordings.mp4');
+      String recording(int input, String size) =>
+          '[$input:v]noise=alls=12:allf=t,drawbox=c=white:t=6,'
+          'pad=640:360:0:0:black[$size]';
+      await ffmpeg([
+        for (final size in ['320x240', '400x300']) ...[
+          '-f',
+          'lavfi',
+          '-i',
+          'testsrc2=size=$size:rate=25:duration=32',
+        ],
+        '-filter_complex',
+        '${recording(0, 'a')};${recording(1, 'b')};[a][b]concat',
+        '-c:v',
+        'libx264',
+        '-preset',
+        'ultrafast',
+        '-g',
+        '50',
+        '-pix_fmt',
+        'yuv420p',
+        movie,
+      ]);
+      final analysis = await analyzer.analyze(movie);
+      expect(
+        [for (final area in analysis.areas) area.crop],
+        const [
+          CropRect(width: 320, height: 240, x: 0, y: 0),
+          CropRect(width: 400, height: 300, x: 0, y: 0),
+        ],
+      );
+      expect(analysis.areas.last.start.inMilliseconds, closeTo(32000, 40));
+
+      final within = await analyzer.analyze(
+        movie,
+        range: const TimeRange(end: Duration(seconds: 10)),
+      );
+      expect(within.areas, isEmpty);
+      expect(within.crop, const CropRect(width: 320, height: 240, x: 0, y: 0));
+
+      Future<int> darkestEdge(String path, {String cut = ''}) async {
+        final result = await Process.run(tools.ffmpeg, [
+          '-hide_banner',
+          '-i',
+          path,
+          '-vf',
+          '${cut}crop=8:ih/2:iw-10:ih/4,signalstats,metadata=print:'
+              'key=lavfi.signalstats.YAVG:file=-',
+          '-f',
+          'null',
+          '-',
+        ]);
+        return RegExp(r'YAVG=(\d+)')
+            .allMatches(result.stdout as String)
+            .map((match) => int.parse(match[1]!))
+            .reduce((a, b) => a < b ? a : b);
+      }
+
+      const settings = EnhanceSettings(stabilize: 0);
+      final info = await export(
+        analysis,
+        settings,
+        range: const TimeRange(
+          start: Duration(seconds: 31),
+          end: Duration(seconds: 33),
+        ),
+      );
+      expect((info.width, info.height), (400, 300));
+      expect(
+        await darkestEdge(p.join(directory.path, 'out.mp4')),
+        greaterThan(120),
+      );
+
+      final builder = FfmpegCommandBuilder(
+        analysis: analysis,
+        settings: settings,
+        temporaryDirectory: directory.path,
+      );
+      final clip = p.join(directory.path, 'recordings_clip.mp4');
+      await (await runner.run(
+        builder.previewClipPlan(
+          position: const Duration(seconds: 31),
+          length: const Duration(seconds: 2),
+          outputPath: clip,
+        ),
+      )).done;
+      for (final half in ['0', 'iw/2']) {
+        expect(
+          await darkestEdge(clip, cut: 'crop=iw/2:ih:$half:0,'),
+          greaterThan(120),
+        );
+      }
+      for (final seconds in [20, 40]) {
+        final before = p.join(directory.path, 'before.png');
+        final after = p.join(directory.path, 'after.png');
+        await (await runner.run(
+          builder.previewFramePlan(
+            position: Duration(seconds: seconds),
+            beforePath: before,
+            afterPath: after,
+          ),
+        )).done;
+        expect(await darkestEdge(before), greaterThan(120));
+        expect(await darkestEdge(after), greaterThan(120));
+      }
+    },
+  );
+
   test('measures how the picture changes for the preset suggestion', () {
     final tape = tapeAnalysis.tape!;
     expect(tape.colorNoise, greaterThan(0));

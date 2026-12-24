@@ -388,6 +388,21 @@ void main() {
     expect(find.text('Choose a preset'), findsOneWidget);
   });
 
+  testWidgets('removes empty space unless it is turned off', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    final option = find.widgetWithText(ToggleSetting, 'Remove empty space');
+    expect(option.hitTestable(), findsOneWidget);
+    expect(find.text('Picture is 474 x 356'), findsOneWidget);
+    expect(controller.settings.autoCrop, isTrue);
+    await tester.tap(
+      find.descendant(of: option, matching: find.byType(Switch)),
+    );
+    await tester.pump();
+    expect(controller.settings.autoCrop, isFalse);
+  });
+
   testWidgets('offers stabilization right after cleanup', (tester) async {
     await pumpApp(tester);
     await openTape(tester);
@@ -405,6 +420,8 @@ void main() {
       of: find.widgetWithText(AmountSetting, 'Steadiness'),
       matching: find.byType(Slider),
     );
+    await tester.ensureVisible(steadiness);
+    await tester.pumpAndSettle();
     await tester.drag(steadiness, const Offset(60, 0));
     await tester.pump();
     expect(

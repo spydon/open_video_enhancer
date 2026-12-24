@@ -154,7 +154,7 @@ and trims are percentages of the picture from 0 to 15:
 | `restoreColors`                                      | Color › Restore colors                     | amount                                                      |
 | `autoWhiteBalance`, `autoLevels`                     | Color › White balance, Levels              | amount                                                      |
 | `warmth`, `brightness`, `contrast`, `saturation`, `midtones` | Color › Warmth, Brightness, Contrast, Saturation, Midtones | adjustment                              |
-| `autoCrop`                                           | Frame › Black borders                      | `true`, `false`                                             |
+| `autoCrop`                                           | Remove empty space                         | `true`, `false`                                             |
 | `trimTop`, `trimBottom`, `trimLeft`, `trimRight`     | Frame › Trim top, bottom, left, right      | trim                                                        |
 | `deinterlace`                                        | Frame › Deinterlace                        | `auto`, `on`, `off`                                         |
 | `rotation`                                           | Frame › Rotate                             | `none`, `clockwise`, `upsideDown`, `counterclockwise`       |
@@ -208,7 +208,7 @@ FFmpeg is missing and 130 when it was stopped with Ctrl+C.
 
 ## What it does
 
-Each movie is measured first: black borders around the picture, interlacing and
+Each movie is measured first: empty space around the picture, interlacing and
 repeated frames (a 25 frames per second tape stored at 30 frames per second,
 for example). The settings are then applied in this order:
 
@@ -217,7 +217,7 @@ for example). The settings are then applied in this order:
 | Cadence   | Deinterlace, original cadence        | `bwdif`, `decimate`                             |
 | Frame     | Rotate, mirror                       | `transpose`, `hflip`, `vflip`                   |
 | Cleanup   | Compression blocks                   | `deblock`                                       |
-| Frame     | Black borders, trim edges            | `cropdetect`, `crop`                            |
+| Frame     | Remove empty space, trim edges       | `cropdetect`, `crop`                            |
 | Color     | Restore colors, measured per shot    | `scdet`, `colorcorrect`, `eq`, `sendcmd`        |
 | Stabilize | Steadiness, moving edges             | `vidstabdetect`, `vidstabtransform`             |
 | Cleanup   | Flicker                              | `deflicker`                                     |
@@ -337,9 +337,16 @@ recorded together with the film is slowed down with it, pitch included. The
 presets leave it as stored, because the speed can not be measured from the
 scan.
 
-Rotating turns the picture right after deinterlacing, so the black borders,
+Rotating turns the picture right after deinterlacing, so the empty space,
 the trims and the shape are those of the turned picture. A phone movie that
 is marked as filmed upright is already shown upright and needs no rotating.
+
+"Remove empty space", above the settings, crops to the area that holds the
+picture and is on unless you turn it off. When a movie is made of recordings
+that fill different parts of the frame, each one is cropped on its own and all
+of them are brought to the same size. A dark scene is not mistaken for a
+smaller picture, because a smaller area has to return with the same edges for
+at least 20 seconds.
 
 ## Languages
 

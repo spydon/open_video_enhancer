@@ -329,16 +329,22 @@ class AppLocalizationsMr extends AppLocalizations {
   String get midtonesHelp => 'उजळपणाच्या श्रेणीचा मधला भाग वर किंवा खाली करतो.';
 
   @override
-  String get blackBordersLabel => 'काळ्या कडा';
+  String get emptySpaceLabel => 'रिकामी जागा काढा';
 
   @override
-  String get blackBordersHelp => 'चित्र असलेल्या भागापर्यंत क्रॉप करतो.';
+  String get emptySpaceHelp =>
+      'प्रत्येक रेकॉर्डिंग चित्र असलेल्या भागापर्यंत क्रॉप करतो. एकाच चित्रपटातील वेगवेगळ्या आकारांची रेकॉर्डिंग एका आकारात आणली जातात.';
 
   @override
-  String get blackBordersNone => 'कडा आढळल्या नाहीत';
+  String get emptySpaceNone => 'रिकामी जागा आढळली नाही';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'चित्राचे वेगवेगळे भाग: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'चित्र $width x $height आहे';
   }
 

@@ -331,16 +331,22 @@ class AppLocalizationsSv extends AppLocalizations {
   String get midtonesHelp => 'Höjer eller sänker mitten av ljusomfånget.';
 
   @override
-  String get blackBordersLabel => 'Svarta kanter';
+  String get emptySpaceLabel => 'Ta bort tomt utrymme';
 
   @override
-  String get blackBordersHelp => 'Beskär till området som innehåller bilden.';
+  String get emptySpaceHelp =>
+      'Beskär varje inspelning till området som innehåller bilden. Inspelningar av olika storlek i samma film görs lika stora.';
 
   @override
-  String get blackBordersNone => 'Inga kanter hittades';
+  String get emptySpaceNone => 'Inget tomt utrymme hittades';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'Olika bildområden: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'Bilden är $width x $height';
   }
 

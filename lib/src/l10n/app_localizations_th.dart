@@ -326,16 +326,22 @@ class AppLocalizationsTh extends AppLocalizations {
   String get midtonesHelp => 'เพิ่มหรือลดช่วงกลางของความสว่าง';
 
   @override
-  String get blackBordersLabel => 'ขอบดำ';
+  String get emptySpaceLabel => 'ลบพื้นที่ว่าง';
 
   @override
-  String get blackBordersHelp => 'ครอปให้เหลือเฉพาะบริเวณที่มีภาพ';
+  String get emptySpaceHelp =>
+      'ครอปแต่ละช่วงที่บันทึกให้เหลือเฉพาะบริเวณที่มีภาพ ช่วงที่มีขนาดต่างกันในวิดีโอเดียวกันจะถูกปรับให้เป็นขนาดเดียว';
 
   @override
-  String get blackBordersNone => 'ไม่พบขอบดำ';
+  String get emptySpaceNone => 'ไม่พบพื้นที่ว่าง';
 
   @override
-  String blackBordersFound(int width, int height) {
+  String emptySpaceSeveral(int count) {
+    return 'บริเวณภาพที่ต่างกัน: $count';
+  }
+
+  @override
+  String emptySpaceFound(int width, int height) {
     return 'ภาพมีขนาด $width x $height';
   }
 

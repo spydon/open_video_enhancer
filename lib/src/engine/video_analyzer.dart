@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
+import 'package:open_video_enhancer/src/engine/picture_areas.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -153,8 +155,8 @@ class TapeSample {
 }
 
 /// Measures the properties of a movie that the enhancement pipeline adapts
-/// to: black borders, interlacing and repeated frames, and the noise and hum
-/// in its sound.
+/// to: empty space around the picture, interlacing and repeated frames, and
+/// the noise and hum in its sound.
 class VideoAnalyzer {
   const VideoAnalyzer(this.tools);
 
@@ -163,6 +165,15 @@ class VideoAnalyzer {
   static const _sampleCount = 6;
   static const _sampleLength = Duration(seconds: 4);
   static const _tapeSampleLength = Duration(seconds: 2);
+
+  /// The key frames are scanned in this many parts at the same time, unless
+  /// the parts would be shorter than [_shortestScanPart].
+  static const _scanParts = 4;
+  static const _shortestScanPart = Duration(seconds: 30);
+
+  /// How long the scan may take. Movies in which every frame is a key frame
+  /// can take far longer than others.
+  static const _scanTimeout = Duration(seconds: 15);
 
   /// The sound is measured in up to this many parts at the same time, each
   /// at least [_shortestSoundPart] long.
@@ -208,24 +219,141 @@ class VideoAnalyzer {
       for (var i = 0; i < _sampleCount; i++)
         start + length * ((i + 0.5) / _sampleCount),
     ];
-    final analysis = combine(
-      info,
-      await Future.wait(positions.map((position) => _measure(info, position))),
-    );
-    final picture = analysis.crop ?? info.fullFrame;
+    final (measurements, areas) = await (
+      Future.wait(positions.map((position) => _measure(info, position))),
+      _findAreas(info),
+    ).wait;
+    final end = start + length;
+    final analysis = combine(info, measurements, [
+      for (final area in areas)
+        if (area.start < end && area.end > start)
+          PictureArea(
+            start: area.start > start ? area.start : start,
+            end: area.end < end ? area.end : end,
+            crop: area.crop,
+          ),
+    ]);
     final tape = await Future.wait(
-      positions.map((position) => _measureTape(info, picture, position)),
+      positions.map(
+        (position) => _measureTape(info, analysis.areaAt(position), position),
+      ),
     );
     return analysis.withTape(TapeSample.combine(tape));
   }
 
-  /// Draws conclusions from the [measurements] taken across a movie.
+  /// Finds the recordings that fill different parts of the frame. Always
+  /// looks at the whole movie, because a recording can only be told from a
+  /// dark scene when enough of it is seen. Returns nothing when the whole
+  /// movie fills the same part, or when the scan would take too long.
+  Future<List<PictureArea>> _findAreas(VideoInfo info) async {
+    final length = info.duration;
+    final parts = length > _shortestScanPart * _scanParts ? _scanParts : 1;
+    final scans = await Future.wait([
+      for (var part = 0; part < parts; part++)
+        _scan(
+          info,
+          length * (part / parts),
+          length * (1 / parts),
+          keyframesOnly: true,
+        ),
+    ]);
+    if (scans.any((scan) => scan == null)) {
+      return const [];
+    }
+    final frames = [for (final scan in scans) ...scan!];
+    final areas = PictureAreas.find(
+      frames,
+      info.fullFrame,
+      start: Duration.zero,
+      end: length,
+    );
+    if (areas.length < 2) {
+      return const [];
+    }
+    final changes = await Future.wait([
+      for (var i = 1; i < areas.length; i++)
+        _findChange(info, frames, areas[i - 1], areas[i]),
+    ]);
+    return [
+      for (final (index, area) in areas.indexed)
+        PictureArea(
+          start: index == 0 ? area.start : changes[index - 1],
+          end: index == changes.length ? area.end : changes[index],
+          crop: area.crop,
+        ),
+    ];
+  }
+
+  /// Looks at every frame between the last scanned one in [before] and the
+  /// first in [after]. The change is put between two frames, so that
+  /// rounded times still fall on the right side of it.
+  Future<Duration> _findChange(
+    VideoInfo info,
+    List<ScannedFrame> scanned,
+    PictureArea before,
+    PictureArea after,
+  ) async {
+    final last = scanned
+        .lastWhere(
+          (frame) => frame.time < after.start,
+          orElse: () => (time: before.start, area: before.crop),
+        )
+        .time;
+    final frame = Duration(microseconds: (1e6 / info.frameRate).round());
+    final frames = await _scan(info, last, after.start - last + frame * 2);
+    final change = frames == null
+        ? null
+        : PictureAreas.change(frames, before.crop, after.crop);
+    return (change ?? after.start) - frame * 0.5;
+  }
+
+  /// Measures the area of the frames in a stretch, null when that fails or
+  /// takes longer than [_scanTimeout].
+  Future<List<ScannedFrame>?> _scan(
+    VideoInfo info,
+    Duration start,
+    Duration length, {
+    bool keyframesOnly = false,
+  }) async {
+    final process = await Process.start(tools.ffmpeg, [
+      '-hide_banner',
+      '-nostdin',
+      '-v',
+      'error',
+      if (keyframesOnly) ...['-skip_frame', 'nokey'],
+      ..._seek(start, length),
+      '-i',
+      info.path,
+      '-an',
+      '-vf',
+      PictureAreas.scanFilters,
+      '-fps_mode',
+      'passthrough',
+      '-f',
+      'null',
+      '-',
+    ]);
+    unawaited(process.stderr.drain<void>());
+    final timer = Timer(_scanTimeout, process.kill);
+    final output = await process.stdout.transform(utf8.decoder).join();
+    final exitCode = await process.exitCode;
+    timer.cancel();
+    return exitCode == 0 ? PictureAreas.parse(output, start) : null;
+  }
+
+  /// Draws conclusions from the [measurements] taken across a movie and the
+  /// [areas] its recordings fill, when they differ.
   static VideoAnalysis combine(
     VideoInfo info,
-    List<SampleMeasurement> measurements,
-  ) {
+    List<SampleMeasurement> measurements, [
+    List<PictureArea> areas = const [],
+  ]) {
     final crops = measurements.map((m) => m.crop).nonNulls;
-    final picture = crops.isEmpty ? null : crops.reduce((a, b) => a.union(b));
+    final picture = areas.isNotEmpty
+        ? _longestLasting(areas)
+        : crops.isEmpty
+        ? null
+        : crops.reduce((a, b) => a.union(b));
     final hasBorders =
         picture != null &&
         (picture.width < info.width * 0.98 ||
@@ -238,11 +366,20 @@ class VideoAnalyzer {
     return VideoAnalysis(
       info: info,
       crop: hasBorders ? picture : null,
+      areas: areas.length > 1 ? areas : const [],
       // Heavy noise makes a few progressive frames look combed, so a clear
       // share of all frames has to agree.
       interlaced: interlaced > progressive && interlaced * 4 >= total,
       duplicateCycle: _duplicateCycle(measurements),
     );
+  }
+
+  static CropRect _longestLasting(List<PictureArea> areas) {
+    final lengths = <CropRect, Duration>{};
+    for (final area in areas) {
+      lengths[area.crop] = (lengths[area.crop] ?? Duration.zero) + area.length;
+    }
+    return lengths.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
 
   /// Returns `n` when most samples kept `n - 1` out of every `n` frames
