@@ -16,6 +16,7 @@ import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:open_video_enhancer/src/engine/wake_lock.dart';
 import 'package:open_video_enhancer/src/export_queue.dart';
 import 'package:path/path.dart' as p;
 
@@ -95,6 +96,7 @@ class AppController extends ChangeNotifier {
     this._analyzer,
     this._runner,
     this._preferences,
+    this._wakeLock,
     this.previewDelay = const Duration(milliseconds: 350),
     bool? playsClipsAsFrames,
     DateTime Function()? clock,
@@ -118,6 +120,7 @@ class AppController extends ChangeNotifier {
       analyzer: tools == null ? null : VideoAnalyzer(tools),
       runner: tools == null ? null : FfmpegRunner(tools),
       preferences: preferences,
+      wakeLock: WakeLock.ofThisComputer(),
     );
   }
 
@@ -143,6 +146,9 @@ class AppController extends ChangeNotifier {
 
   /// Where the saved presets are kept, which is only in memory when null.
   final AppPreferences? _preferences;
+
+  /// Keeps the computer awake during exports, unless it is null.
+  final WakeLock? _wakeLock;
   bool? _motionCompensation;
   Future<void>? _motionCompensationCheck;
   bool? _learnedUpscaling;
@@ -200,6 +206,7 @@ class AppController extends ChangeNotifier {
   /// The exports, written one after the other.
   late final queue = ExportQueue(
     runner: () => _runner,
+    wakeLock: _wakeLock,
     onFailed: (export, error) {
       _error = AppError(
         AppErrorKind.exportFailed,

@@ -73,6 +73,10 @@ install.
 - Learned upscaling needs a graphics processor it can use. Without one the
   ordinary enlargement is used.
 
+While a movie is exported the computer does not fall asleep on its own, unless
+the export is paused. The screen may still turn off, and closing the lid of a
+laptop can still put it to sleep.
+
 Installed from Flathub, the Snap Store or the Microsoft Store, the application
 is updated by them, installed with Homebrew, `brew upgrade` updates it, and
 installed from the AUR, your AUR helper updates it.

@@ -25,6 +25,8 @@ dependencies:
   package_info_plus: ^10.2.2
   http: ^1.6.0
   pub_semver: ^2.2.1
+  dbus: ^0.7.15
+  ffi: ^2.2.0
 
 dev_dependencies:
   flutter_test:

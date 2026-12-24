@@ -16,6 +16,7 @@ import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
+import 'package:open_video_enhancer/src/engine/wake_lock.dart';
 import 'package:path/path.dart' as p;
 
 /// Enhances a movie from the command line with the same pipeline as the
@@ -220,6 +221,8 @@ Future<int> runCommandLine(
   }
 
   final stopwatch = Stopwatch()..start();
+  final wakeLock = WakeLock.ofThisComputer();
+  unawaited(wakeLock.hold());
   final run = await FfmpegRunner(tools).run(plan);
   final interrupt = ProcessSignal.sigint.watch().listen((_) => run.cancel());
   // Progress is only for a person watching a terminal. Written to a file
@@ -246,6 +249,7 @@ Future<int> runCommandLine(
   } finally {
     await printer?.cancel();
     await interrupt.cancel();
+    await wakeLock.release();
   }
 }
 

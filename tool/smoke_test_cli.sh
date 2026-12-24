@@ -7,8 +7,8 @@ Usage: tool/smoke_test_cli.sh <ffmpeg> <command> [arguments of the command...]
 
 Enhances a short test movie, made with <ffmpeg>, with the command line of the
 built application, such as build/linux/x64/release/bundle/open_video_enhancer,
-and checks that it leaves progress out of a file, says what it wrote, exits
-with 0 and leaves a movie behind. Also checks --help and the exit code of a
+and checks that it leaves progress out of a file, says what it wrote, keeps the
+computer awake meanwhile, exits with 0 and leaves a movie behind. Also checks --help and the exit code of a
 wrong option. On macOS the movie is enhanced 20 more times, because the
 application can quit too early in only some of the runs.
 USAGE
@@ -36,6 +36,14 @@ trap 'rm -rf "$work"' EXIT
 native() {
   if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi
 }
+# Whether the application keeps the computer from falling asleep.
+keeps_awake() {
+  case "$(uname)" in
+    Darwin) pmset -g assertions | grep 'caffeinate asserting on behalf of' >/dev/null ;;
+    Linux) systemd-inhibit --list | grep 'Open Video Enhancer' >/dev/null ;;
+    *) MSYS_NO_PATHCONV=1 powercfg /requests | grep 'Open Video Enhancer: Exporting a movie' >/dev/null ;;
+  esac
+}
 movie="$(native "$work/tape.mov")"
 output="$(native "$work/clean.mp4")"
 
@@ -55,7 +63,17 @@ timeout 300 "$@" --strength unknown "$movie" > "$work/wrong.txt" 2>&1 || status=
 
 echo "== $* -t vhs -o clean.mp4 tape.mov"
 status=0
-timeout 600 "$@" -t vhs -o "$output" "$movie" > "$work/run.txt" 2>&1 || status=$?
+timeout 600 "$@" -t vhs -o "$output" "$movie" > "$work/run.txt" 2>&1 &
+run=$!
+kept_awake=false
+while kill -0 "$run" 2>/dev/null; do
+  if keeps_awake; then
+    kept_awake=true
+    break
+  fi
+  sleep 0.2
+done
+wait "$run" || status=$?
 cat "$work/run.txt"
 [[ $status == 0 ]] || fail "enhancing exited with $status"
 grep -q '^Analyzing tape.mov' "$work/run.txt" || fail "no line about the analysis"
@@ -65,6 +83,8 @@ if grep -q ' %' "$work/run.txt"; then
 fi
 grep -q '^Wrote ' "$work/run.txt" || fail "no line about the written movie"
 [[ -s "$work/clean.mp4" ]] || fail "no movie was written"
+[[ $kept_awake == true ]] || fail "the computer could have fallen asleep while enhancing"
+! keeps_awake || fail "the computer is still kept awake after enhancing"
 
 if [[ "$(uname)" == Darwin ]]; then
   echo "== 20 more runs, 4 at a time"

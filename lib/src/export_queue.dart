@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
+import 'package:open_video_enhancer/src/engine/wake_lock.dart';
 
 /// Where an export in the [ExportQueue] is.
 enum ExportStatus {
@@ -83,13 +84,17 @@ class QueuedExport {
 
 /// Writes exports one after the other, in the order of [items].
 class ExportQueue extends ChangeNotifier {
-  ExportQueue({required this._runner, required this._onFailed});
+  ExportQueue({required this._runner, required this._onFailed, this._wakeLock});
 
   /// The runner that writes the exports, null while there is no ffmpeg.
   final FfmpegRunner? Function() _runner;
 
   /// Called with the export and the reason when an export fails.
   final void Function(QueuedExport export, Object error) _onFailed;
+
+  /// Held while an export is written, but not while it is paused.
+  final WakeLock? _wakeLock;
+  var _isAwake = false;
 
   final _items = <QueuedExport>[];
   QueuedExport? _lastFinished;
@@ -294,6 +299,24 @@ class ExportQueue extends ChangeNotifier {
     }
   }
 
+  void _updateWakeLock() {
+    final isWriting = !_disposed && current?.status == ExportStatus.running;
+    if (isWriting == _isAwake) {
+      return;
+    }
+    _isAwake = isWriting;
+    final wakeLock = _wakeLock;
+    if (wakeLock != null) {
+      unawaited(isWriting ? wakeLock.hold() : wakeLock.release());
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    _updateWakeLock();
+    super.notifyListeners();
+  }
+
   void _end(QueuedExport export) {
     export
       .._run = null
@@ -312,6 +335,7 @@ class ExportQueue extends ChangeNotifier {
       }
       _end(item);
     }
+    _updateWakeLock();
     super.dispose();
   }
 
