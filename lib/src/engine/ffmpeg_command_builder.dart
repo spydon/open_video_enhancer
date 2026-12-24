@@ -374,7 +374,8 @@ class FfmpegCommandBuilder {
           '-vn',
           ...input,
           '-filter_complex',
-          '${_degrainedGraph(_finishingFilters(_outputFormat))}$_retime[vout]',
+          '${_degrainedGraph(_finishingFilters(_outputFormat))}$_retime$_countedOutput',
+          ..._countingOutput,
           '-map',
           '[vout]',
           ..._videoEncoderArguments,
@@ -426,6 +427,15 @@ class FfmpegCommandBuilder {
     );
   }
 
+  /// Ends the graph of an export with the frames for the encoder and the
+  /// same frames for [_countingOutput].
+  static const _countedOutput = ',split[counted][vout]';
+
+  /// Discards the frames right after the filters. ffmpeg only counts frames
+  /// that left an encoder, which holds back dozens of them at first, so
+  /// without this output the progress would stand still until then.
+  static const _countingOutput = ['-map', '[counted]', '-f', 'null', '-'];
+
   List<String> _exportArguments(
     List<String> input,
     String outputPath,
@@ -436,7 +446,8 @@ class FfmpegCommandBuilder {
       ..._globalArguments,
       ...input,
       '-filter_complex',
-      '[0:v:0]${videoFilterGraph(passes.motion, passes.colors)}$_retime[vout]',
+      '[0:v:0]${videoFilterGraph(passes.motion, passes.colors)}$_retime$_countedOutput',
+      ..._countingOutput,
       '-map',
       '[vout]',
       ..._videoEncoderArguments,

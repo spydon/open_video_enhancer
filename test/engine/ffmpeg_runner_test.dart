@@ -75,6 +75,23 @@ void main() {
     expect(File(motionFile).existsSync(), isFalse);
   });
 
+  test('estimates the progress of a step that reports nothing yet', () async {
+    final run = await runner.run(plan(finished, 'sleep 2.5; $finished'));
+    final fractions = [
+      await for (final update in run.progress) update.fraction,
+    ];
+    await run.done;
+
+    final start = 0.5 / 1.5;
+    final estimates = fractions.where(
+      (fraction) => fraction > start + 1e-6 && fraction < 1,
+    );
+    expect(estimates, hasLength(greaterThanOrEqualTo(2)));
+    expect(estimates.toSet(), hasLength(estimates.length));
+    expect(fractions, orderedEquals([...fractions]..sort()));
+    expect(fractions.last, 1);
+  });
+
   test('stops at a failing step and still cleans up', () async {
     final run = await runner.run(
       plan(finished, 'echo "Disk full" >&2; exit 3'),

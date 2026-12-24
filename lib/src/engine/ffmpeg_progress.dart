@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// How far an ffmpeg run has come.
 class EnhanceProgress {
   const EnhanceProgress({
@@ -74,4 +76,55 @@ class FfmpegProgressParser {
     }
     return null;
   }
+}
+
+/// Keeps the progress of a step moving while the program prepares.
+///
+/// Before the first frame ffmpeg may load the measured camera motion of a
+/// long movie, which takes many seconds in which it reports nothing. Until
+/// the first real progress arrives an estimate advances ever slower through
+/// the first [share] of the step. The real progress then covers what is left
+/// of the step, so it neither jumps nor goes back.
+class StepProgress {
+  StepProgress(this.total);
+
+  /// The part of the step that the estimate never exceeds.
+  static const share = 0.02;
+
+  /// How long the estimate takes to cover half of [share].
+  static const halfTime = Duration(seconds: 30);
+
+  final Duration total;
+
+  var _estimated = 0.0;
+  var _reported = 0.0;
+
+  /// Whether real progress has arrived.
+  bool get hasStarted => _reported > 0;
+
+  /// The progress after the step has prepared for [elapsed].
+  EnhanceProgress estimate(Duration elapsed) {
+    if (!hasStarted) {
+      final time = elapsed.inMicroseconds;
+      _estimated = math.max(
+        _estimated,
+        share * time / (time + halfTime.inMicroseconds),
+      );
+    }
+    return _at(const EnhanceProgress(position: .zero, total: .zero));
+  }
+
+  /// The progress after the program reported [progress].
+  EnhanceProgress report(EnhanceProgress progress) {
+    _reported = math.max(_reported, progress.fraction);
+    return _at(progress);
+  }
+
+  EnhanceProgress _at(EnhanceProgress progress) => EnhanceProgress(
+    position: total * (_estimated + (1 - _estimated) * _reported),
+    total: total,
+    framesPerSecond: progress.framesPerSecond,
+    speed: progress.speed * (1 - _estimated),
+    label: progress.label,
+  );
 }

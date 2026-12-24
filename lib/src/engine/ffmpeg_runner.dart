@@ -170,9 +170,13 @@ class _PlanRun implements FfmpegRun {
   final FfmpegRunner _runner;
   final FfmpegPlan _plan;
   final _progress = StreamController<EnhanceProgress>.broadcast();
+  final _stepTime = Stopwatch();
   FfmpegRun? _current;
   var _cancelled = false;
   var _paused = false;
+
+  /// How often the progress is estimated while a step prepares.
+  static const _tick = Duration(seconds: 1);
 
   @override
   late final Future<void> done;
@@ -207,12 +211,25 @@ class _PlanRun implements FfmpegRun {
         } else if (_paused) {
           run.pause();
         }
+        final stepProgress = StepProgress(step.duration);
+        void show(EnhanceProgress progress) =>
+            _progress.add(_plan.overallProgress(index, progress));
         final updates = run.progress.listen(
-          (progress) => _progress.add(_plan.overallProgress(index, progress)),
+          (progress) => show(stepProgress.report(progress)),
         );
+        _stepTime.reset();
+        if (!_paused) {
+          _stepTime.start();
+        }
+        final ticker = Timer.periodic(_tick, (_) {
+          if (!_paused && !_cancelled && !stepProgress.hasStarted) {
+            show(stepProgress.estimate(_stepTime.elapsed));
+          }
+        });
         try {
           await run.done;
         } finally {
+          ticker.cancel();
           await updates.cancel();
         }
         if (capture != null) {
@@ -255,12 +272,14 @@ class _PlanRun implements FfmpegRun {
   @override
   void pause() {
     _paused = true;
+    _stepTime.stop();
     _current?.pause();
   }
 
   @override
   void resume() {
     _paused = false;
+    _stepTime.start();
     _current?.resume();
   }
 }

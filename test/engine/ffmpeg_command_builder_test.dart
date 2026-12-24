@@ -166,7 +166,7 @@ void main() {
       final arguments = plan.steps.single.arguments;
       expect(
         _valueAfter(arguments, '-filter_complex'),
-        endsWith(',settb=1/18,setpts=N,fps=18[vout]'),
+        endsWith(',settb=1/18,setpts=N,fps=18,split[counted][vout]'),
       );
       expect(_valueAfter(arguments, '-t'), '18.000');
       expect(plan.steps.single.duration, const Duration(seconds: 25));
@@ -209,7 +209,7 @@ void main() {
           faster.exportPlan('out.mp4').steps.single.arguments,
           '-filter_complex',
         ),
-        endsWith('fps=24[vout]'),
+        endsWith('fps=24,split[counted][vout]'),
       );
       expect(
         _builder(
@@ -407,6 +407,10 @@ void main() {
       );
       expect(_valueAfter(arguments, '-c:a:0'), 'aac');
       expect(_valueAfter(arguments, '-map_metadata'), '0');
+      expect(
+        arguments,
+        containsAllInOrder(['-map', '[counted]', '-f', 'null', '-', '[vout]']),
+      );
       expect(arguments.last, 'out.mp4');
       expect(arguments, isNot(contains('-ss')));
     });
