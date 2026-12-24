@@ -157,6 +157,8 @@
   "humHelp": "Supprime le ronflement du réseau électrique et ses harmoniques. Automatique détecte un ronflement de 50 Hz ou 60 Hz dans les pauses.",
   "hissLabel": "Souffle",
   "hissHelp": "Réduit le souffle constant de la bande, tel qu’on l’entend dans son passage le plus calme. Des valeurs élevées peuvent rendre les voix grêles.",
+  "speechLabel": "Voix plus claires",
+  "speechHelp": "Atténue le vent, la circulation et les autres sons derrière les voix. La musique baisse aussi, et des valeurs élevées peuvent avaler les mots difficiles à entendre.",
   "whistleLabel": "Sifflement",
   "whistleHelp": "Supprime le sifflement aigu que les lignes d’image d’un caméscope ou d’un téléviseur laissent passer dans le son.",
   "whistleDetail": "Supprimer le sifflement",

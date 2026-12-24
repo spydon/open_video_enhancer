@@ -501,6 +501,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'Csökkenti a szalag állandó sistergését, ahogy az a legcsendesebb szakaszán hallható. Nagy értékeknél a hangok vékonynak hathatnak.';
 
   @override
+  String get speechLabel => 'Érthetőbb beszéd';
+
+  @override
+  String get speechHelp =>
+      'Lehalkítja a szelet, a forgalmat és a hangok mögötti egyéb zajokat. A zene is halkabb lesz, a magas érték pedig elnyelheti a nehezen hallható szavakat.';
+
+  @override
   String get whistleLabel => 'Sorsípolás';
 
   @override

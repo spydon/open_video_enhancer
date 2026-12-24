@@ -157,6 +157,8 @@
   "humHelp": "Entfernt das Brummen des Stromnetzes und seine Obertöne. Automatisch horcht in den Pausen nach Brummen bei 50 Hz oder 60 Hz.",
   "hissLabel": "Bandrauschen",
   "hissHelp": "Verringert das gleichmäßige Rauschen des Bandes, wie es an seiner leisesten Stelle zu hören ist. Hohe Werte können Stimmen dünn klingen lassen.",
+  "speechLabel": "Klarere Sprache",
+  "speechHelp": "Senkt Wind, Verkehr und andere Geräusche hinter den Stimmen ab. Auch Musik wird leiser, und hohe Werte können schwer hörbare Wörter verschlucken.",
   "whistleLabel": "Zeilenpfeifen",
   "whistleHelp": "Entfernt das hohe Pfeifen, das die Bildzeilen einer Videokamera oder eines Fernsehers in den Ton übertragen.",
   "whistleDetail": "Pfeifen entfernen",

@@ -101,6 +101,13 @@ for model in realesr-animevideov3-x2 realesr-animevideov3-x3 realesr-animevideov
 done
 echo "::endgroup::"
 
+echo "::group::speech model"
+speech_model="$resources/rnnoise/beguiling-drafter.rnnn"
+[[ -s "$speech_model" ]] || fail "missing $speech_model"
+cp "$speech_model" "$work/speech.rnnn"
+(cd "$work" && "$ffmpeg" -hide_banner -loglevel error -f lavfi -i sine=duration=1 -af arnndn=m=speech.rnnn:mix=0.9 -f null -)
+echo "::endgroup::"
+
 echo "::group::vspipe"
 "$ffmpeg" -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x120:rate=25:duration=1 \
   -c:v libx264 -pix_fmt yuv420p "$native_work/source.mp4"

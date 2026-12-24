@@ -157,6 +157,8 @@
   "humHelp": "Elimina el brunzit de la xarxa elèctrica i els seus harmònics. Automàtic detecta un brunzit de 50 Hz o 60 Hz a les pauses.",
   "hissLabel": "Soroll de cinta",
   "hissHelp": "Redueix el soroll constant de la cinta, tal com sona en el seu tram més silenciós. Els valors alts poden fer que les veus sonin primes.",
+  "speechLabel": "Veu més clara",
+  "speechHelp": "Abaixa el vent, el trànsit i altres sons darrere de les veus. La música també s'abaixa, i els valors alts poden fer desaparèixer paraules que costen de sentir.",
   "whistleLabel": "Xiulet de línies",
   "whistleHelp": "Elimina el xiulet agut que les línies d'imatge d'una càmera de vídeo o d'un televisor filtren al so.",
   "whistleDetail": "Elimina el xiulet",

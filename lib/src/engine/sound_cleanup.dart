@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -10,8 +11,8 @@ import 'package:open_video_enhancer/src/engine/video_info.dart';
 ///
 /// The filters run in this order: keep the chosen channels, remove rumble,
 /// notch out mains hum, reduce
-/// hiss with a noise profile sampled from the quietest stretch, notch out the
-/// line whistle, quiet the pauses, optionally even out the volume and finally
+/// hiss with a noise profile sampled from the quietest stretch, lower what is
+/// not a voice, notch out the line whistle, quiet the pauses, optionally even out the volume and finally
 /// shift the loudness by one fixed gain. The gain is measured in a pass of
 /// its own, because a loudness filter that adapts while it plays boosts hum
 /// at the start and raises the pauses again. When the film plays at the
@@ -22,12 +23,16 @@ class SoundCleanup {
     required this.settings,
     required this.info,
     this.sound,
+    this.speechModel,
     this.speed = 1,
   });
 
   final EnhanceSettings settings;
   final VideoInfo info;
   final SoundAnalysis? sound;
+
+  /// The model that tells voices from other sounds, null when there is none.
+  final String? speechModel;
 
   /// How many times longer the sound plays than it is stored.
   final double speed;
@@ -250,6 +255,21 @@ class SoundCleanup {
         ':nf=${floor.toStringAsFixed(1)}:$noise';
   }
 
+  /// How many samples `arnndn` works on at a time. It reads past the end of
+  /// a shorter last block, which can end the sound in invalid samples that no
+  /// encoder accepts, so that block is filled up with silence.
+  static const _speechBlock = 480;
+
+  /// Lowers everything that [model] does not take for a voice, by up to
+  /// 20 dB for an [amount] of 100. A part of the sound is always kept: the
+  /// model swallows words where the noise is as loud as the speech.
+  static String speechFilter(int amount, String model) {
+    final mix = 0.9 * amount.clamp(0, 100) / 100;
+    return 'aresample=$_sampleRate,asetnsamples=n=$_speechBlock:p=1'
+        ',arnndn=m=${FfmpegCommandBuilder.filterValue(model)}'
+        ':mix=${mix.toStringAsFixed(3)}';
+  }
+
   static String whistleFilter(int frequency) =>
       'bandreject=f=$frequency:width_type=q:w=30';
 
@@ -307,6 +327,8 @@ class SoundCleanup {
     ..._beforeHiss,
     if (settings.hissReduction > 0)
       hissFilter(settings.hissReduction, noiseFloor, profile),
+    if (speechModel case final model? when settings.clearSpeech > 0)
+      speechFilter(settings.clearSpeech, model),
     if (settings.removeLineWhistle && _whistleFits)
       whistleFilter(whistleFrequency),
     if (settings.quietPauses) gateFilter(noiseFloor),

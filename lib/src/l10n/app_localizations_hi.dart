@@ -501,6 +501,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'टेप की लगातार सरसराहट को कम करता है, जैसी वह सबसे शांत हिस्से में सुनाई देती है। ज़्यादा मात्रा से आवाज़ें पतली लग सकती हैं।';
 
   @override
+  String get speechLabel => 'ज़्यादा साफ़ आवाज़';
+
+  @override
+  String get speechHelp =>
+      'आवाज़ों के पीछे की हवा, ट्रैफ़िक और दूसरी ध्वनियाँ धीमी करता है। संगीत भी धीमा होता है, और ज़्यादा मात्रा मुश्किल से सुनाई देने वाले शब्द दबा सकती है।';
+
+  @override
   String get whistleLabel => 'लाइन की सीटी';
 
   @override

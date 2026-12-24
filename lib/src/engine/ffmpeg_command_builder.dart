@@ -97,6 +97,7 @@ class FfmpegCommandBuilder {
     this.stabilizer = Stabilizer.deshake,
     this.vspipe,
     this.upscaler,
+    this.speechModel,
     this.hardwareEncoders = const {},
     String? temporaryDirectory,
   }) : temporaryDirectory = temporaryDirectory ?? Directory.systemTemp.path;
@@ -114,6 +115,10 @@ class FfmpegCommandBuilder {
   /// Real-ESRGAN when learned upscaling is available, null when it is not.
   /// Without it the ordinary enlargement is used.
   final RealEsrgan? upscaler;
+
+  /// The model that tells voices from other sounds, null when it is not
+  /// available. Without it [EnhanceSettings.clearSpeech] has no effect.
+  final String? speechModel;
 
   /// The family of encoders that encodes [VideoCodec.h264Hardware] and
   /// [VideoCodec.hevcHardware] on this computer. A hardware codec without
@@ -166,6 +171,7 @@ class FfmpegCommandBuilder {
     settings: settings,
     info: _info,
     sound: analysis.sound,
+    speechModel: speechModel,
     speed: speedFactor,
   );
 

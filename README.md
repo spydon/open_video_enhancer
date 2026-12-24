@@ -168,6 +168,7 @@ and trims are percentages of the picture from 0 to 15:
 | `removeRumble`                                       | Sound › Rumble                             | `true`, `false`                                             |
 | `mainsHum`                                           | Sound › Mains hum                          | `off`, `automatic`, `hz50`, `hz60`                          |
 | `hissReduction`                                      | Sound › Hiss                               | amount                                                      |
+| `clearSpeech`                                        | Sound › Clearer speech                     | amount                                                      |
 | `removeLineWhistle`                                  | Sound › Line whistle                       | `true`, `false`                                             |
 | `quietPauses`                                        | Sound › Pauses                             | `true`, `false`                                             |
 | `loudness`                                           | Sound › Loudness                           | `off`, `match`, `evenOut`                                   |
@@ -238,7 +239,9 @@ for example). The settings are then applied in this order:
 | Character | Add grain                            | `noise`, `gblur`, `blend`                       |
 | Sound     | Channels                             | `pan`                                           |
 | Sound     | Rumble, mains hum, line whistle      | `highpass`, `bandreject`                        |
-| Sound     | Hiss, quiet the pauses               | `afftdn` with a measured noise profile, `agate` |
+| Sound     | Hiss                                 | `afftdn` with a measured noise profile          |
+| Sound     | Clearer speech                       | `arnndn`, mixed with the sound before it        |
+| Sound     | Quiet the pauses                     | `agate`                                         |
 | Sound     | Loudness                             | `dynaudnorm`, two pass `loudnorm`               |
 | Speed     | Recorded at                          | `setpts`, `fps`, `asetrate`                     |
 
@@ -536,6 +539,7 @@ everyone who builds them.
 | [Real-ESRGAN ncnn Vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan)   | Xintao Wang and contributors       | Running those models on the graphics processor     |
 | [ncnn](https://github.com/Tencent/ncnn)                                         | Tencent and contributors           | Neural network inference inside Real-ESRGAN        |
 | [Upscayl custom models](https://github.com/upscayl/custom-models)               | The Upscayl team                   | Converted general purpose Real-ESRGAN models       |
+| [RNNoise models](https://github.com/GregorR/rnnoise-models)                     | Gregor Richards                    | Telling voices from other sounds                   |
 | [VapourSynth](https://www.vapoursynth.com)                                      | Fredrik Mellbin and contributors   | Frame server for motion compensated filtering      |
 | [MVTools](https://github.com/dubhatervapoursynth/vapoursynth-mvtools)           | dubhater and the MVTools authors   | Motion compensated grain removal                   |
 | [BestSource](https://github.com/vapoursynth/bestsource)                         | Fredrik Mellbin and contributors   | Frame accurate decoding for VapourSynth            |

@@ -492,6 +492,13 @@ class AppLocalizationsTh extends AppLocalizations {
       'ลดเสียงซ่าคงที่ของเทป ตามที่ได้ยินในช่วงที่เงียบที่สุด ค่าที่สูงอาจทำให้เสียงพูดฟังดูบาง';
 
   @override
+  String get speechLabel => 'เสียงพูดชัดขึ้น';
+
+  @override
+  String get speechHelp =>
+      'ลดเสียงลม การจราจร และเสียงอื่นที่อยู่หลังเสียงพูด ดนตรีจะเบาลงด้วย และค่าสูงอาจกลืนคำที่ได้ยินไม่ชัด';
+
+  @override
   String get whistleLabel => 'เสียงหวีดจากเส้นภาพ';
 
   @override

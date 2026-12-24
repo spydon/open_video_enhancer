@@ -157,6 +157,8 @@
   "humHelp": "Odstraňuje brum elektrické sítě a jeho vyšší harmonické. Volba Automaticky hledá v pauzách brum 50 Hz nebo 60 Hz.",
   "hissLabel": "Syčení",
   "hissHelp": "Snižuje stálé syčení pásky podle toho, jak zní v jejím nejtišším úseku. Vysoké hodnoty mohou způsobit, že hlasy zní tence.",
+  "speechLabel": "Srozumitelnější řeč",
+  "speechHelp": "Ztlumí vítr, dopravu a další zvuky za hlasy. Ztiší se i hudba a vysoké hodnoty mohou pohltit špatně slyšitelná slova.",
   "whistleLabel": "Řádkový pískot",
   "whistleHelp": "Odstraňuje vysoký pískot, který do zvuku proniká z obrazových řádků videokamery nebo televize.",
   "whistleDetail": "Odstranit pískot",

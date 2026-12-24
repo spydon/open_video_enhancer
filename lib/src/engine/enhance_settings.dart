@@ -236,6 +236,7 @@ class EnhanceSettings {
     this.removeRumble = false,
     this.mainsHum = MainsHum.off,
     this.hissReduction = 0,
+    this.clearSpeech = 0,
     this.removeLineWhistle = false,
     this.quietPauses = false,
     this.loudness = Loudness.off,
@@ -725,6 +726,7 @@ class EnhanceSettings {
       removeRumble: flag('removeRumble', defaults.removeRumble),
       mainsHum: pick('mainsHum', MainsHum.values, defaults.mainsHum),
       hissReduction: integer('hissReduction', defaults.hissReduction),
+      clearSpeech: integer('clearSpeech', defaults.clearSpeech),
       removeLineWhistle: flag('removeLineWhistle', defaults.removeLineWhistle),
       quietPauses: flag('quietPauses', defaults.quietPauses),
       loudness: pick('loudness', Loudness.values, defaults.loudness),
@@ -807,6 +809,9 @@ class EnhanceSettings {
   final bool removeRumble;
   final MainsHum mainsHum;
   final int hissReduction;
+
+  /// How far everything but voices is lowered, from 0 to 100.
+  final int clearSpeech;
   final bool removeLineWhistle;
   final bool quietPauses;
   final Loudness loudness;
@@ -856,6 +861,7 @@ class EnhanceSettings {
     bool? removeRumble,
     MainsHum? mainsHum,
     int? hissReduction,
+    int? clearSpeech,
     bool? removeLineWhistle,
     bool? quietPauses,
     Loudness? loudness,
@@ -905,6 +911,7 @@ class EnhanceSettings {
       removeRumble: removeRumble ?? this.removeRumble,
       mainsHum: mainsHum ?? this.mainsHum,
       hissReduction: hissReduction ?? this.hissReduction,
+      clearSpeech: clearSpeech ?? this.clearSpeech,
       removeLineWhistle: removeLineWhistle ?? this.removeLineWhistle,
       quietPauses: quietPauses ?? this.quietPauses,
       loudness: loudness ?? this.loudness,
@@ -955,6 +962,7 @@ class EnhanceSettings {
     'removeRumble': removeRumble,
     'mainsHum': mainsHum.name,
     'hissReduction': hissReduction,
+    'clearSpeech': clearSpeech,
     'removeLineWhistle': removeLineWhistle,
     'quietPauses': quietPauses,
     'loudness': loudness.name,

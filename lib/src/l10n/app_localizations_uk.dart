@@ -503,6 +503,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Зменшує постійне шипіння стрічки, виміряне в найтихішому фрагменті. За великих значень голоси можуть звучати тонко.';
 
   @override
+  String get speechLabel => 'Чіткіше мовлення';
+
+  @override
+  String get speechHelp =>
+      'Приглушує вітер, шум машин та інші звуки за голосами. Музика теж стає тихішою, а високі значення можуть ковтати погано чутні слова.';
+
+  @override
   String get whistleLabel => 'Рядковий свист';
 
   @override

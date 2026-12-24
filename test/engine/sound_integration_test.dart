@@ -170,6 +170,7 @@ void main() {
     final plan = FfmpegCommandBuilder(
       analysis: VideoAnalysis(info: info, sound: sound),
       settings: settings,
+      speechModel: tools.speechModel,
       temporaryDirectory: directory.path,
     ).exportPlan(output);
     final run = await runner.run(plan);
@@ -272,6 +273,14 @@ void main() {
         level(audio, pauses: false) - level(audio, pauses: true);
     expect(snr(strong), greaterThan(snr(balanced) + 3));
   });
+
+  test('lowers noise that is not a voice', () async {
+    const settings = EnhanceSettings(clearSpeech: 100);
+    final before = await samples(tape);
+    final after = await samples(await export(tape, settings, "voice's, clear"));
+    final drop = level(before, pauses: true) - level(after, pauses: true);
+    expect(drop, inInclusiveRange(10, 21));
+  }, skip: tools.speechModel == null ? 'the speech model is missing' : null);
 
   test('writes no sound for a silent movie', () async {
     final silent = p.join(directory.path, 'silent.mp4');

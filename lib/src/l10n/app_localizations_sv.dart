@@ -501,6 +501,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Minskar bandets jämna brus, så som det hörs i dess tystaste avsnitt. Höga värden kan få röster att låta tunna.';
 
   @override
+  String get speechLabel => 'Tydligare tal';
+
+  @override
+  String get speechHelp =>
+      'Dämpar vind, trafik och andra ljud bakom rösterna. Även musik blir svagare, och höga värden kan svälja ord som är svåra att höra.';
+
+  @override
   String get whistleLabel => 'Linjevissling';
 
   @override

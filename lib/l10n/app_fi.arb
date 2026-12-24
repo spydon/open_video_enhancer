@@ -157,6 +157,8 @@
   "humHelp": "Poistaa sähköverkon hurinan ja sen ylä-äänekset. Automaattinen kuuntelee taukojen aikana 50 Hz:n tai 60 Hz:n hurinaa.",
   "hissLabel": "Suhina",
   "hissHelp": "Vähentää nauhan tasaista suhinaa sen hiljaisimman kohdan perusteella. Suuret arvot voivat ohentaa puheääniä.",
+  "speechLabel": "Selkeämpi puhe",
+  "speechHelp": "Vaimentaa tuulta, liikennettä ja muita ääniä puheen taustalla. Myös musiikki hiljenee, ja suuret arvot voivat hävittää huonosti kuuluvia sanoja.",
   "whistleLabel": "Juovavinkuna",
   "whistleHelp": "Poistaa korkean vinkunan, jonka videokameran tai television kuvajuovat vuotavat ääneen.",
   "whistleDetail": "Poista vinkuna",

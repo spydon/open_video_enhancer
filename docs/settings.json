@@ -39,6 +39,7 @@
   "removeRumble": true,
   "mainsHum": "automatic",
   "hissReduction": 60,
+  "clearSpeech": 0,
   "removeLineWhistle": true,
   "quietPauses": false,
   "loudness": "match",

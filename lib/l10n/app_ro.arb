@@ -157,6 +157,8 @@
   "humHelp": "Elimină brumul rețelei electrice și armonicele sale. Automat caută în pauze brumul de 50 Hz sau 60 Hz.",
   "hissLabel": "Fâșâit",
   "hissHelp": "Reduce fâșâitul constant al casetei, așa cum se aude în porțiunea ei cea mai liniștită. Valorile mari pot face vocile să sune subțire.",
+  "speechLabel": "Vorbire mai clară",
+  "speechHelp": "Reduce vântul, traficul și alte sunete din spatele vocilor. Și muzica devine mai slabă, iar valorile mari pot înghiți cuvintele greu de auzit.",
   "whistleLabel": "Fluierat de linii",
   "whistleHelp": "Elimină fluieratul înalt pe care liniile de imagine ale unei camere video sau ale unui televizor îl lasă să intre în sunet.",
   "whistleDetail": "Elimină fluieratul",

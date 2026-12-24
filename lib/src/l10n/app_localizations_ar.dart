@@ -503,6 +503,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'يقلل الهسهسة الثابتة للشريط، كما تُسمع في أهدأ مقاطعه. قد تجعل القيم المرتفعة الأصوات رفيعة.';
 
   @override
+  String get speechLabel => 'كلام أوضح';
+
+  @override
+  String get speechHelp =>
+      'يخفض صوت الرياح والمرور والأصوات الأخرى خلف الكلام. تنخفض الموسيقى أيضًا، وقد تبتلع القيم العالية الكلمات التي يصعب سماعها.';
+
+  @override
   String get whistleLabel => 'صفير الخطوط';
 
   @override

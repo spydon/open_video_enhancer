@@ -157,6 +157,8 @@
   "humHelp": "Elektrik şebekesinin uğultusunu ve harmoniklerini giderir. Otomatik, duraklamalarda 50 Hz veya 60 Hz uğultuyu dinler.",
   "hissLabel": "Hışırtı",
   "hissHelp": "Kasetin en sessiz bölümünde duyulan sabit hışırtıyı azaltır. Yüksek değerler sesleri cılız duyurabilir.",
+  "speechLabel": "Daha net konuşma",
+  "speechHelp": "Seslerin arkasındaki rüzgârı, trafiği ve diğer sesleri kısar. Müzik de kısılır; yüksek değerler zor duyulan sözcükleri yutabilir.",
   "whistleLabel": "Satır ıslığı",
   "whistleHelp": "Video kamerasının veya televizyonun görüntü satırlarının sese sızdırdığı tiz ıslığı giderir.",
   "whistleDetail": "Islığı gider",

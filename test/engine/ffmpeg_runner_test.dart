@@ -962,6 +962,20 @@ Filters:
       );
     });
 
+    test('looks for the speech model next to the located ffmpeg', () {
+      expect(
+        FfmpegTools.speechModelNextTo('/repository/vendor/Helpers'),
+        '/repository/vendor/Resources/rnnoise/beguiling-drafter.rnnn',
+      );
+      expect(
+        FfmpegTools.speechModelNextTo(
+          r'C:\Enhancer\helpers',
+          operatingSystem: 'windows',
+        ),
+        r'C:\Enhancer\resources\rnnoise\beguiling-drafter.rnnn',
+      );
+    });
+
     group('motion compensation', () {
       late Directory root;
 

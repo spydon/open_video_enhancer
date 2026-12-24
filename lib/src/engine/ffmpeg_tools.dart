@@ -14,6 +14,7 @@ class FfmpegTools {
     required this.ffprobe,
     this.vspipe,
     this.upscaler,
+    this.speechModel,
     this._filters,
     bool? motionCompensation,
     bool? learnedUpscaling,
@@ -31,6 +32,10 @@ class FfmpegTools {
 
   /// The bundled Real-ESRGAN, null when it is not next to [ffmpeg].
   final RealEsrgan? upscaler;
+
+  /// The bundled model that tells voices from other sounds, null when it is
+  /// not next to [ffmpeg].
+  final String? speechModel;
 
   Set<String>? _filters;
   Future<bool>? _motionCompensation;
@@ -149,6 +154,27 @@ class FfmpegTools {
     );
   }
 
+  /// Where the bundled speech model lies relative to the directory of
+  /// ffmpeg, in the same resources as [vspipeNextTo].
+  static String speechModelNextTo(
+    String toolsDirectory, {
+    String? operatingSystem,
+  }) {
+    final path = _pathContext(operatingSystem ?? Platform.operatingSystem);
+    final resources = path.basename(toolsDirectory) == 'helpers'
+        ? 'resources'
+        : 'Resources';
+    return path.normalize(
+      path.join(
+        toolsDirectory,
+        '..',
+        resources,
+        'rnnoise',
+        'beguiling-drafter.rnnn',
+      ),
+    );
+  }
+
   /// The directory with the tools that are bundled with [executable]. On
   /// macOS that is `Contents/Helpers` of the application bundle, or null
   /// outside a bundle. On Linux and Windows it is the `helpers` directory
@@ -237,11 +263,16 @@ class FfmpegTools {
           File(ffprobe).existsSync() &&
           runs(ffmpeg)) {
         final vspipe = vspipeNextTo(directory, operatingSystem: system);
+        final speechModel = speechModelNextTo(
+          directory,
+          operatingSystem: system,
+        );
         return FfmpegTools(
           ffmpeg: ffmpeg,
           ffprobe: ffprobe,
           vspipe: File(vspipe).existsSync() ? vspipe : null,
           upscaler: RealEsrgan.nextTo(directory, operatingSystem: system),
+          speechModel: File(speechModel).existsSync() ? speechModel : null,
         );
       }
     }

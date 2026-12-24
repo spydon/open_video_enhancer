@@ -499,6 +499,13 @@ class AppLocalizationsMr extends AppLocalizations {
       'टेपची सतत येणारी फुसफुस कमी करतो, जशी तिच्या सर्वात शांत भागात ऐकू येते. जास्त प्रमाणात आवाज पातळ वाटू शकतो.';
 
   @override
+  String get speechLabel => 'अधिक स्पष्ट बोलणे';
+
+  @override
+  String get speechHelp =>
+      'आवाजांमागील वारा, रहदारी आणि इतर आवाज कमी करते. संगीतही कमी होते, आणि जास्त प्रमाणात नीट ऐकू न येणारे शब्द गायब होऊ शकतात.';
+
+  @override
   String get whistleLabel => 'लाइन शिट्टी';
 
   @override

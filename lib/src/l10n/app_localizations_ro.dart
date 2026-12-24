@@ -504,6 +504,13 @@ class AppLocalizationsRo extends AppLocalizations {
       'Reduce fâșâitul constant al casetei, așa cum se aude în porțiunea ei cea mai liniștită. Valorile mari pot face vocile să sune subțire.';
 
   @override
+  String get speechLabel => 'Vorbire mai clară';
+
+  @override
+  String get speechHelp =>
+      'Reduce vântul, traficul și alte sunete din spatele vocilor. Și muzica devine mai slabă, iar valorile mari pot înghiți cuvintele greu de auzit.';
+
+  @override
   String get whistleLabel => 'Fluierat de linii';
 
   @override

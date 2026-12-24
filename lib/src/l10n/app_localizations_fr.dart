@@ -504,6 +504,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Réduit le souffle constant de la bande, tel qu’on l’entend dans son passage le plus calme. Des valeurs élevées peuvent rendre les voix grêles.';
 
   @override
+  String get speechLabel => 'Voix plus claires';
+
+  @override
+  String get speechHelp =>
+      'Atténue le vent, la circulation et les autres sons derrière les voix. La musique baisse aussi, et des valeurs élevées peuvent avaler les mots difficiles à entendre.';
+
+  @override
   String get whistleLabel => 'Sifflement';
 
   @override

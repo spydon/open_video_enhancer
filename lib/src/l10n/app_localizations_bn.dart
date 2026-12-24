@@ -498,6 +498,13 @@ class AppLocalizationsBn extends AppLocalizations {
       'টেপের একটানা হিস কমায়, যেমন তার সবচেয়ে নীরব অংশে শোনা যায়। বেশি মাত্রায় কণ্ঠ পাতলা শোনাতে পারে।';
 
   @override
+  String get speechLabel => 'আরও স্পষ্ট কথা';
+
+  @override
+  String get speechHelp =>
+      'কণ্ঠস্বরের পেছনের বাতাস, যানবাহন ও অন্যান্য শব্দ কমায়। সঙ্গীতও কমে যায়, আর বেশি মাত্রায় অস্পষ্ট শব্দ হারিয়ে যেতে পারে।';
+
+  @override
   String get whistleLabel => 'লাইনের শিস';
 
   @override

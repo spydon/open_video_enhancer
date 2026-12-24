@@ -502,6 +502,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reduces the steady hiss of the tape, as heard in its quietest stretch. High amounts can make voices sound thin.';
 
   @override
+  String get speechLabel => 'Clearer speech';
+
+  @override
+  String get speechHelp =>
+      'Lowers wind, traffic and other sounds behind voices. Music gets quieter too, and high amounts can swallow words that are hard to hear.';
+
+  @override
   String get whistleLabel => 'Line whistle';
 
   @override

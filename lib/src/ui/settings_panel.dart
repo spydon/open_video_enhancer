@@ -637,6 +637,14 @@ class SoundSection extends StatelessWidget {
             onChanged: (v) =>
                 update(settings.copyWith(hissReduction: v.round())),
           ),
+          if (controller.hasSpeechModel)
+            AmountSetting(
+              label: l10n.speechLabel,
+              help: l10n.speechHelp,
+              value: settings.clearSpeech.toDouble(),
+              onChanged: (v) =>
+                  update(settings.copyWith(clearSpeech: v.round())),
+            ),
           ToggleSetting(
             label: l10n.whistleLabel,
             help: l10n.whistleHelp,

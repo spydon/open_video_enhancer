@@ -501,6 +501,13 @@ class AppLocalizationsFa extends AppLocalizations {
       'خش‌خش یکنواخت نوار را، آن‌طور که در آرام‌ترین بخش آن شنیده می‌شود، کاهش می‌دهد. مقدارهای زیاد ممکن است صداها را نازک کنند.';
 
   @override
+  String get speechLabel => 'گفتار واضح‌تر';
+
+  @override
+  String get speechHelp =>
+      'صدای باد، رفت‌وآمد و صداهای دیگر پشت گفتار را کم می‌کند. موسیقی هم آرام‌تر می‌شود و مقدارهای زیاد ممکن است واژه‌هایی را که سخت شنیده می‌شوند حذف کند.';
+
+  @override
   String get whistleLabel => 'سوت خطوط';
 
   @override

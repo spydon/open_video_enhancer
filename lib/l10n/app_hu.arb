@@ -157,6 +157,8 @@
   "humHelp": "Eltávolítja az elektromos hálózat brummját és felharmonikusait. Az Automatikus a szünetekben 50 Hz-es vagy 60 Hz-es brummot keres.",
   "hissLabel": "Sistergés",
   "hissHelp": "Csökkenti a szalag állandó sistergését, ahogy az a legcsendesebb szakaszán hallható. Nagy értékeknél a hangok vékonynak hathatnak.",
+  "speechLabel": "Érthetőbb beszéd",
+  "speechHelp": "Lehalkítja a szelet, a forgalmat és a hangok mögötti egyéb zajokat. A zene is halkabb lesz, a magas érték pedig elnyelheti a nehezen hallható szavakat.",
   "whistleLabel": "Sorsípolás",
   "whistleHelp": "Eltávolítja azt a magas sípolást, amelyet a videokamera vagy a televízió képsorai juttatnak a hangba.",
   "whistleDetail": "Sípolás eltávolítása",

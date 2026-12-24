@@ -12,7 +12,8 @@ Apple silicon and Intel builds are merged into universal binaries with lipo
 (or llvm-lipo, set LIPO to choose another one):
 
   vendor/Helpers/      ffmpeg, ffprobe and realesrgan-ncnn-vulkan
-  vendor/Resources/    python, vapoursynth/vspipe, realesrgan/models, licenses
+  vendor/Resources/    python, vapoursynth/vspipe, realesrgan/models, rnnoise,
+                       licenses
 
 With --sources, downloads the source archives that are published next to each
 release into the given directory instead, for every platform at once.
@@ -59,6 +60,7 @@ any          tool    model                 RealESRGAN_General_x4_v3.bin         
 any          tool    model                 RealESRGAN_General_x4_v3.param                                  22174924330297357434ad21ed0af7f4b820008d2a502b492754d130d4142714  BSD-3-Clause              https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/RealESRGAN_General_x4_v3.param
 any          tool    model                 RealESRGAN_General_WDN_x4_v3.bin                                74eae91a6230cbe5b931be6c49141faaff0034976933d4da9accb77c329c8a78  BSD-3-Clause              https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/RealESRGAN_General_WDN_x4_v3.bin
 any          tool    model                 RealESRGAN_General_WDN_x4_v3.param                              22174924330297357434ad21ed0af7f4b820008d2a502b492754d130d4142714  BSD-3-Clause              https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/RealESRGAN_General_WDN_x4_v3.param
+any          tool    speech-model          beguiling-drafter-2018-08-30.rnnn                               ae3f7411e1e6a884f839a4a145c394408398f09854dbc1216ee02faafc98a17b  LicenseRef-no-copyright   https://raw.githubusercontent.com/GregorR/rnnoise-models/3eee541a283fd3b8f81b85b1748e3b9ccbefa04d/beguiling-drafter-2018-08-30/bd.rnnn
 any          source  ffmpeg-source         ffmpeg-fd77d0227048e6da85c8879be93917460d19d8b4.tar.gz          8e1026be37a99a97b4a857e9e8dbcd142e31268ac888bee80191b9069fd941a9  GPL-3.0-or-later          https://github.com/FFmpeg/FFmpeg/archive/fd77d0227048e6da85c8879be93917460d19d8b4.tar.gz
 any          source  ffmpeg-9.1-source ffmpeg-n9.1.tar.gz                                              0ac7c9b9806b58eda00a528dcba316a2f33d291d949438900efa811d04b051bd  GPL-3.0-or-later          https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n9.1.tar.gz
 any          source  bestsource-ffmpeg     ffmpeg-28fda48e0bf6d9b47d450250f769a58998f0491f.tar.gz          8639e4aa8b41fa5af786ba8a8ff438c59fb35c186a86b8bcd677b3c230118856  GPL-3.0-or-later          https://github.com/FFmpeg/FFmpeg/archive/28fda48e0bf6d9b47d450250f769a58998f0491f.tar.gz
@@ -255,6 +257,8 @@ assemble_tree() {
   while read -r model; do
     cp "$model" "$staging/Resources/realesrgan/models/"
   done < <(files_named model)
+  mkdir -p "$staging/Resources/rnnoise"
+  cp "$(file_named speech-model)" "$staging/Resources/rnnoise/beguiling-drafter.rnnn"
 
   tar -xzf "$(file_named python)" -C "$staging/Resources"
   python_paths "$staging"

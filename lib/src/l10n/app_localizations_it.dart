@@ -505,6 +505,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Riduce il fruscio costante del nastro, come si sente nel tratto più silenzioso. Valori alti possono rendere le voci sottili.';
 
   @override
+  String get speechLabel => 'Voci più chiare';
+
+  @override
+  String get speechHelp =>
+      'Abbassa vento, traffico e altri suoni dietro le voci. Si abbassa anche la musica, e valori alti possono inghiottire le parole difficili da sentire.';
+
+  @override
   String get whistleLabel => 'Fischio di riga';
 
   @override

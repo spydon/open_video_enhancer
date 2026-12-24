@@ -157,6 +157,8 @@
   "humHelp": "Menghilangkan dengung jaringan listrik beserta nada harmonisnya. Otomatis mendeteksi dengung 50 Hz atau 60 Hz di bagian jeda.",
   "hissLabel": "Desis",
   "hissHelp": "Mengurangi desis pita yang konstan, seperti yang terdengar di bagian paling sunyi. Nilai tinggi dapat membuat suara orang terdengar tipis.",
+  "speechLabel": "Ucapan lebih jelas",
+  "speechHelp": "Mengecilkan angin, lalu lintas, dan suara lain di belakang suara orang. Musik juga mengecil, dan nilai tinggi dapat menelan kata yang sulit terdengar.",
   "whistleLabel": "Siulan garis",
   "whistleHelp": "Menghilangkan siulan tinggi yang bocor ke suara dari garis gambar kamera video atau televisi.",
   "whistleDetail": "Hilangkan siulan",

@@ -504,6 +504,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Уменьшает постоянное шипение ленты, измеренное в самом тихом фрагменте. При больших значениях голоса могут звучать тонко.';
 
   @override
+  String get speechLabel => 'Более чёткая речь';
+
+  @override
+  String get speechHelp =>
+      'Приглушает ветер, шум машин и другие звуки за голосами. Музыка тоже становится тише, а высокие значения могут съедать плохо слышные слова.';
+
+  @override
   String get whistleLabel => 'Строчный свист';
 
   @override

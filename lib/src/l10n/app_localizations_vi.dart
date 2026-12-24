@@ -497,6 +497,13 @@ class AppLocalizationsVi extends AppLocalizations {
       'Giảm tiếng xì đều của băng, dựa trên đoạn yên tĩnh nhất. Mức cao có thể làm giọng nói nghe mỏng.';
 
   @override
+  String get speechLabel => 'Giọng nói rõ hơn';
+
+  @override
+  String get speechHelp =>
+      'Giảm tiếng gió, xe cộ và các âm thanh khác phía sau giọng nói. Nhạc cũng nhỏ đi, và mức cao có thể nuốt mất những từ khó nghe.';
+
+  @override
   String get whistleLabel => 'Tiếng rít';
 
   @override

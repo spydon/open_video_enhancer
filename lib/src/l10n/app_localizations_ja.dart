@@ -480,6 +480,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'テープの最も静かな部分で測定した、一定のヒスノイズを低減します。強くかけると声が細く聞こえることがあります。';
 
   @override
+  String get speechLabel => '声を聞き取りやすく';
+
+  @override
+  String get speechHelp =>
+      '声の後ろの風や車などの音を小さくします。音楽も小さくなり、強くすると聞き取りにくい言葉が消えることがあります。';
+
+  @override
   String get whistleLabel => '走査線ノイズ';
 
   @override

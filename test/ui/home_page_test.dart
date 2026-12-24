@@ -593,6 +593,27 @@ void main() {
     expect(controller.settings.quietPauses, isTrue);
   });
 
+  testWidgets('offers clearer speech when its model is there', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    await tester.pumpAndSettle();
+    await openSound(tester);
+    expect(find.text('Clearer speech'), findsNothing);
+
+    controller.useTools(FakeRunner(hasSpeechModel: true).tools);
+    await tester.pumpAndSettle();
+    final slider = find.descendant(
+      of: find.widgetWithText(AmountSetting, 'Clearer speech'),
+      matching: find.byType(Slider),
+    );
+    expect(tester.widget<Slider>(slider).value, 0);
+
+    tester.widget<Slider>(slider).onChanged!(70);
+    await tester.pumpAndSettle();
+    expect(controller.settings.clearSpeech, 70);
+    expect(controller.builder!.speechModel, isNotNull);
+  });
+
   testWidgets('applies a filter and its strength from the last section', (
     tester,
   ) async {

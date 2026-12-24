@@ -93,6 +93,7 @@ void main() {
         mainsHum: MainsHum.hz60,
         hissReduction: 45,
         removeLineWhistle: true,
+        clearSpeech: 70,
         quietPauses: true,
         loudness: Loudness.evenOut,
       );

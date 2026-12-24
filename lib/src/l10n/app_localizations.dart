@@ -1016,6 +1016,18 @@ abstract class AppLocalizations {
   /// **'Reduces the steady hiss of the tape, as heard in its quietest stretch. High amounts can make voices sound thin.'**
   String get hissHelp;
 
+  /// No description provided for @speechLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearer speech'**
+  String get speechLabel;
+
+  /// No description provided for @speechHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowers wind, traffic and other sounds behind voices. Music gets quieter too, and high amounts can swallow words that are hard to hear.'**
+  String get speechHelp;
+
   /// No description provided for @whistleLabel.
   ///
   /// In en, this message translates to:

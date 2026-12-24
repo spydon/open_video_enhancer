@@ -502,6 +502,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengurangi desis pita yang konstan, seperti yang terdengar di bagian paling sunyi. Nilai tinggi dapat membuat suara orang terdengar tipis.';
 
   @override
+  String get speechLabel => 'Ucapan lebih jelas';
+
+  @override
+  String get speechHelp =>
+      'Mengecilkan angin, lalu lintas, dan suara lain di belakang suara orang. Musik juga mengecil, dan nilai tinggi dapat menelan kata yang sulit terdengar.';
+
+  @override
   String get whistleLabel => 'Siulan garis';
 
   @override

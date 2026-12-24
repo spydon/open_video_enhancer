@@ -502,6 +502,13 @@ class AppLocalizationsFi extends AppLocalizations {
       'Vähentää nauhan tasaista suhinaa sen hiljaisimman kohdan perusteella. Suuret arvot voivat ohentaa puheääniä.';
 
   @override
+  String get speechLabel => 'Selkeämpi puhe';
+
+  @override
+  String get speechHelp =>
+      'Vaimentaa tuulta, liikennettä ja muita ääniä puheen taustalla. Myös musiikki hiljenee, ja suuret arvot voivat hävittää huonosti kuuluvia sanoja.';
+
+  @override
   String get whistleLabel => 'Juovavinkuna';
 
   @override

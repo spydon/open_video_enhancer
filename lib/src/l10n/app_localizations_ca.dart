@@ -503,6 +503,13 @@ class AppLocalizationsCa extends AppLocalizations {
       'Redueix el soroll constant de la cinta, tal com sona en el seu tram més silenciós. Els valors alts poden fer que les veus sonin primes.';
 
   @override
+  String get speechLabel => 'Veu més clara';
+
+  @override
+  String get speechHelp =>
+      'Abaixa el vent, el trànsit i altres sons darrere de les veus. La música també s\'abaixa, i els valors alts poden fer desaparèixer paraules que costen de sentir.';
+
+  @override
   String get whistleLabel => 'Xiulet de línies';
 
   @override

@@ -157,6 +157,8 @@
   "humHelp": "Rimuove il ronzio della rete elettrica e le sue armoniche. Automatico rileva un ronzio a 50 Hz o 60 Hz nelle pause.",
   "hissLabel": "Fruscio",
   "hissHelp": "Riduce il fruscio costante del nastro, come si sente nel tratto più silenzioso. Valori alti possono rendere le voci sottili.",
+  "speechLabel": "Voci più chiare",
+  "speechHelp": "Abbassa vento, traffico e altri suoni dietro le voci. Si abbassa anche la musica, e valori alti possono inghiottire le parole difficili da sentire.",
   "whistleLabel": "Fischio di riga",
   "whistleHelp": "Rimuove il fischio acuto che le righe dell'immagine di una videocamera o di un televisore trasmettono all'audio.",
   "whistleDetail": "Rimuovi il fischio",

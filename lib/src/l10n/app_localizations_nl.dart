@@ -503,6 +503,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vermindert de constante ruis van de band, zoals die in het stilste stuk te horen is. Hoge waarden kunnen stemmen dun laten klinken.';
 
   @override
+  String get speechLabel => 'Duidelijkere spraak';
+
+  @override
+  String get speechHelp =>
+      'Verzacht wind, verkeer en andere geluiden achter stemmen. Muziek wordt ook zachter, en hoge waarden kunnen slecht hoorbare woorden inslikken.';
+
+  @override
   String get whistleLabel => 'Lijnfluit';
 
   @override

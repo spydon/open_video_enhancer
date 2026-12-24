@@ -142,6 +142,8 @@
   "humHelp": "Fjerner brummen fra strømnettet og overtonene. Automatisk lytter etter brum på 50 Hz eller 60 Hz i pausene.",
   "hissLabel": "Båndsus",
   "hissHelp": "Reduserer det jevne suset fra båndet, slik det høres i den stilleste delen. Høye verdier kan få stemmer til å låte tynne.",
+  "speechLabel": "Tydeligere tale",
+  "speechHelp": "Demper vind, trafikk og andre lyder bak stemmene. Musikk blir også svakere, og høye verdier kan sluke ord som er vanskelige å høre.",
   "whistleLabel": "Linjepiping",
   "whistleHelp": "Fjerner den høye pipetonen som bildelinjene i et videokamera eller en TV lekker inn i lyden.",
   "whistleDetail": "Fjern pipetonen",

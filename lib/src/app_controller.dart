@@ -239,6 +239,10 @@ class AppController extends ChangeNotifier {
   /// Whether Real-ESRGAN comes with the tools in use.
   bool get hasUpscaler => _runner?.tools.upscaler != null;
 
+  /// Whether the model that tells voices from other sounds comes with the
+  /// tools in use.
+  bool get hasSpeechModel => _runner?.tools.speechModel != null;
+
   /// How long a preview clip is with the current settings.
   Duration get previewClipLength =>
       builder?.upscalesLearned ?? false ? upscaledClipLength : clipLength;
@@ -353,6 +357,7 @@ class AppController extends ChangeNotifier {
       stabilizer: stabilizer,
       vspipe: _motionCompensation ?? false ? _runner?.tools.vspipe : null,
       upscaler: _learnedUpscaling ?? false ? _runner?.tools.upscaler : null,
+      speechModel: _runner?.tools.speechModel,
       hardwareEncoders: _hardwareEncoders ?? const {},
       temporaryDirectory: workDirectory.path,
     );
@@ -927,6 +932,7 @@ class AppController extends ChangeNotifier {
           stabilizer: current.stabilizer,
           vspipe: current.vspipe,
           upscaler: current.upscaler,
+          speechModel: current.speechModel,
           // An export that starts while the hardware encoders are still
           // being probed waits for them rather than encoding in software.
           hardwareEncoders: HardwareEncoder.encodes(current.settings.codec)
@@ -1081,6 +1087,7 @@ class AppController extends ChangeNotifier {
       removeRumble: current.removeRumble,
       mainsHum: current.mainsHum,
       hissReduction: current.hissReduction,
+      clearSpeech: current.clearSpeech,
       removeLineWhistle: current.removeLineWhistle,
       quietPauses: current.quietPauses,
       loudness: current.loudness,

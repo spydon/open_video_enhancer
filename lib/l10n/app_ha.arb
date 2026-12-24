@@ -142,6 +142,8 @@
   "humHelp": "Yana cire amon layin wutar lantarki da ƙarin sautukansa. Atomatik yana sauraron amon 50 Hz ko 60 Hz a lokutan shiru.",
   "hissLabel": "Shashshawa",
   "hissHelp": "Yana rage shashshawar kaset mai ɗorewa, kamar yadda ake jin ta a wurinsa mafi shiru. Adadi mai yawa na iya sa muryoyi su yi siriri.",
+  "speechLabel": "Magana mafi fita",
+  "speechHelp": "Yana rage ƙarar iska, motoci da sauran sautuka a bayan muryoyi. Kiɗa ma yana raguwa, kuma adadi mai yawa zai iya haɗiye kalmomin da ba a ji sosai.",
   "whistleLabel": "Busar layi",
   "whistleHelp": "Yana cire busa mai ƙara da layukan hoton kyamarar bidiyo ko talabijin ke zubawa cikin sauti.",
   "whistleDetail": "Cire busar",

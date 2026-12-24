@@ -483,6 +483,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '테이프의 가장 조용한 구간에서 들리는 일정한 히스 노이즈를 줄입니다. 값이 높으면 목소리가 가늘게 들릴 수 있습니다.';
 
   @override
+  String get speechLabel => '더 또렷한 말소리';
+
+  @override
+  String get speechHelp =>
+      '목소리 뒤의 바람, 차량 등 다른 소리를 줄입니다. 음악도 작아지며, 값이 높으면 잘 들리지 않는 단어가 사라질 수 있습니다.';
+
+  @override
   String get whistleLabel => '주사선 잡음';
 
   @override

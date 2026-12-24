@@ -501,6 +501,13 @@ class AppLocalizationsNb extends AppLocalizations {
       'Reduserer det jevne suset fra båndet, slik det høres i den stilleste delen. Høye verdier kan få stemmer til å låte tynne.';
 
   @override
+  String get speechLabel => 'Tydeligere tale';
+
+  @override
+  String get speechHelp =>
+      'Demper vind, trafikk og andre lyder bak stemmene. Musikk blir også svakere, og høye verdier kan sluke ord som er vanskelige å høre.';
+
+  @override
   String get whistleLabel => 'Linjepiping';
 
   @override

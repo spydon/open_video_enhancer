@@ -157,6 +157,8 @@
   "humHelp": "Elimina el zumbido de la red eléctrica y sus armónicos. Automático detecta un zumbido de 50 Hz o 60 Hz en las pausas.",
   "hissLabel": "Siseo",
   "hissHelp": "Reduce el siseo constante de la cinta, tal como suena en su tramo más silencioso. Valores altos pueden hacer que las voces suenen débiles.",
+  "speechLabel": "Voz más clara",
+  "speechHelp": "Baja el viento, el tráfico y otros sonidos detrás de las voces. La música también baja, y los valores altos pueden comerse palabras difíciles de oír.",
   "whistleLabel": "Pitido de líneas",
   "whistleHelp": "Elimina el pitido agudo que las líneas de imagen de una videocámara o televisor filtran al sonido.",
   "whistleDetail": "Eliminar el pitido",

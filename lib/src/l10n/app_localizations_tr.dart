@@ -500,6 +500,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kasetin en sessiz bölümünde duyulan sabit hışırtıyı azaltır. Yüksek değerler sesleri cılız duyurabilir.';
 
   @override
+  String get speechLabel => 'Daha net konuşma';
+
+  @override
+  String get speechHelp =>
+      'Seslerin arkasındaki rüzgârı, trafiği ve diğer sesleri kısar. Müzik de kısılır; yüksek değerler zor duyulan sözcükleri yutabilir.';
+
+  @override
   String get whistleLabel => 'Satır ıslığı';
 
   @override

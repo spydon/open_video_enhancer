@@ -502,6 +502,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Redukuje stałe syczenie taśmy, zmierzone w jej najcichszym fragmencie. Duże wartości mogą sprawić, że głosy zabrzmią cienko.';
 
   @override
+  String get speechLabel => 'Wyraźniejsza mowa';
+
+  @override
+  String get speechHelp =>
+      'Ścisza wiatr, ruch uliczny i inne dźwięki za głosami. Muzyka też staje się cichsza, a wysokie wartości mogą połykać słabo słyszalne słowa.';
+
+  @override
   String get whistleLabel => 'Pisk linii';
 
   @override

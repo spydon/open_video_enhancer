@@ -157,6 +157,8 @@
   "humHelp": "Usuwa przydźwięk sieci elektrycznej i jego harmoniczne. Automatycznie nasłuchuje w przerwach przydźwięku 50 Hz lub 60 Hz.",
   "hissLabel": "Syczenie",
   "hissHelp": "Redukuje stałe syczenie taśmy, zmierzone w jej najcichszym fragmencie. Duże wartości mogą sprawić, że głosy zabrzmią cienko.",
+  "speechLabel": "Wyraźniejsza mowa",
+  "speechHelp": "Ścisza wiatr, ruch uliczny i inne dźwięki za głosami. Muzyka też staje się cichsza, a wysokie wartości mogą połykać słabo słyszalne słowa.",
   "whistleLabel": "Pisk linii",
   "whistleHelp": "Usuwa wysoki pisk, który linie obrazu kamery wideo lub telewizora przenoszą do dźwięku.",
   "whistleDetail": "Usuń pisk",

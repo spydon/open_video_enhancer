@@ -499,6 +499,13 @@ class AppLocalizationsUr extends AppLocalizations {
       'ٹیپ کی مسلسل سرسراہٹ کم کرتا ہے، جیسی وہ سب سے خاموش حصے میں سنائی دیتی ہے۔ زیادہ مقدار سے آوازیں پتلی لگ سکتی ہیں۔';
 
   @override
+  String get speechLabel => 'زیادہ واضح گفتگو';
+
+  @override
+  String get speechHelp =>
+      'آوازوں کے پیچھے ہوا، ٹریفک اور دوسری آوازیں کم کرتا ہے۔ موسیقی بھی دھیمی ہو جاتی ہے، اور زیادہ مقدار مشکل سے سنائی دینے والے الفاظ دبا سکتی ہے۔';
+
+  @override
   String get whistleLabel => 'لائن کی سیٹی';
 
   @override

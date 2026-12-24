@@ -181,6 +181,7 @@ class FakeRunner implements FfmpegRunner {
     bool motionCompensation = false,
     bool hasUpscaler = false,
     bool? learnedUpscaling = false,
+    bool hasSpeechModel = false,
     Map<VideoCodec, HardwareEncoder> hardwareEncoders = const {},
   }) : tools = FfmpegTools(
          ffmpeg: 'ffmpeg',
@@ -189,6 +190,7 @@ class FakeRunner implements FfmpegRunner {
          upscaler: hasUpscaler || (learnedUpscaling ?? false)
              ? fakeUpscaler
              : null,
+         speechModel: hasSpeechModel ? '/tools/voices.rnnn' : null,
          filters: filters,
          motionCompensation: motionCompensation,
          learnedUpscaling: learnedUpscaling,

@@ -503,6 +503,13 @@ class AppLocalizationsHa extends AppLocalizations {
       'Yana rage shashshawar kaset mai ɗorewa, kamar yadda ake jin ta a wurinsa mafi shiru. Adadi mai yawa na iya sa muryoyi su yi siriri.';
 
   @override
+  String get speechLabel => 'Magana mafi fita';
+
+  @override
+  String get speechHelp =>
+      'Yana rage ƙarar iska, motoci da sauran sautuka a bayan muryoyi. Kiɗa ma yana raguwa, kuma adadi mai yawa zai iya haɗiye kalmomin da ba a ji sosai.';
+
+  @override
   String get whistleLabel => 'Busar layi';
 
   @override

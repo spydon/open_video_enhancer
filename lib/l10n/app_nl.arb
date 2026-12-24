@@ -157,6 +157,8 @@
   "humHelp": "Verwijdert de brom van het stroomnet en de boventonen ervan. Automatisch luistert in de stiltes naar brom van 50 Hz of 60 Hz.",
   "hissLabel": "Bandruis",
   "hissHelp": "Vermindert de constante ruis van de band, zoals die in het stilste stuk te horen is. Hoge waarden kunnen stemmen dun laten klinken.",
+  "speechLabel": "Duidelijkere spraak",
+  "speechHelp": "Verzacht wind, verkeer en andere geluiden achter stemmen. Muziek wordt ook zachter, en hoge waarden kunnen slecht hoorbare woorden inslikken.",
   "whistleLabel": "Lijnfluit",
   "whistleHelp": "Verwijdert de hoge fluittoon die de beeldlijnen van een videocamera of televisie in het geluid laten lekken.",
   "whistleDetail": "Fluittoon verwijderen",

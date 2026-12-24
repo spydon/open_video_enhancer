@@ -217,6 +217,8 @@
   "@humHelp": {"description": "Automatic is the choice humAutomatic."},
   "hissLabel": "Hiss",
   "hissHelp": "Reduces the steady hiss of the tape, as heard in its quietest stretch. High amounts can make voices sound thin.",
+  "speechLabel": "Clearer speech",
+  "speechHelp": "Lowers wind, traffic and other sounds behind voices. Music gets quieter too, and high amounts can swallow words that are hard to hear.",
   "whistleLabel": "Line whistle",
   "whistleHelp": "Removes the high whistle that the picture lines of a video camera or television leak into the sound.",
   "whistleDetail": "Remove the whistle",

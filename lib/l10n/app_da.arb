@@ -142,6 +142,8 @@
   "humHelp": "Fjerner brummen fra elnettet og dens overtoner. Automatisk lytter efter brum på 50 Hz eller 60 Hz i pauserne.",
   "hissLabel": "Båndsus",
   "hissHelp": "Mindsker båndets jævne sus, sådan som det høres i den stilleste passage. Høje værdier kan få stemmer til at lyde tynde.",
+  "speechLabel": "Tydeligere tale",
+  "speechHelp": "Dæmper vind, trafik og andre lyde bag stemmerne. Musik bliver også svagere, og høje værdier kan sluge ord, der er svære at høre.",
   "whistleLabel": "Linjefløjt",
   "whistleHelp": "Fjerner den høje fløjtetone, som billedlinjerne i et videokamera eller fjernsyn lækker ind i lyden.",
   "whistleDetail": "Fjern fløjtetonen",

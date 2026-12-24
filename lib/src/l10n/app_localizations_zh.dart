@@ -471,6 +471,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hissHelp => '根据最安静片段中听到的声音，减弱磁带持续的嘶嘶声。数值过高可能让人声变得单薄。';
 
   @override
+  String get speechLabel => '人声更清晰';
+
+  @override
+  String get speechHelp => '降低人声背后的风声、车流声和其他声音。音乐也会变轻，数值过高可能会吞掉本来就听不清的字词。';
+
+  @override
   String get whistleLabel => '行频啸叫';
 
   @override
@@ -1504,6 +1510,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get hissHelp => '依據最安靜片段中聽到的聲音，減弱錄音帶持續的嘶嘶聲。數值過高可能讓人聲變得單薄。';
+
+  @override
+  String get speechLabel => '人聲更清晰';
+
+  @override
+  String get speechHelp => '降低人聲背後的風聲、車流聲和其他聲音。音樂也會變小聲，數值過高可能會吞掉本來就聽不清楚的字詞。';
 
   @override
   String get whistleLabel => '掃描線嘯聲';

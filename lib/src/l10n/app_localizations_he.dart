@@ -497,6 +497,13 @@ class AppLocalizationsHe extends AppLocalizations {
       'מפחית את הרחש הקבוע של הקלטת, כפי שהוא נשמע בקטע השקט ביותר שלה. ערכים גבוהים עלולים לגרום לקולות להישמע דקים.';
 
   @override
+  String get speechLabel => 'דיבור ברור יותר';
+
+  @override
+  String get speechHelp =>
+      'מנמיך רוח, תנועה וצלילים אחרים שמאחורי הקולות. גם המוזיקה נחלשת, וערכים גבוהים עלולים לבלוע מילים שקשה לשמוע.';
+
+  @override
   String get whistleLabel => 'שריקת קווים';
 
   @override

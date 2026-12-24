@@ -502,6 +502,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Reduz o chiado constante da fita, como se ouve no trecho mais silencioso. Valores altos podem deixar as vozes finas.';
 
   @override
+  String get speechLabel => 'Fala mais clara';
+
+  @override
+  String get speechHelp =>
+      'Reduz o vento, o trânsito e outros sons por trás das vozes. A música também fica mais baixa, e valores altos podem engolir palavras difíceis de ouvir.';
+
+  @override
   String get whistleLabel => 'Apito de linhas';
 
   @override

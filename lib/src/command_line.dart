@@ -187,6 +187,7 @@ Future<int> runCommandLine(
     stabilizer: Stabilizer.available(tools.filters),
     vspipe: motionCompensation ? tools.vspipe : null,
     upscaler: learnedUpscaling ? tools.upscaler : null,
+    speechModel: tools.speechModel,
     hardwareEncoders: HardwareEncoder.encodes(settings.codec)
         ? await tools.hardwareEncoders
         : const {},

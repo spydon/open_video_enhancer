@@ -157,6 +157,8 @@
   "humHelp": "Loại bỏ tiếng ù của lưới điện và các họa âm của nó. Tự động sẽ dò tìm tiếng ù 50 Hz hoặc 60 Hz trong các khoảng lặng.",
   "hissLabel": "Tiếng xì",
   "hissHelp": "Giảm tiếng xì đều của băng, dựa trên đoạn yên tĩnh nhất. Mức cao có thể làm giọng nói nghe mỏng.",
+  "speechLabel": "Giọng nói rõ hơn",
+  "speechHelp": "Giảm tiếng gió, xe cộ và các âm thanh khác phía sau giọng nói. Nhạc cũng nhỏ đi, và mức cao có thể nuốt mất những từ khó nghe.",
   "whistleLabel": "Tiếng rít",
   "whistleHelp": "Loại bỏ tiếng rít cao do các dòng quét hình của máy quay video hoặc tivi lọt vào âm thanh.",
   "whistleDetail": "Bỏ tiếng rít",

@@ -157,6 +157,8 @@
   "humHelp": "Remove o zumbido da rede elétrica e seus harmônicos. Automático detecta zumbido de 50 Hz ou 60 Hz nas pausas.",
   "hissLabel": "Chiado",
   "hissHelp": "Reduz o chiado constante da fita, como se ouve no trecho mais silencioso. Valores altos podem deixar as vozes finas.",
+  "speechLabel": "Fala mais clara",
+  "speechHelp": "Reduz o vento, o trânsito e outros sons por trás das vozes. A música também fica mais baixa, e valores altos podem engolir palavras difíceis de ouvir.",
   "whistleLabel": "Apito de linhas",
   "whistleHelp": "Remove o apito agudo que as linhas de imagem de uma filmadora ou televisor vazam para o som.",
   "whistleDetail": "Remover o apito",

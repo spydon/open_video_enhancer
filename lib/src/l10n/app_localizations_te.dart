@@ -502,6 +502,13 @@ class AppLocalizationsTe extends AppLocalizations {
       'టేప్ యొక్క స్థిరమైన హిస్‌ను తగ్గిస్తుంది, దాని నిశ్శబ్ద భాగంలో వినిపించినట్లు. ఎక్కువ మోతాదులు గొంతులను సన్నగా వినిపించేలా చేయవచ్చు.';
 
   @override
+  String get speechLabel => 'మరింత స్పష్టమైన మాటలు';
+
+  @override
+  String get speechHelp =>
+      'గొంతుల వెనుక గాలి, ట్రాఫిక్ మరియు ఇతర శబ్దాలను తగ్గిస్తుంది. సంగీతం కూడా తగ్గుతుంది, ఎక్కువ స్థాయిలో సరిగా వినిపించని పదాలు మాయం కావచ్చు.';
+
+  @override
   String get whistleLabel => 'లైన్ ఈల';
 
   @override

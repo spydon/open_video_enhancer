@@ -502,6 +502,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Reduce el siseo constante de la cinta, tal como suena en su tramo más silencioso. Valores altos pueden hacer que las voces suenen débiles.';
 
   @override
+  String get speechLabel => 'Voz más clara';
+
+  @override
+  String get speechHelp =>
+      'Baja el viento, el tráfico y otros sonidos detrás de las voces. La música también baja, y los valores altos pueden comerse palabras difíciles de oír.';
+
+  @override
   String get whistleLabel => 'Pitido de líneas';
 
   @override

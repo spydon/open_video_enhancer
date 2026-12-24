@@ -157,6 +157,8 @@
   "humHelp": "Membuang dengung grid kuasa dan nada harmoniknya. Automatik mengesan dengung 50 Hz atau 60 Hz dalam jeda.",
   "hissLabel": "Desis",
   "hissHelp": "Mengurangkan desis pita yang berterusan, seperti yang kedengaran pada bahagiannya yang paling senyap. Nilai tinggi boleh membuat suara kedengaran nipis.",
+  "speechLabel": "Pertuturan lebih jelas",
+  "speechHelp": "Memperlahankan angin, trafik dan bunyi lain di belakang suara. Muzik juga menjadi perlahan, dan nilai tinggi boleh menelan perkataan yang sukar didengar.",
   "whistleLabel": "Siulan garis",
   "whistleHelp": "Membuang siulan nyaring yang dibocorkan ke dalam bunyi oleh garis gambar kamera video atau televisyen.",
   "whistleDetail": "Buang siulan",

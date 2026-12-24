@@ -498,6 +498,13 @@ class AppLocalizationsCs extends AppLocalizations {
       'Snižuje stálé syčení pásky podle toho, jak zní v jejím nejtišším úseku. Vysoké hodnoty mohou způsobit, že hlasy zní tence.';
 
   @override
+  String get speechLabel => 'Srozumitelnější řeč';
+
+  @override
+  String get speechHelp =>
+      'Ztlumí vítr, dopravu a další zvuky za hlasy. Ztiší se i hudba a vysoké hodnoty mohou pohltit špatně slyšitelná slova.';
+
+  @override
   String get whistleLabel => 'Řádkový pískot';
 
   @override

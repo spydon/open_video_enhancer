@@ -505,6 +505,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Verringert das gleichmäßige Rauschen des Bandes, wie es an seiner leisesten Stelle zu hören ist. Hohe Werte können Stimmen dünn klingen lassen.';
 
   @override
+  String get speechLabel => 'Klarere Sprache';
+
+  @override
+  String get speechHelp =>
+      'Senkt Wind, Verkehr und andere Geräusche hinter den Stimmen ab. Auch Musik wird leiser, und hohe Werte können schwer hörbare Wörter verschlucken.';
+
+  @override
   String get whistleLabel => 'Zeilenpfeifen';
 
   @override

@@ -142,6 +142,8 @@
   "humHelp": "Tar bort elnätets brum och dess övertoner. Automatiskt lyssnar efter brum på 50 Hz eller 60 Hz i pauserna.",
   "hissLabel": "Bandbrus",
   "hissHelp": "Minskar bandets jämna brus, så som det hörs i dess tystaste avsnitt. Höga värden kan få röster att låta tunna.",
+  "speechLabel": "Tydligare tal",
+  "speechHelp": "Dämpar vind, trafik och andra ljud bakom rösterna. Även musik blir svagare, och höga värden kan svälja ord som är svåra att höra.",
   "whistleLabel": "Linjevissling",
   "whistleHelp": "Tar bort den höga vissling som bildlinjerna i en videokamera eller tv läcker in i ljudet.",
   "whistleDetail": "Ta bort visslingen",

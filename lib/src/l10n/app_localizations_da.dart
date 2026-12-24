@@ -502,6 +502,13 @@ class AppLocalizationsDa extends AppLocalizations {
       'Mindsker båndets jævne sus, sådan som det høres i den stilleste passage. Høje værdier kan få stemmer til at lyde tynde.';
 
   @override
+  String get speechLabel => 'Tydeligere tale';
+
+  @override
+  String get speechHelp =>
+      'Dæmper vind, trafik og andre lyde bag stemmerne. Musik bliver også svagere, og høje værdier kan sluge ord, der er svære at høre.';
+
+  @override
   String get whistleLabel => 'Linjefløjt';
 
   @override

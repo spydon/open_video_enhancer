@@ -445,6 +445,37 @@ lavfi.astats.Overall.RMS_level=-12.5
       );
     });
 
+    test('lowers what is not a voice after the hiss', () {
+      const settings = EnhanceSettings(
+        hissReduction: 50,
+        clearSpeech: 50,
+        quietPauses: true,
+      );
+      final filters = SoundCleanup(
+        settings: settings,
+        info: _info,
+        speechModel: r"C:\it's\voices.rnnn",
+      ).chain(const {})!;
+      const model = r"C\\:\\\\it\\\'s\\\\voices.rnnn";
+      expect(
+        filters,
+        contains(
+          ',aresample=48000,asetnsamples=n=480:p=1'
+          ',arnndn=m=$model:mix=0.450,agate=',
+        ),
+      );
+      expect(filters, startsWith('afftdn='));
+
+      expect(
+        SoundCleanup.speechFilter(100, 'm'),
+        endsWith('arnndn=m=m:mix=0.900'),
+      );
+      expect(
+        _cleanup(const EnhanceSettings(clearSpeech: 50)).isActive,
+        isFalse,
+      );
+    });
+
     test('evens out the volume before the loudness and gates before both', () {
       final chain = _cleanup(
         const EnhanceSettings(quietPauses: true, loudness: Loudness.evenOut),
