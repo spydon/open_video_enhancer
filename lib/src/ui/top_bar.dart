@@ -34,6 +34,7 @@ class TopBar extends StatelessWidget {
     final geometry = controller.builder?.geometry;
     final canExport = geometry != null && !controller.isMeasuringRange;
     final toQueue = controller.exportsToQueue;
+    final movies = controller.movies;
     return Material(
       color: theme.colorScheme.surfaceContainer,
       child: Padding(
@@ -61,7 +62,12 @@ class TopBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    path == null ? 'Open Video Enhancer' : p.basename(path),
+                    switch (path) {
+                      null => 'Open Video Enhancer',
+                      _ when movies.length > 1 =>
+                        '${p.basename(path)} (+${movies.length - 1})',
+                      _ => p.basename(path),
+                    },
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall,
                   ),
@@ -82,10 +88,16 @@ class TopBar extends StatelessWidget {
             FilledButton.icon(
               onPressed: canExport ? onExport : null,
               icon: Icon(
-                toQueue ? Icons.playlist_add : Icons.movie_creation_outlined,
+                toQueue || movies.length > 1
+                    ? Icons.playlist_add
+                    : Icons.movie_creation_outlined,
               ),
               label: Text(
-                toQueue ? l10n.addToExportQueue : l10n.exportEnhancedMovie,
+                movies.length > 1
+                    ? l10n.exportMovies(movies.length)
+                    : toQueue
+                    ? l10n.addToExportQueue
+                    : l10n.exportEnhancedMovie,
               ),
             ),
             LanguageMenu(language: language, onChanged: onLanguageChanged),

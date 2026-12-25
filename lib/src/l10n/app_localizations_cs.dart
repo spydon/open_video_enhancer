@@ -881,6 +881,33 @@ class AppLocalizationsCs extends AppLocalizations {
   String get exportWholeMovie => 'Exportovat celé video';
 
   @override
+  String exportMovies(int count) {
+    return 'Exportovat videa ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Každé video se exportuje celé a s aktuálním nastavením. Okraje, snímková frekvence a zvuk se měří u každého zvlášť.';
+
+  @override
+  String get exportFolder => 'Složka';
+
+  @override
+  String get chooseFolder => 'Vybrat složku';
+
+  @override
+  String get exportSuffix => 'Přidá se ke každému názvu';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Například $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Otevřete více videí najednou a exportujte je všechna se stejným nastavením.';
+
+  @override
   String get exportQueue => 'Fronta exportu';
 
   @override

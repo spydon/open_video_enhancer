@@ -881,6 +881,33 @@ class AppLocalizationsBn extends AppLocalizations {
   String get exportWholeMovie => 'পুরো ভিডিও রপ্তানি করুন';
 
   @override
+  String exportMovies(int count) {
+    return 'ভিডিওগুলি রপ্তানি করুন ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'প্রতিটি ভিডিও সম্পূর্ণভাবে এবং বর্তমান সেটিংসে রপ্তানি হয়। প্রতিটির প্রান্ত, ফ্রেম রেট ও শব্দ আলাদাভাবে মাপা হয়।';
+
+  @override
+  String get exportFolder => 'ফোল্ডার';
+
+  @override
+  String get chooseFolder => 'ফোল্ডার বেছে নিন';
+
+  @override
+  String get exportSuffix => 'প্রতিটি নামের সঙ্গে যোগ হবে';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'যেমন $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'একই সেটিংসে রপ্তানি করতে একসঙ্গে একাধিক ভিডিও খুলুন।';
+
+  @override
   String get exportQueue => 'রপ্তানির সারি';
 
   @override

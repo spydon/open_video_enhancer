@@ -293,6 +293,13 @@
   "endHere": "Zakończ tutaj",
   "exportWholeMovie": "Eksportuj całe wideo",
 
+  "exportMovies": "Eksportuj filmy ({count})",
+  "exportMoviesHelp": "Każdy film jest eksportowany w całości i z bieżącymi ustawieniami. Krawędzie, liczba klatek i dźwięk są mierzone osobno.",
+  "exportFolder": "Folder",
+  "chooseFolder": "Wybierz folder",
+  "exportSuffix": "Dodawane do każdej nazwy",
+  "exportSuffixExample": "Na przykład {file}",
+  "welcomeSeveral": "Otwórz kilka filmów naraz, aby wyeksportować je wszystkie z tymi samymi ustawieniami.",
   "exportQueue": "Kolejka eksportu",
   "exportQueueHelp": "Eksporty są wykonywane po kolei od góry. Przeciągnij je, aby zmienić kolejność.",
   "clearFinished": "Wyczyść zakończone",

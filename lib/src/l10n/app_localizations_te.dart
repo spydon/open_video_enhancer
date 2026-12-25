@@ -886,6 +886,33 @@ class AppLocalizationsTe extends AppLocalizations {
   String get exportWholeMovie => 'మొత్తం వీడియోను ఎగుమతి చేయి';
 
   @override
+  String exportMovies(int count) {
+    return 'వీడియోలను ఎగుమతి చేయండి ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'ప్రతి వీడియో పూర్తిగా, ప్రస్తుత సెట్టింగ్‌లతో ఎగుమతి అవుతుంది. అంచులు, ఫ్రేమ్ రేటు, ధ్వని ఒక్కోదానికి విడిగా కొలవబడతాయి.';
+
+  @override
+  String get exportFolder => 'ఫోల్డర్';
+
+  @override
+  String get chooseFolder => 'ఫోల్డర్‌ను ఎంచుకోండి';
+
+  @override
+  String get exportSuffix => 'ప్రతి పేరుకు జోడించబడుతుంది';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'ఉదాహరణకు $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'అన్నింటినీ ఒకే సెట్టింగ్‌లతో ఎగుమతి చేయడానికి అనేక వీడియోలను ఒకేసారి తెరవండి.';
+
+  @override
   String get exportQueue => 'ఎగుమతి వరుస';
 
   @override

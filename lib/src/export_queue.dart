@@ -305,7 +305,7 @@ class ExportQueue extends ChangeNotifier {
         return;
       }
       _items.remove(export);
-    } on Exception catch (error) {
+    } on Object catch (error) {
       // A complete movie that could not be moved is kept.
       if (error is! UnplacedMovieException) {
         partial.delete();

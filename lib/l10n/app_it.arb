@@ -293,6 +293,13 @@
   "endHere": "Termina qui",
   "exportWholeMovie": "Esporta l'intero video",
 
+  "exportMovies": "Esporta i video ({count})",
+  "exportMoviesHelp": "Ogni video viene esportato per intero e con le impostazioni attuali. Bordi, frequenza dei fotogrammi e audio vengono misurati separatamente.",
+  "exportFolder": "Cartella",
+  "chooseFolder": "Scegli la cartella",
+  "exportSuffix": "Aggiunto a ogni nome",
+  "exportSuffixExample": "Per esempio {file}",
+  "welcomeSeveral": "Apri più video insieme per esportarli tutti con le stesse impostazioni.",
   "exportQueue": "Coda di esportazione",
   "exportQueueHelp": "Le esportazioni vengono eseguite una alla volta partendo dall'alto. Trascinale per cambiarne l'ordine.",
   "clearFinished": "Rimuovi completate",

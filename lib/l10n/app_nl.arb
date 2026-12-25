@@ -293,6 +293,13 @@
   "endHere": "Hier eindigen",
   "exportWholeMovie": "Hele video exporteren",
 
+  "exportMovies": "Video's exporteren ({count})",
+  "exportMoviesHelp": "Elke video wordt volledig en met de huidige instellingen geëxporteerd. Randen, beeldsnelheid en geluid worden per video gemeten.",
+  "exportFolder": "Map",
+  "chooseFolder": "Map kiezen",
+  "exportSuffix": "Toegevoegd aan elke naam",
+  "exportSuffixExample": "Bijvoorbeeld {file}",
+  "welcomeSeveral": "Open meerdere video's tegelijk om ze allemaal met dezelfde instellingen te exporteren.",
   "exportQueue": "Exportwachtrij",
   "exportQueueHelp": "Exports worden één voor één van boven naar beneden uitgevoerd. Sleep ze om de volgorde te wijzigen.",
   "clearFinished": "Voltooide wissen",

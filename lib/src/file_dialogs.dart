@@ -18,6 +18,24 @@ String movieFileName(String path, String extension) {
   return name;
 }
 
+/// Where the movie at [source] is exported to in [directory], with [suffix]
+/// added to its name. The name is numbered when [isTaken] says so, so that no
+/// movie is replaced.
+String exportPath(
+  String source, {
+  required String directory,
+  required String suffix,
+  required String extension,
+  required bool Function(String path) isTaken,
+}) {
+  final name = '${p.basenameWithoutExtension(source)}$suffix';
+  var path = p.join(directory, '$name.$extension');
+  for (var number = 2; isTaken(path); number++) {
+    path = p.join(directory, '$name $number.$extension');
+  }
+  return path;
+}
+
 /// The native dialogs the application opens.
 class FileDialogs {
   const FileDialogs();
@@ -56,10 +74,13 @@ class FileDialogs {
     return file?.path;
   }
 
-  /// Asks for a movie, offered as [label] in the list of file types.
-  Future<String?> pickMovie({required String label}) async {
-    final file = await openFile(acceptedTypeGroups: [_labeled(movies, label)]);
-    return file?.path;
+  /// Asks for one or more movies, offered as [label] in the list of file
+  /// types. Returns nothing when the dialog is cancelled.
+  Future<List<String>> pickMovies({required String label}) async {
+    final files = await openFiles(
+      acceptedTypeGroups: [_labeled(movies, label)],
+    );
+    return [for (final file in files) file.path];
   }
 
   static XTypeGroup _labeled(XTypeGroup group, String label) => XTypeGroup(

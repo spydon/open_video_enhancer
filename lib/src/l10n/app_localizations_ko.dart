@@ -865,6 +865,32 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportWholeMovie => '동영상 전체 내보내기';
 
   @override
+  String exportMovies(int count) {
+    return '동영상 내보내기 ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      '모든 동영상을 현재 설정으로 전체 내보냅니다. 여백, 프레임 속도, 소리는 동영상마다 따로 측정합니다.';
+
+  @override
+  String get exportFolder => '폴더';
+
+  @override
+  String get chooseFolder => '폴더 선택';
+
+  @override
+  String get exportSuffix => '모든 이름에 추가';
+
+  @override
+  String exportSuffixExample(String file) {
+    return '예: $file';
+  }
+
+  @override
+  String get welcomeSeveral => '여러 동영상을 한 번에 열면 모두 같은 설정으로 내보낼 수 있습니다.';
+
+  @override
   String get exportQueue => '내보내기 대기열';
 
   @override

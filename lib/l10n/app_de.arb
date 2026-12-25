@@ -293,6 +293,13 @@
   "endHere": "Hier enden",
   "exportWholeMovie": "Ganzes Video exportieren",
 
+  "exportMovies": "Videos exportieren ({count})",
+  "exportMoviesHelp": "Jedes Video wird vollständig und mit den aktuellen Einstellungen exportiert. Ränder, Bildrate und Ton werden für jedes einzeln gemessen.",
+  "exportFolder": "Ordner",
+  "chooseFolder": "Ordner wählen",
+  "exportSuffix": "Wird an jeden Namen angehängt",
+  "exportSuffixExample": "Zum Beispiel {file}",
+  "welcomeSeveral": "Öffne mehrere Videos auf einmal, um sie alle mit denselben Einstellungen zu exportieren.",
   "exportQueue": "Export-Warteschlange",
   "exportQueueHelp": "Exporte laufen nacheinander von oben nach unten. Ziehen Sie sie, um die Reihenfolge zu ändern.",
   "clearFinished": "Fertige entfernen",

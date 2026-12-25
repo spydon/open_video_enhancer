@@ -885,6 +885,33 @@ class AppLocalizationsTr extends AppLocalizations {
   String get exportWholeMovie => 'Videonun tamamını dışa aktar';
 
   @override
+  String exportMovies(int count) {
+    return 'Videoları dışa aktar ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Her video bütünüyle ve geçerli ayarlarla dışa aktarılır. Kenarları, kare hızı ve sesi ayrı ayrı ölçülür.';
+
+  @override
+  String get exportFolder => 'Klasör';
+
+  @override
+  String get chooseFolder => 'Klasör seç';
+
+  @override
+  String get exportSuffix => 'Her ada eklenir';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Örneğin $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Hepsini aynı ayarlarla dışa aktarmak için birden çok videoyu birlikte açın.';
+
+  @override
   String get exportQueue => 'Dışa aktarma kuyruğu';
 
   @override

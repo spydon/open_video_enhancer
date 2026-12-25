@@ -376,6 +376,19 @@
   "endHere": "End here",
   "exportWholeMovie": "Export the whole movie",
 
+  "exportMovies": "Export movies ({count})",
+  "@exportMovies": {
+    "description": "Exports several movies at once. The number of movies is in parentheses.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "exportMoviesHelp": "Every movie is exported whole and with the current settings. The borders, frame rate and sound of each are measured separately.",
+  "exportFolder": "Folder",
+  "chooseFolder": "Choose folder",
+  "exportSuffix": "Added to every name",
+  "@exportSuffix": {"description": "The label of the text that is added to the file name of every exported movie."},
+  "exportSuffixExample": "For example {file}",
+  "@exportSuffixExample": {"placeholders": {"file": {"type": "String", "example": "holiday enhanced.mp4"}}},
+  "welcomeSeveral": "Open several movies at once to export them all with the same settings.",
   "exportQueue": "Export queue",
   "exportQueueHelp": "Exports run one at a time from the top. Drag them to change the order.",
   "clearFinished": "Clear finished",

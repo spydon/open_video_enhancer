@@ -936,6 +936,59 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('exports several movies to a folder with a suffix', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    dialogs
+      ..movies = ['/movies/a.mov', '/movies/b.mov', '/movies/c.mov']
+      ..directory = directory.path;
+    await openTape(tester);
+    expect(find.text('a.mov (+2)'), findsOneWidget);
+    runner.completesRuns = false;
+
+    await tester.tap(find.text('Export movies (3)'));
+    await tester.pumpAndSettle();
+    expect(find.text('/movies'), findsOneWidget);
+    expect(find.text('For example a enhanced.mp4'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove').at(1));
+    await tester.tap(find.text('Choose folder'));
+    await tester.enterText(find.byType(TextField), '/_new?');
+    await tester.pumpAndSettle();
+    expect(find.text(directory.path), findsOneWidget);
+    expect(find.text('For example a_new.mp4'), findsOneWidget);
+
+    await tester.tap(find.text('Export movies (2)').last);
+    // The progress of the export is animated, so the window never settles.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(
+      [for (final item in controller.queue.items) item.outputPath],
+      [
+        p.join(directory.path, 'a_new.mp4'),
+        p.join(directory.path, 'c_new.mp4'),
+      ],
+    );
+    expect(find.text('Export queue'), findsOneWidget);
+    expect(find.text('Export movies (3)'), findsNothing);
+  });
+
+  testWidgets('leaves the movies open when their export is cancelled', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    dialogs.movies = ['/movies/a.mov', '/movies/b.mov'];
+    await openTape(tester);
+    await tester.tap(find.text('Export movies (2)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(controller.queue.items, isEmpty);
+    expect(find.text('Export movies (2)'), findsOneWidget);
+  });
+
   testWidgets('asks before it quits during an export', (tester) async {
     await pumpApp(tester);
     await openTape(tester);
@@ -995,6 +1048,23 @@ void main() {
         matching: find.text(lookupAppLocalizations(appLocale(language)).cancel),
       );
       expect(cancel.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('lays out the export of many movies in $language', (
+      tester,
+    ) async {
+      await pumpApp(tester, language: language);
+      tester.view.physicalSize = const Size(1100, 680);
+      await tester.pump();
+      dialogs.movies = [
+        for (var i = 0; i < 30; i++) '/movies/${'long name ' * 12}$i.mov',
+      ];
+      await openTape(tester, language: language);
+      final l10n = lookupAppLocalizations(appLocale(language));
+      await tester.tap(find.text(l10n.exportMovies(30)));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.cancel).hitTestable(), findsOneWidget);
+      expect(find.text(l10n.chooseFolder).hitTestable(), findsOneWidget);
     });
 
     testWidgets('lays out an open movie in $language', (tester) async {

@@ -888,6 +888,33 @@ class AppLocalizationsHa extends AppLocalizations {
   String get exportWholeMovie => 'Fitar da dukan bidiyon';
 
   @override
+  String exportMovies(int count) {
+    return 'Fitar da bidiyoyi ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Ana fitar da kowane bidiyo gaba ɗaya da saitunan yanzu. Ana auna gefuna, saurin firam da sautin kowanne daban.';
+
+  @override
+  String get exportFolder => 'Folda';
+
+  @override
+  String get chooseFolder => 'Zaɓi folda';
+
+  @override
+  String get exportSuffix => 'Ana ƙarawa ga kowane suna';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Misali $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Buɗe bidiyoyi da yawa lokaci guda don fitar da su duka da saituna iri ɗaya.';
+
+  @override
   String get exportQueue => 'Jerin fitarwa';
 
   @override

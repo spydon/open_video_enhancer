@@ -890,6 +890,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exportWholeMovie => 'Exporter la vidéo entière';
 
   @override
+  String exportMovies(int count) {
+    return 'Exporter les vidéos ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Chaque vidéo est exportée en entier et avec les réglages actuels. Les bords, la fréquence d’images et le son sont mesurés séparément.';
+
+  @override
+  String get exportFolder => 'Dossier';
+
+  @override
+  String get chooseFolder => 'Choisir le dossier';
+
+  @override
+  String get exportSuffix => 'Ajouté à chaque nom';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Par exemple $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Ouvrez plusieurs vidéos à la fois pour les exporter toutes avec les mêmes réglages.';
+
+  @override
   String get exportQueue => 'File d’exportation';
 
   @override

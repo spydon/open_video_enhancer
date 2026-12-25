@@ -293,6 +293,13 @@
   "endHere": "ここで終了",
   "exportWholeMovie": "動画全体を書き出す",
 
+  "exportMovies": "動画を書き出す ({count})",
+  "exportMoviesHelp": "どの動画も現在の設定で全体が書き出されます。余白、フレームレート、音声は動画ごとに測定されます。",
+  "exportFolder": "フォルダ",
+  "chooseFolder": "フォルダを選択",
+  "exportSuffix": "すべての名前に追加",
+  "exportSuffixExample": "例: {file}",
+  "welcomeSeveral": "複数の動画を一度に開くと、すべて同じ設定で書き出せます。",
   "exportQueue": "書き出しキュー",
   "exportQueueHelp": "書き出しは上から 1 つずつ実行されます。ドラッグして順序を変更できます。",
   "clearFinished": "完了した項目を消去",

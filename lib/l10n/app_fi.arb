@@ -293,6 +293,13 @@
   "endHere": "Lopeta tähän",
   "exportWholeMovie": "Vie koko video",
 
+  "exportMovies": "Vie videot ({count})",
+  "exportMoviesHelp": "Jokainen video viedään kokonaan ja nykyisillä asetuksilla. Reunat, kuvataajuus ja ääni mitataan jokaisesta erikseen.",
+  "exportFolder": "Kansio",
+  "chooseFolder": "Valitse kansio",
+  "exportSuffix": "Lisätään jokaiseen nimeen",
+  "exportSuffixExample": "Esimerkiksi {file}",
+  "welcomeSeveral": "Avaa useita videoita kerralla, niin voit viedä ne kaikki samoilla asetuksilla.",
   "exportQueue": "Vientijono",
   "exportQueueHelp": "Viennit suoritetaan yksi kerrallaan ylhäältä alkaen. Muuta järjestystä vetämällä.",
   "clearFinished": "Poista valmiit",

@@ -293,6 +293,13 @@
   "endHere": "到這裡結束",
   "exportWholeMovie": "匯出整部影片",
 
+  "exportMovies": "匯出影片 ({count})",
+  "exportMoviesHelp": "每部影片都會以目前的設定完整匯出，其邊框、影格率和聲音會分別測量。",
+  "exportFolder": "資料夾",
+  "chooseFolder": "選擇資料夾",
+  "exportSuffix": "加到每個名稱",
+  "exportSuffixExample": "例如 {file}",
+  "welcomeSeveral": "一次開啟多部影片，即可用相同的設定全部匯出。",
   "exportQueue": "匯出佇列",
   "exportQueueHelp": "匯出工作會從上到下逐一進行。拖移即可調整順序。",
   "clearFinished": "清除已完成",

@@ -293,6 +293,13 @@
   "endHere": "Vége itt",
   "exportWholeMovie": "A teljes videó exportálása",
 
+  "exportMovies": "Videók exportálása ({count})",
+  "exportMoviesHelp": "Minden videó teljes egészében, a jelenlegi beállításokkal lesz exportálva. A szegélyeket, a képkockasebességet és a hangot videónként méri az alkalmazás.",
+  "exportFolder": "Mappa",
+  "chooseFolder": "Mappa kiválasztása",
+  "exportSuffix": "Minden névhez hozzáadva",
+  "exportSuffixExample": "Például {file}",
+  "welcomeSeveral": "Nyisson meg több videót egyszerre, hogy mindet ugyanazokkal a beállításokkal exportálja.",
   "exportQueue": "Exportálási sor",
   "exportQueueHelp": "Az exportálások egyenként futnak, felülről kezdve. Húzással módosíthatja a sorrendet.",
   "clearFinished": "Befejezettek törlése",

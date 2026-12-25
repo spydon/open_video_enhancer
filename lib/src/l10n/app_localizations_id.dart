@@ -886,6 +886,33 @@ class AppLocalizationsId extends AppLocalizations {
   String get exportWholeMovie => 'Ekspor seluruh video';
 
   @override
+  String exportMovies(int count) {
+    return 'Ekspor video ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Setiap video diekspor utuh dengan setelan saat ini. Tepi, laju bingkai, dan suaranya diukur sendiri-sendiri.';
+
+  @override
+  String get exportFolder => 'Folder';
+
+  @override
+  String get chooseFolder => 'Pilih folder';
+
+  @override
+  String get exportSuffix => 'Ditambahkan ke setiap nama';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Misalnya $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Buka beberapa video sekaligus untuk mengekspor semuanya dengan setelan yang sama.';
+
+  @override
   String get exportQueue => 'Antrean ekspor';
 
   @override

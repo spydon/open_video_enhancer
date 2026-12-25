@@ -19,6 +19,7 @@ import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/engine/wake_lock.dart';
 import 'package:open_video_enhancer/src/export_queue.dart';
+import 'package:open_video_enhancer/src/file_dialogs.dart';
 import 'package:path/path.dart' as p;
 
 /// The same frame of a movie, untouched and enhanced.
@@ -156,6 +157,7 @@ class AppController extends ChangeNotifier {
   Map<VideoCodec, HardwareEncoder>? _hardwareEncoders;
 
   String? _sourcePath;
+  var _movies = const <String>[];
   VideoAnalysis? _analysis;
   var _isAnalyzing = false;
   var _isMeasuringRange = false;
@@ -250,6 +252,9 @@ class AppController extends ChangeNotifier {
       builder?.upscalesLearned ?? false ? upscaledClipLength : clipLength;
 
   String? get sourcePath => _sourcePath;
+
+  /// The movies that were opened together, the one that is shown first.
+  List<String> get movies => _movies;
 
   VideoAnalysis? get analysis => _analysis;
 
@@ -439,13 +444,38 @@ class AppController extends ChangeNotifier {
         motionCompensation: _motionCompensation ?? false,
       );
 
-  Future<void> openVideo(String path) async {
+  /// Opens [paths] to export them with the same settings, and shows the
+  /// first one that can be opened.
+  Future<void> openVideos(List<String> paths) async {
+    AppError? error;
+    var left = {...paths}.toList();
+    while (left.isNotEmpty) {
+      final opened = _openMovies(left);
+      final movies = _movies;
+      await opened;
+      if (!identical(movies, _movies) || _sourcePath != null) {
+        break;
+      }
+      error ??= _error;
+      left = left.sublist(1);
+    }
+    if (error != null && _error == null) {
+      _error = error;
+      notifyListeners();
+    }
+  }
+
+  Future<void> openVideo(String path) => _openMovies([path]);
+
+  Future<void> _openMovies(List<String> movies) async {
+    final path = movies.first;
     final analyzer = _analyzer;
     if (analyzer == null) {
       return;
     }
     _stopPreviews();
     _sourcePath = path;
+    _movies = List.unmodifiable(movies);
     _analysis = null;
     _sound = null;
     _suggestion = null;
@@ -967,6 +997,107 @@ class AppController extends ChangeNotifier {
     await export.done;
   }
 
+  /// Adds an export of each of [movies] with the current settings to the
+  /// queue. They are written to [directory] with [suffix] added to their
+  /// names. Every movie is measured once it is its turn, as each has its own
+  /// borders, cadence and sound, and is exported whole.
+  Future<void> exportMovies(
+    List<String> movies, {
+    required String directory,
+    required String suffix,
+  }) async {
+    final analyzer = _analyzer;
+    final tools = _runner?.tools;
+    if (analyzer == null || tools == null) {
+      return;
+    }
+    final settings = _settings;
+    _error = null;
+    _movies = [?_sourcePath];
+    notifyListeners();
+    final lengths = await Future.wait([
+      for (final movie in movies) _lengthOf(analyzer, movie),
+    ]);
+    for (final (index, movie) in movies.indexed) {
+      queue.add(
+        sourcePath: movie,
+        outputPath: exportPath(
+          movie,
+          directory: directory,
+          suffix: suffix,
+          extension: settings.codec.fileExtension,
+          isTaken: (path) =>
+              FileSystemEntity.typeSync(path) !=
+                  FileSystemEntityType.notFound ||
+              queue.writesTo(path),
+        ),
+        total: lengths[index],
+        waitingLabel: movieMeasurementLabel,
+        plan: (writtenPath) async => (await _measuredBuilder(
+          analyzer,
+          tools,
+          movie,
+          settings,
+        )).exportPlan(writtenPath),
+      );
+    }
+  }
+
+  /// The length of the movie at [path], zero when it can not be read, which
+  /// the export then reports.
+  static Future<Duration> _lengthOf(VideoAnalyzer analyzer, String path) async {
+    try {
+      return (await analyzer.probe(path)).duration;
+    } on Object {
+      return Duration.zero;
+    }
+  }
+
+  /// Measures the movie at [path] and returns the command builder that
+  /// enhances it with [settings].
+  Future<FfmpegCommandBuilder> _measuredBuilder(
+    VideoAnalyzer analyzer,
+    FfmpegTools tools,
+    String path,
+    EnhanceSettings settings,
+  ) async {
+    final info = await analyzer.probe(path);
+    final pictures = await analyzer.analyzePictures(info);
+    final sound = info.hasAudio
+        ? await _soundOf(analyzer, info, Future.value(pictures.blueScreens))
+        : null;
+    return FfmpegCommandBuilder(
+      analysis: pictures.withSound(sound),
+      settings: settings,
+      stabilizer: Stabilizer.available(tools.filters),
+      vspipe: await tools.motionCompensation ? tools.vspipe : null,
+      upscaler: settings.learnedUpscale > 0 && await tools.learnedUpscaling
+          ? tools.upscaler
+          : null,
+      speechModel: tools.speechModel,
+      hardwareEncoders: HardwareEncoder.encodes(settings.codec)
+          ? await tools.hardwareEncoders
+          : const {},
+      temporaryDirectory: workDirectory.path,
+    );
+  }
+
+  /// The sound of a movie, null when it can not be measured.
+  static Future<SoundAnalysis?> _soundOf(
+    VideoAnalyzer analyzer,
+    VideoInfo info,
+    Future<List<Stretch>> blueScreens,
+  ) async {
+    try {
+      return await analyzer.measureSound(info, skipped: blueScreens);
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// What an export waits for while its movie is measured.
+  static const movieMeasurementLabel = 'Measuring the movie';
+
   /// The step that turns a clip into pictures.
   static const preparingClipLabel = 'Preparing the clip';
 
@@ -1109,13 +1240,7 @@ class AppController extends ChangeNotifier {
       return;
     }
     _isMeasuringSound = true;
-    final measured = _measuredSound = () async {
-      try {
-        return await analyzer.measureSound(info, skipped: blueScreens);
-      } on Exception {
-        return null;
-      }
-    }();
+    final measured = _measuredSound = _soundOf(analyzer, info, blueScreens);
     _soundMeasurement = () async {
       final sound = await measured;
       if (_sourcePath != info.path) {

@@ -293,6 +293,13 @@
   "endHere": "Kết thúc tại đây",
   "exportWholeMovie": "Xuất toàn bộ video",
 
+  "exportMovies": "Xuất video ({count})",
+  "exportMoviesHelp": "Mỗi video được xuất toàn bộ với cài đặt hiện tại. Viền, tốc độ khung hình và âm thanh được đo riêng cho từng video.",
+  "exportFolder": "Thư mục",
+  "chooseFolder": "Chọn thư mục",
+  "exportSuffix": "Thêm vào mỗi tên",
+  "exportSuffixExample": "Ví dụ {file}",
+  "welcomeSeveral": "Mở nhiều video cùng lúc để xuất tất cả với cùng cài đặt.",
   "exportQueue": "Hàng đợi xuất",
   "exportQueueHelp": "Các lượt xuất chạy lần lượt từ trên xuống. Kéo để đổi thứ tự.",
   "clearFinished": "Xóa mục đã xong",

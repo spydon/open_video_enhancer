@@ -293,6 +293,13 @@
   "endHere": "Termină aici",
   "exportWholeMovie": "Exportă tot videoclipul",
 
+  "exportMovies": "Exportă videoclipurile ({count})",
+  "exportMoviesHelp": "Fiecare videoclip este exportat în întregime și cu setările actuale. Marginile, rata cadrelor și sunetul se măsoară separat.",
+  "exportFolder": "Folder",
+  "chooseFolder": "Alege folderul",
+  "exportSuffix": "Se adaugă la fiecare nume",
+  "exportSuffixExample": "De exemplu {file}",
+  "welcomeSeveral": "Deschide mai multe videoclipuri deodată pentru a le exporta pe toate cu aceleași setări.",
   "exportQueue": "Coadă de export",
   "exportQueueHelp": "Exporturile rulează pe rând, de sus în jos. Trageți-le pentru a schimba ordinea.",
   "clearFinished": "Șterge finalizatele",

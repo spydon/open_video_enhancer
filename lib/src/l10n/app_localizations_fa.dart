@@ -886,6 +886,33 @@ class AppLocalizationsFa extends AppLocalizations {
   String get exportWholeMovie => 'خروجی از کل ویدیو';
 
   @override
+  String exportMovies(int count) {
+    return 'خروجی ویدیوها ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'از هر ویدیو به‌طور کامل و با تنظیمات فعلی خروجی گرفته می‌شود. حاشیه‌ها، نرخ فریم و صدای هر کدام جداگانه اندازه‌گیری می‌شود.';
+
+  @override
+  String get exportFolder => 'پوشه';
+
+  @override
+  String get chooseFolder => 'انتخاب پوشه';
+
+  @override
+  String get exportSuffix => 'به هر نام افزوده می‌شود';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'برای نمونه $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'چند ویدیو را با هم باز کنید تا از همه با تنظیمات یکسان خروجی بگیرید.';
+
+  @override
   String get exportQueue => 'صف خروجی';
 
   @override

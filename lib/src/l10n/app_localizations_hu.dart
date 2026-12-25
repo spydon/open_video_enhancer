@@ -885,6 +885,33 @@ class AppLocalizationsHu extends AppLocalizations {
   String get exportWholeMovie => 'A teljes videó exportálása';
 
   @override
+  String exportMovies(int count) {
+    return 'Videók exportálása ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Minden videó teljes egészében, a jelenlegi beállításokkal lesz exportálva. A szegélyeket, a képkockasebességet és a hangot videónként méri az alkalmazás.';
+
+  @override
+  String get exportFolder => 'Mappa';
+
+  @override
+  String get chooseFolder => 'Mappa kiválasztása';
+
+  @override
+  String get exportSuffix => 'Minden névhez hozzáadva';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Például $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Nyisson meg több videót egyszerre, hogy mindet ugyanazokkal a beállításokkal exportálja.';
+
+  @override
   String get exportQueue => 'Exportálási sor';
 
   @override

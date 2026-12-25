@@ -19,6 +19,21 @@ void main() {
     expect(name('Film'), 'Film 2.mp4');
   });
 
+  test('an export gets a name that is not taken', () {
+    String path(String source, Set<String> taken) => exportPath(
+      source,
+      directory: 'out',
+      suffix: ' new',
+      extension: 'mp4',
+      isTaken: (path) => taken.contains(p.basename(path)),
+    );
+    expect(path('in/a.b.mov', {}), p.join('out', 'a.b new.mp4'));
+    expect(
+      path('in/a.mov', {'a new.mp4', 'a new 2.mp4'}),
+      p.join('out', 'a new 3.mp4'),
+    );
+  });
+
   test('the open dialog offers movies with upper case extensions', () {
     final extensions = FileDialogs.movies.extensions;
     expect(extensions, containsAll(['mp4', 'MP4', 'mov', 'MOV', 'mts', 'MTS']));

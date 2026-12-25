@@ -7,6 +7,7 @@ import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/file_dialogs.dart';
 import 'package:open_video_enhancer/src/ui/about.dart';
+import 'package:open_video_enhancer/src/ui/export_movies_dialog.dart';
 import 'package:open_video_enhancer/src/ui/l10n.dart';
 import 'package:open_video_enhancer/src/ui/preview_pane.dart';
 import 'package:open_video_enhancer/src/ui/queue_view.dart';
@@ -72,17 +73,18 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _open() async {
-    final path = await dialogs.pickMovie(label: context.l10n.fileTypeMovies);
-    if (path != null) {
-      await _openVideo(path);
-    }
+    final paths = await dialogs.pickMovies(label: context.l10n.fileTypeMovies);
+    await _openVideos(paths);
   }
 
-  Future<void> _openVideo(String path) async {
+  Future<void> _openVideos(List<String> paths) async {
+    if (paths.isEmpty || !mounted) {
+      return;
+    }
     if (_showsQueue) {
       setState(() => _showsQueue = false);
     }
-    await controller.openVideo(path);
+    await controller.openVideos(paths);
   }
 
   Future<void> _export() async {
@@ -91,6 +93,10 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     final extension = controller.settings.codec.fileExtension;
+    if (controller.movies.length > 1) {
+      await _exportMovies(extension);
+      return;
+    }
     final path = await dialogs.pickSaveLocation(
       suggestedName:
           '${context.l10n.exportFileName(p.basenameWithoutExtension(source))}'
@@ -104,6 +110,26 @@ class _HomePageState extends State<HomePage> {
       _showsQueue = false;
     }
     await controller.exportTo(movieFileName(path, extension));
+  }
+
+  Future<void> _exportMovies(String extension) async {
+    final export = await showDialog<MoviesExport>(
+      context: context,
+      builder: (context) => ExportMoviesDialog(
+        movies: controller.movies,
+        extension: extension,
+        onPickDirectory: dialogs.pickDirectory,
+      ),
+    );
+    if (export == null || !mounted) {
+      return;
+    }
+    setState(() => _showsQueue = true);
+    await controller.exportMovies(
+      export.movies,
+      directory: export.directory,
+      suffix: export.suffix,
+    );
   }
 
   void _locateTools({String? directory}) {
@@ -164,11 +190,8 @@ class _HomePageState extends State<HomePage> {
             child: Scaffold(
               body: DropTarget(
                 enable: controller.hasTools,
-                onDragDone: (details) {
-                  if (details.files.firstOrNull case final file?) {
-                    _openVideo(file.path);
-                  }
-                },
+                onDragDone: (details) =>
+                    _openVideos([for (final file in details.files) file.path]),
                 child: Column(
                   children: [
                     TopBar(

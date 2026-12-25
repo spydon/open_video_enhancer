@@ -293,6 +293,13 @@
   "endHere": "Burada bitir",
   "exportWholeMovie": "Videonun tamamını dışa aktar",
 
+  "exportMovies": "Videoları dışa aktar ({count})",
+  "exportMoviesHelp": "Her video bütünüyle ve geçerli ayarlarla dışa aktarılır. Kenarları, kare hızı ve sesi ayrı ayrı ölçülür.",
+  "exportFolder": "Klasör",
+  "chooseFolder": "Klasör seç",
+  "exportSuffix": "Her ada eklenir",
+  "exportSuffixExample": "Örneğin {file}",
+  "welcomeSeveral": "Hepsini aynı ayarlarla dışa aktarmak için birden çok videoyu birlikte açın.",
   "exportQueue": "Dışa aktarma kuyruğu",
   "exportQueueHelp": "Dışa aktarmalar en üstten başlayarak birer birer çalışır. Sırayı değiştirmek için sürükleyin.",
   "clearFinished": "Bitenleri temizle",

@@ -293,6 +293,13 @@
   "endHere": "Selesai di sini",
   "exportWholeMovie": "Ekspor seluruh video",
 
+  "exportMovies": "Ekspor video ({count})",
+  "exportMoviesHelp": "Setiap video diekspor utuh dengan setelan saat ini. Tepi, laju bingkai, dan suaranya diukur sendiri-sendiri.",
+  "exportFolder": "Folder",
+  "chooseFolder": "Pilih folder",
+  "exportSuffix": "Ditambahkan ke setiap nama",
+  "exportSuffixExample": "Misalnya {file}",
+  "welcomeSeveral": "Buka beberapa video sekaligus untuk mengekspor semuanya dengan setelan yang sama.",
   "exportQueue": "Antrean ekspor",
   "exportQueueHelp": "Ekspor dijalankan satu per satu dari atas. Seret untuk mengubah urutan.",
   "clearFinished": "Hapus yang selesai",

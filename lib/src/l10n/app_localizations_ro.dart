@@ -888,6 +888,33 @@ class AppLocalizationsRo extends AppLocalizations {
   String get exportWholeMovie => 'Exportă tot videoclipul';
 
   @override
+  String exportMovies(int count) {
+    return 'Exportă videoclipurile ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Fiecare videoclip este exportat în întregime și cu setările actuale. Marginile, rata cadrelor și sunetul se măsoară separat.';
+
+  @override
+  String get exportFolder => 'Folder';
+
+  @override
+  String get chooseFolder => 'Alege folderul';
+
+  @override
+  String get exportSuffix => 'Se adaugă la fiecare nume';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'De exemplu $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Deschide mai multe videoclipuri deodată pentru a le exporta pe toate cu aceleași setări.';
+
+  @override
   String get exportQueue => 'Coadă de export';
 
   @override

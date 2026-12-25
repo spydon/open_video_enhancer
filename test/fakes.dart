@@ -63,6 +63,9 @@ class FakeAnalyzer implements VideoAnalyzer {
   VideoAnalysis analysis;
   Exception? failure;
 
+  /// The movies that can not be read.
+  Set<String> unreadable = const {};
+
   /// When set, [analyzePictures] throws it.
   Error? picturesError;
   final ranges = <TimeRange>[];
@@ -117,6 +120,9 @@ class FakeAnalyzer implements VideoAnalyzer {
   Future<VideoInfo> probe(String path) async {
     if (failure case final failure?) {
       throw failure;
+    }
+    if (unreadable.contains(path)) {
+      throw FormatException('Could not read the file. $path');
     }
     return analysis.info;
   }
@@ -252,6 +258,9 @@ class FakeRunner implements FfmpegRunner {
 
 class FakeDialogs implements FileDialogs {
   String? movie;
+
+  /// Several movies that are picked instead of [movie].
+  List<String>? movies;
   String? lut;
   String? saveLocation;
   String? directory;
@@ -260,7 +269,8 @@ class FakeDialogs implements FileDialogs {
   final openedPages = <Uri>[];
 
   @override
-  Future<String?> pickMovie({required String label}) async => movie;
+  Future<List<String>> pickMovies({required String label}) async =>
+      movies ?? [?movie];
 
   @override
   Future<String?> pickLut({required String label}) async => lut;

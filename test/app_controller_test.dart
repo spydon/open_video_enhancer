@@ -954,6 +954,111 @@ void main() {
     });
   });
 
+  group('several movies', () {
+    test('open together until another movie is opened', () async {
+      await controller.openVideos(['/movies/a.mov', '/movies/b.mov']);
+      expect(controller.sourcePath, '/movies/a.mov');
+      expect(controller.movies, ['/movies/a.mov', '/movies/b.mov']);
+
+      await controller.openVideo('/movies/c.mov');
+      expect(controller.movies, ['/movies/c.mov']);
+    });
+
+    test('are only opened once each', () async {
+      await controller.openVideos(['/movies/a.mov', '/movies/a.mov']);
+      expect(controller.movies, ['/movies/a.mov']);
+    });
+
+    test('show the first one that can be opened and what is wrong with the '
+        'others', () async {
+      analyzer.unreadable = {'/movies/a.txt'};
+      await controller.openVideos([
+        '/movies/a.txt',
+        '/movies/b.mov',
+        '/movies/c.mov',
+      ]);
+      expect(controller.sourcePath, '/movies/b.mov');
+      expect(controller.movies, ['/movies/b.mov', '/movies/c.mov']);
+      expect(controller.error!.file, 'a.txt');
+    });
+
+    test('are exported with the same settings and suffix', () async {
+      await controller.openVideos(['/movies/a.mov', '/movies/b.mov']);
+      await controller.setRange(const TimeRange(end: Duration(seconds: 9)));
+      controller.updateSettings(controller.settings.copyWith(saturation: 42));
+      await controller.exportMovies(
+        controller.movies,
+        directory: directory.path,
+        suffix: ' new',
+      );
+      // Later changes are for other exports.
+      controller.updateSettings(controller.settings.copyWith(saturation: 7));
+      final items = controller.queue.items;
+      await Future.wait([for (final item in items) item.done]);
+
+      expect(
+        [for (final item in items) item.outputPath],
+        [
+          p.join(directory.path, 'a new.mp4'),
+          p.join(directory.path, 'b new.mp4'),
+        ],
+      );
+      expect(items.map((item) => item.status), everyElement(ExportStatus.done));
+      final exports = [
+        for (final run in runner.runs)
+          if (run.arguments.last.endsWith('.mp4')) run,
+      ];
+      expect(exports, hasLength(2));
+      for (final export in exports) {
+        expect(export.arguments.join(' '), contains('s=1.42'));
+      }
+      expect(analyzer.ranges.last, const TimeRange());
+      expect(controller.movies, ['/movies/a.mov']);
+    });
+
+    test('never replace a movie', () async {
+      final earlier = File(p.join(directory.path, 'a new.mp4'))
+        ..writeAsStringSync('earlier');
+      final original = File(p.join(directory.path, 'c.mp4'))
+        ..writeAsStringSync('original');
+      Future<List<String>> export(List<String> movies, String suffix) async {
+        controller.queue.clearFinished();
+        await controller.exportMovies(
+          movies,
+          directory: directory.path,
+          suffix: suffix,
+        );
+        final items = controller.queue.items;
+        await Future.wait([for (final item in items) item.done]);
+        return [for (final item in items) p.basename(item.outputPath)];
+      }
+
+      expect(await export(['/one/a.mov', '/two/a.mov'], ' new'), [
+        'a new 2.mp4',
+        'a new 3.mp4',
+      ]);
+      expect(await export([original.path], ''), ['c 2.mp4']);
+      expect(earlier.readAsStringSync(), 'earlier');
+      expect(original.readAsStringSync(), 'original');
+    });
+
+    test('go on when one of them can not be read', () async {
+      analyzer.unreadable = {'/movies/a.mov'};
+      await controller.exportMovies(
+        ['/movies/a.mov', '/movies/b.mov'],
+        directory: directory.path,
+        suffix: ' new',
+      );
+      final items = controller.queue.items;
+      await Future.wait([for (final item in items) item.done]);
+      expect(
+        [for (final item in items) item.status],
+        [ExportStatus.failed, ExportStatus.done],
+      );
+      expect(controller.error!.kind, AppErrorKind.exportFailed);
+    });
+  });
+
   group('saved presets', () {
     late AppPreferences preferences;
 

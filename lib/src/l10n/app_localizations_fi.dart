@@ -886,6 +886,33 @@ class AppLocalizationsFi extends AppLocalizations {
   String get exportWholeMovie => 'Vie koko video';
 
   @override
+  String exportMovies(int count) {
+    return 'Vie videot ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Jokainen video viedään kokonaan ja nykyisillä asetuksilla. Reunat, kuvataajuus ja ääni mitataan jokaisesta erikseen.';
+
+  @override
+  String get exportFolder => 'Kansio';
+
+  @override
+  String get chooseFolder => 'Valitse kansio';
+
+  @override
+  String get exportSuffix => 'Lisätään jokaiseen nimeen';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Esimerkiksi $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Avaa useita videoita kerralla, niin voit viedä ne kaikki samoilla asetuksilla.';
+
+  @override
   String get exportQueue => 'Vientijono';
 
   @override

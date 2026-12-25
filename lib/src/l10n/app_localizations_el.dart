@@ -888,6 +888,33 @@ class AppLocalizationsEl extends AppLocalizations {
   String get exportWholeMovie => 'Εξαγωγή ολόκληρου του βίντεο';
 
   @override
+  String exportMovies(int count) {
+    return 'Εξαγωγή βίντεο ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Κάθε βίντεο εξάγεται ολόκληρο και με τις τρέχουσες ρυθμίσεις. Τα περιθώρια, ο ρυθμός καρέ και ο ήχος μετρώνται ξεχωριστά για το καθένα.';
+
+  @override
+  String get exportFolder => 'Φάκελος';
+
+  @override
+  String get chooseFolder => 'Επιλογή φακέλου';
+
+  @override
+  String get exportSuffix => 'Προστίθεται σε κάθε όνομα';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Για παράδειγμα $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Ανοίξτε πολλά βίντεο μαζί για να τα εξαγάγετε όλα με τις ίδιες ρυθμίσεις.';
+
+  @override
   String get exportQueue => 'Ουρά εξαγωγής';
 
   @override

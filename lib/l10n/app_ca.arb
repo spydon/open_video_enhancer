@@ -293,6 +293,13 @@
   "endHere": "Acaba aquí",
   "exportWholeMovie": "Exporta tot el vídeo",
 
+  "exportMovies": "Exporta els vídeos ({count})",
+  "exportMoviesHelp": "Cada vídeo s'exporta sencer i amb la configuració actual. Les vores, la velocitat de fotogrames i el so es mesuren per separat.",
+  "exportFolder": "Carpeta",
+  "chooseFolder": "Tria la carpeta",
+  "exportSuffix": "S'afegeix a cada nom",
+  "exportSuffixExample": "Per exemple {file}",
+  "welcomeSeveral": "Obre diversos vídeos alhora per exportar-los tots amb la mateixa configuració.",
   "exportQueue": "Cua d'exportació",
   "exportQueueHelp": "Les exportacions es fan d'una en una, començant per dalt. Arrossegueu-les per canviar-ne l'ordre.",
   "clearFinished": "Treu les acabades",

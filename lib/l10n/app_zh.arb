@@ -293,6 +293,13 @@
   "endHere": "到这里结束",
   "exportWholeMovie": "导出整个视频",
 
+  "exportMovies": "导出视频 ({count})",
+  "exportMoviesHelp": "每个视频都会按当前设置完整导出，其边框、帧率和声音会分别测量。",
+  "exportFolder": "文件夹",
+  "chooseFolder": "选择文件夹",
+  "exportSuffix": "添加到每个名称",
+  "exportSuffixExample": "例如 {file}",
+  "welcomeSeveral": "一次打开多个视频，即可用相同的设置全部导出。",
   "exportQueue": "导出队列",
   "exportQueueHelp": "导出任务从上往下逐个进行。拖动可以调整顺序。",
   "clearFinished": "清除已完成",

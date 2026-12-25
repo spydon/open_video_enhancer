@@ -200,6 +200,7 @@ String? progressLabel(AppLocalizations l10n, String? label) => switch (label) {
   FfmpegCommandBuilder.previewLabel => l10n.progressPreview,
   FfmpegCommandBuilder.upscalingLabel => l10n.progressUpscaling,
   AppController.soundMeasurementLabel => l10n.progressMeasuringSound,
+  AppController.movieMeasurementLabel => l10n.measuringMovie,
   AppController.preparingClipLabel => l10n.loadingClip,
   _ => label,
 };

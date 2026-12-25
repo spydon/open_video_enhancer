@@ -884,6 +884,33 @@ class AppLocalizationsNb extends AppLocalizations {
   String get exportWholeMovie => 'Eksporter hele videoen';
 
   @override
+  String exportMovies(int count) {
+    return 'Eksporter videoer ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Hver video eksporteres i sin helhet og med gjeldende innstillinger. Kanter, bildefrekvens og lyd måles for hver enkelt.';
+
+  @override
+  String get exportFolder => 'Mappe';
+
+  @override
+  String get chooseFolder => 'Velg mappe';
+
+  @override
+  String get exportSuffix => 'Legges til i hvert navn';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'For eksempel $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Åpne flere videoer samtidig for å eksportere alle med de samme innstillingene.';
+
+  @override
   String get exportQueue => 'Eksportkø';
 
   @override

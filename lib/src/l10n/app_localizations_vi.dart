@@ -881,6 +881,33 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exportWholeMovie => 'Xuất toàn bộ video';
 
   @override
+  String exportMovies(int count) {
+    return 'Xuất video ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Mỗi video được xuất toàn bộ với cài đặt hiện tại. Viền, tốc độ khung hình và âm thanh được đo riêng cho từng video.';
+
+  @override
+  String get exportFolder => 'Thư mục';
+
+  @override
+  String get chooseFolder => 'Chọn thư mục';
+
+  @override
+  String get exportSuffix => 'Thêm vào mỗi tên';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Ví dụ $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Mở nhiều video cùng lúc để xuất tất cả với cùng cài đặt.';
+
+  @override
   String get exportQueue => 'Hàng đợi xuất';
 
   @override

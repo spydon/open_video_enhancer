@@ -1730,6 +1730,48 @@ abstract class AppLocalizations {
   /// **'Export the whole movie'**
   String get exportWholeMovie;
 
+  /// Exports several movies at once. The number of movies is in parentheses.
+  ///
+  /// In en, this message translates to:
+  /// **'Export movies ({count})'**
+  String exportMovies(int count);
+
+  /// No description provided for @exportMoviesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every movie is exported whole and with the current settings. The borders, frame rate and sound of each are measured separately.'**
+  String get exportMoviesHelp;
+
+  /// No description provided for @exportFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get exportFolder;
+
+  /// No description provided for @chooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get chooseFolder;
+
+  /// The label of the text that is added to the file name of every exported movie.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to every name'**
+  String get exportSuffix;
+
+  /// No description provided for @exportSuffixExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example {file}'**
+  String exportSuffixExample(String file);
+
+  /// No description provided for @welcomeSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'Open several movies at once to export them all with the same settings.'**
+  String get welcomeSeveral;
+
   /// No description provided for @exportQueue.
   ///
   /// In en, this message translates to:

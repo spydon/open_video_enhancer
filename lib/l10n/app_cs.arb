@@ -293,6 +293,13 @@
   "endHere": "Skončit zde",
   "exportWholeMovie": "Exportovat celé video",
 
+  "exportMovies": "Exportovat videa ({count})",
+  "exportMoviesHelp": "Každé video se exportuje celé a s aktuálním nastavením. Okraje, snímková frekvence a zvuk se měří u každého zvlášť.",
+  "exportFolder": "Složka",
+  "chooseFolder": "Vybrat složku",
+  "exportSuffix": "Přidá se ke každému názvu",
+  "exportSuffixExample": "Například {file}",
+  "welcomeSeveral": "Otevřete více videí najednou a exportujte je všechna se stejným nastavením.",
   "exportQueue": "Fronta exportu",
   "exportQueueHelp": "Exporty běží jeden po druhém odshora. Přetažením změníte pořadí.",
   "clearFinished": "Vymazat dokončené",

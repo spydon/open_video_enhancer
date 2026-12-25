@@ -293,6 +293,13 @@
   "endHere": "סיום כאן",
   "exportWholeMovie": "ייצוא הסרטון כולו",
 
+  "exportMovies": "ייצוא סרטונים ({count})",
+  "exportMoviesHelp": "כל סרטון מיוצא במלואו ובהגדרות הנוכחיות. השוליים, קצב הפריימים והצליל נמדדים לכל אחד בנפרד.",
+  "exportFolder": "תיקייה",
+  "chooseFolder": "בחירת תיקייה",
+  "exportSuffix": "יתווסף לכל שם",
+  "exportSuffixExample": "לדוגמה {file}",
+  "welcomeSeveral": "אפשר לפתוח כמה סרטונים יחד ולייצא את כולם באותן הגדרות.",
   "exportQueue": "תור ייצוא",
   "exportQueueHelp": "הייצואים רצים אחד אחרי השני מלמעלה. אפשר לגרור אותם כדי לשנות את הסדר.",
   "clearFinished": "ניקוי שהושלמו",

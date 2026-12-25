@@ -890,6 +890,33 @@ class AppLocalizationsCa extends AppLocalizations {
   String get exportWholeMovie => 'Exporta tot el vídeo';
 
   @override
+  String exportMovies(int count) {
+    return 'Exporta els vídeos ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Cada vídeo s\'exporta sencer i amb la configuració actual. Les vores, la velocitat de fotogrames i el so es mesuren per separat.';
+
+  @override
+  String get exportFolder => 'Carpeta';
+
+  @override
+  String get chooseFolder => 'Tria la carpeta';
+
+  @override
+  String get exportSuffix => 'S\'afegeix a cada nom';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'Per exemple $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Obre diversos vídeos alhora per exportar-los tots amb la mateixa configuració.';
+
+  @override
   String get exportQueue => 'Cua d\'exportació';
 
   @override

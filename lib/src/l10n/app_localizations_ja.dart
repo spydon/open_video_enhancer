@@ -861,6 +861,32 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportWholeMovie => '動画全体を書き出す';
 
   @override
+  String exportMovies(int count) {
+    return '動画を書き出す ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'どの動画も現在の設定で全体が書き出されます。余白、フレームレート、音声は動画ごとに測定されます。';
+
+  @override
+  String get exportFolder => 'フォルダ';
+
+  @override
+  String get chooseFolder => 'フォルダを選択';
+
+  @override
+  String get exportSuffix => 'すべての名前に追加';
+
+  @override
+  String exportSuffixExample(String file) {
+    return '例: $file';
+  }
+
+  @override
+  String get welcomeSeveral => '複数の動画を一度に開くと、すべて同じ設定で書き出せます。';
+
+  @override
   String get exportQueue => '書き出しキュー';
 
   @override

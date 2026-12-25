@@ -39,6 +39,13 @@ class WelcomeView extends StatelessWidget {
             icon: const Icon(Icons.folder_open),
             label: Text(l10n.openMovie),
           ),
+          Text(
+            l10n.welcomeSeveral,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );

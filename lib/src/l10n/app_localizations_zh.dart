@@ -851,6 +851,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportWholeMovie => '导出整个视频';
 
   @override
+  String exportMovies(int count) {
+    return '导出视频 ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp => '每个视频都会按当前设置完整导出，其边框、帧率和声音会分别测量。';
+
+  @override
+  String get exportFolder => '文件夹';
+
+  @override
+  String get chooseFolder => '选择文件夹';
+
+  @override
+  String get exportSuffix => '添加到每个名称';
+
+  @override
+  String exportSuffixExample(String file) {
+    return '例如 $file';
+  }
+
+  @override
+  String get welcomeSeveral => '一次打开多个视频，即可用相同的设置全部导出。';
+
+  @override
   String get exportQueue => '导出队列';
 
   @override
@@ -1919,6 +1944,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get exportWholeMovie => '匯出整部影片';
+
+  @override
+  String exportMovies(int count) {
+    return '匯出影片 ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp => '每部影片都會以目前的設定完整匯出，其邊框、影格率和聲音會分別測量。';
+
+  @override
+  String get exportFolder => '資料夾';
+
+  @override
+  String get chooseFolder => '選擇資料夾';
+
+  @override
+  String get exportSuffix => '加到每個名稱';
+
+  @override
+  String exportSuffixExample(String file) {
+    return '例如 $file';
+  }
+
+  @override
+  String get welcomeSeveral => '一次開啟多部影片，即可用相同的設定全部匯出。';
 
   @override
   String get exportQueue => '匯出佇列';

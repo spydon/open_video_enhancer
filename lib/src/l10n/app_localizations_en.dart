@@ -886,6 +886,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportWholeMovie => 'Export the whole movie';
 
   @override
+  String exportMovies(int count) {
+    return 'Export movies ($count)';
+  }
+
+  @override
+  String get exportMoviesHelp =>
+      'Every movie is exported whole and with the current settings. The borders, frame rate and sound of each are measured separately.';
+
+  @override
+  String get exportFolder => 'Folder';
+
+  @override
+  String get chooseFolder => 'Choose folder';
+
+  @override
+  String get exportSuffix => 'Added to every name';
+
+  @override
+  String exportSuffixExample(String file) {
+    return 'For example $file';
+  }
+
+  @override
+  String get welcomeSeveral =>
+      'Open several movies at once to export them all with the same settings.';
+
+  @override
   String get exportQueue => 'Export queue';
 
   @override
