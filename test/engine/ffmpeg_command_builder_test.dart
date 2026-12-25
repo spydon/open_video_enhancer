@@ -281,7 +281,7 @@ void main() {
       final builder = _builder(_film, const EnhanceSettings());
       expect(
         builder.videoFilterGraph(),
-        'format=yuv420p,setsar=1,format=yuv420p',
+        'format=yuv420p,setparams=colorspace=bt709,setsar=1,format=yuv420p',
       );
     });
 
@@ -396,7 +396,7 @@ void main() {
         EnhanceSettings.preset(Medium.vhs, Strength.balanced),
       ).exportPlan('out.mp4').steps.last.arguments;
       expect(_valueAfter(arguments, '-i'), 'tape.mov');
-      expect(_valueAfter(arguments, '-filter_complex'), startsWith('[0:v:0]'));
+      expect(_valueAfter(arguments, '-filter_complex'), startsWith('[0:V:0]'));
       expect(_valueAfter(arguments, '-filter_complex'), endsWith('[vout]'));
       expect(_valueAfter(arguments, '-c:v'), 'libx264');
       expect(_valueAfter(arguments, '-crf'), '21');
@@ -847,7 +847,7 @@ void main() {
       expect(analysis.duration, const Duration(seconds: 30));
       expect(
         _valueAfter(analysis.arguments, '-filter_complex'),
-        '[0:v:0]decimate=cycle=6,format=yuv420p,crop=474:336:0:0,'
+        '[0:V:0]decimate=cycle=6,format=yuv420p,crop=474:336:0:0,'
         'vidstabdetect=shakiness=5:accuracy=5:stepsize=12:mincontrast=0.2'
         ':result=$motionFile',
       );
@@ -889,7 +889,7 @@ void main() {
       expect(colors.capture, isNotNull);
       expect(
         _valueAfter(colors.arguments, '-filter_complex'),
-        '[0:v:0]decimate=cycle=6,format=yuv420p,crop=474:356:0:0,'
+        '[0:V:0]decimate=cycle=6,format=yuv420p,crop=474:356:0:0,'
         '${ColorRestoration.measureFilters}',
       );
       expect(colors.arguments, containsAllInOrder(['-f', 'rawvideo']));
@@ -1218,14 +1218,14 @@ void main() {
       );
       final [prepare, render] = plan.steps;
       expect(_valueAfter(prepare.arguments, '-ss'), '59.500');
-      expect(_valueAfter(prepare.arguments, '-t'), '1.150');
+      expect(_valueAfter(prepare.arguments, '-t'), '0.900');
       final prepared = _valueAfter(prepare.arguments, '-filter_complex');
-      expect(prepared, contains('[pv_b]trim=end_frame=16,'));
-      expect(prepared, contains('trim=start_frame=0:end_frame=22'));
+      expect(prepared, contains('[pv_b]trim=end_frame=11,'));
+      expect(prepared, contains('trim=start_frame=0:end_frame=17'));
       expect(prepare.arguments, containsAllInOrder(['[before]', 'before.png']));
       expect(
         _valueAfter(render.arguments, '-filter_complex'),
-        startsWith('[0:v]settb=1/20,setpts=N,trim=end_frame=16,'),
+        startsWith('[0:v]settb=1/20,setpts=N,trim=end_frame=11,'),
       );
       expect(render.arguments, containsAllInOrder(['[after]', 'after.png']));
       expect(render.producer, isNotNull);
@@ -1245,11 +1245,11 @@ void main() {
       expect(_valueAfter(prepare.arguments, '-ss'), '59.000');
       expect(_valueAfter(prepare.arguments, '-t'), '2.300');
       final prepared = _valueAfter(prepare.arguments, '-filter_complex');
-      expect(prepared, contains('[pv_b]trim=end_frame=26,'));
-      expect(prepared, contains('trim=start_frame=10:end_frame=32'));
+      expect(prepared, contains('[pv_b]trim=end_frame=21,'));
+      expect(prepared, contains('trim=start_frame=10:end_frame=27'));
       expect(
         _valueAfter(render.arguments, '-filter_complex'),
-        contains('trim=end_frame=16,'),
+        contains('trim=end_frame=11,'),
       );
     });
 
@@ -1270,7 +1270,7 @@ void main() {
       expect(
         graph,
         startsWith(
-          '[1:v:0]format=yuv420p,scale=1440:1080:flags=bicubic,setsar=1,format=yuv420p,settb=1/20,setpts=N[pv_l];',
+          '[1:V:0]fps=20/1:start_time=0,format=yuv420p,setparams=colorspace=bt709,scale=1440:1080:flags=bicubic,setsar=1,format=yuv420p,settb=1/20,setpts=N[pv_l];',
         ),
       );
       expect(graph, contains('[0:v]settb=1/20,setpts=N'));
@@ -1867,7 +1867,7 @@ void main() {
       expect(
         graph,
         startsWith(
-          '[1:v:0]decimate=cycle=6,format=yuv420p,trim=start_frame=25,'
+          '[1:V:0]decimate=cycle=6,fps=25/1:start_time=0,format=yuv420p,trim=start_frame=25,'
           'crop=474:356:0:0,',
         ),
       );

@@ -18,7 +18,7 @@ class PictureAreas {
   /// is just above black.
   static const scanFilters =
       'cropdetect=limit=0.0706:round=2:reset=1:skip=0,'
-      'metadata=print:file=-';
+      'metadata=print:file=-:direct=1';
 
   /// The least that a recording with a smaller picture has to last.
   static const shortest = Duration(seconds: 20);

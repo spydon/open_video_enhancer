@@ -650,19 +650,29 @@ class EnhanceSettings {
       return values.firstWhere((v) => v.name == name, orElse: () => fallback);
     }
 
-    int integer(String key, int fallback) =>
-        (json[key] as num?)?.round() ?? fallback;
-    double decimal(String key, double fallback) =>
-        (json[key] as num?)?.toDouble() ?? fallback;
-    bool flag(String key, bool fallback) => json[key] as bool? ?? fallback;
+    int amount(String key, int fallback, {int min = 0}) => switch (json[key]) {
+      final num value when value.isFinite => value.round().clamp(min, 100),
+      _ => fallback,
+    };
+    double trim(String key, double fallback) => switch (json[key]) {
+      final num value when value.isFinite => value.toDouble().clamp(
+        0,
+        mostTrimmed,
+      ),
+      _ => fallback,
+    };
+    bool flag(String key, bool fallback) => switch (json[key]) {
+      final bool value => value,
+      _ => fallback,
+    };
 
     return EnhanceSettings(
       autoCrop: flag('autoCrop', defaults.autoCrop),
       removeBlueScreens: flag('removeBlueScreens', defaults.removeBlueScreens),
-      trimLeft: decimal('trimLeft', defaults.trimLeft),
-      trimTop: decimal('trimTop', defaults.trimTop),
-      trimRight: decimal('trimRight', defaults.trimRight),
-      trimBottom: decimal('trimBottom', defaults.trimBottom),
+      trimLeft: trim('trimLeft', defaults.trimLeft),
+      trimTop: trim('trimTop', defaults.trimTop),
+      trimRight: trim('trimRight', defaults.trimRight),
+      trimBottom: trim('trimBottom', defaults.trimBottom),
       deinterlace: pick(
         'deinterlace',
         DeinterlaceMode.values,
@@ -680,42 +690,42 @@ class EnhanceSettings {
         defaults.removeDuplicateFrames,
       ),
       recordedAt: pick('recordedAt', FilmSpeed.values, defaults.recordedAt),
-      stabilize: integer('stabilize', defaults.stabilize),
+      stabilize: amount('stabilize', defaults.stabilize),
       stabilizeEdges: pick(
         'stabilizeEdges',
         StabilizeEdges.values,
         defaults.stabilizeEdges,
       ),
-      denoise: integer('denoise', defaults.denoise),
+      denoise: amount('denoise', defaults.denoise),
       denoiseQuality: pick(
         'denoiseQuality',
         DenoiseQuality.values,
         defaults.denoiseQuality,
       ),
-      chromaDenoise: integer('chromaDenoise', defaults.chromaDenoise),
-      deblock: integer('deblock', defaults.deblock),
-      dustRemoval: integer('dustRemoval', defaults.dustRemoval),
+      chromaDenoise: amount('chromaDenoise', defaults.chromaDenoise),
+      deblock: amount('deblock', defaults.deblock),
+      dustRemoval: amount('dustRemoval', defaults.dustRemoval),
       deflicker: flag('deflicker', defaults.deflicker),
-      restoreColors: integer('restoreColors', defaults.restoreColors),
-      autoWhiteBalance: integer('autoWhiteBalance', defaults.autoWhiteBalance),
-      autoLevels: integer('autoLevels', defaults.autoLevels),
-      brightness: integer('brightness', defaults.brightness),
-      contrast: integer('contrast', defaults.contrast),
-      saturation: integer('saturation', defaults.saturation),
-      midtones: integer('midtones', defaults.midtones),
-      warmth: integer('warmth', defaults.warmth),
+      restoreColors: amount('restoreColors', defaults.restoreColors),
+      autoWhiteBalance: amount('autoWhiteBalance', defaults.autoWhiteBalance),
+      autoLevels: amount('autoLevels', defaults.autoLevels),
+      brightness: amount('brightness', defaults.brightness, min: -100),
+      contrast: amount('contrast', defaults.contrast, min: -100),
+      saturation: amount('saturation', defaults.saturation, min: -100),
+      midtones: amount('midtones', defaults.midtones, min: -100),
+      warmth: amount('warmth', defaults.warmth, min: -100),
       outputHeight: pick(
         'outputHeight',
         OutputHeight.values,
         defaults.outputHeight,
       ),
-      learnedUpscale: integer('learnedUpscale', defaults.learnedUpscale),
-      sharpen: integer('sharpen', defaults.sharpen),
-      clarity: integer('clarity', defaults.clarity),
-      keepTexture: integer('keepTexture', defaults.keepTexture),
-      grain: integer('grain', defaults.grain),
+      learnedUpscale: amount('learnedUpscale', defaults.learnedUpscale),
+      sharpen: amount('sharpen', defaults.sharpen),
+      clarity: amount('clarity', defaults.clarity),
+      keepTexture: amount('keepTexture', defaults.keepTexture),
+      grain: amount('grain', defaults.grain),
       look: pick('look', Look.values, defaults.look),
-      lookStrength: integer('lookStrength', defaults.lookStrength),
+      lookStrength: amount('lookStrength', defaults.lookStrength),
       customLut: switch (json['customLut']) {
         final String path => path,
         _ => defaults.customLut,
@@ -723,16 +733,19 @@ class EnhanceSettings {
       channels: pick('channels', SoundChannels.values, defaults.channels),
       removeRumble: flag('removeRumble', defaults.removeRumble),
       mainsHum: pick('mainsHum', MainsHum.values, defaults.mainsHum),
-      hissReduction: integer('hissReduction', defaults.hissReduction),
-      clearSpeech: integer('clearSpeech', defaults.clearSpeech),
+      hissReduction: amount('hissReduction', defaults.hissReduction),
+      clearSpeech: amount('clearSpeech', defaults.clearSpeech),
       removeLineWhistle: flag('removeLineWhistle', defaults.removeLineWhistle),
       quietPauses: flag('quietPauses', defaults.quietPauses),
       loudness: pick('loudness', Loudness.values, defaults.loudness),
       codec: pick('codec', VideoCodec.values, defaults.codec),
-      quality: integer('quality', defaults.quality),
+      quality: amount('quality', defaults.quality),
       speed: pick('speed', EncodeSpeed.values, defaults.speed),
     );
   }
+
+  /// The most that is trimmed from one side, in percent.
+  static const mostTrimmed = 15.0;
 
   final bool autoCrop;
 
@@ -976,9 +989,16 @@ class EnhanceSettings {
   };
 
   @override
-  bool operator ==(Object other) =>
-      other is EnhanceSettings &&
-      _values(this).indexed.every((e) => e.$2 == _values(other)[e.$1]);
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! EnhanceSettings) {
+      return false;
+    }
+    final others = _values(other);
+    return _values(this).indexed.every((e) => e.$2 == others[e.$1]);
+  }
 
   @override
   int get hashCode => Object.hashAll(_values(this));

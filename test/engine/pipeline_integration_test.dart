@@ -695,7 +695,7 @@ void main() {
     test('every filter is accepted and leaves no file behind', () async {
       final before = await stats(colorful);
       for (final look in Look.values.where(
-        (look) => look.usesLut && look != Look.custom,
+        (look) => look != Look.none && look != Look.custom,
       )) {
         final output = await exportWith(
           EnhanceSettings(look: look, quality: 100),

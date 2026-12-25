@@ -144,14 +144,15 @@ class SoundCleanup {
       if (!cuts.isEmpty) cuts.soundFilters,
       ..._cleaningFilters(profileOf(values)),
       if (settings.loudness != .off) ?linearLoudnessFilter(values),
-      if (_changesSpeed) ...[
-        'aresample=$_sampleRate',
-        'asetrate=${(_sampleRate / speed).round()}',
-        'aresample=$_sampleRate',
-      ],
+      if (_changesSpeed) speedFilters,
     ];
     return filters.isEmpty ? null : filters.join(',');
   }
+
+  /// Plays sound as much slower as [speed] tells.
+  String get speedFilters =>
+      'aresample=$_sampleRate,asetrate=${(_sampleRate / speed).round()},'
+      'aresample=$_sampleRate';
 
   /// Samples the noise in the quietest stretch of the movie with the same
   /// filters in front that the hiss reduction has in front of it.

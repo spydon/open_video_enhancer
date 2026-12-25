@@ -48,7 +48,7 @@ class Cuts {
     }
     return Cuts._([
       for (final (begin, end) in cuts)
-        (start: time(begin - 0.5), end: time(end - 0.5)),
+        (start: time(begin - 0.5), end: end == last ? length : time(end - 0.5)),
     ]);
   }
 

@@ -9,7 +9,6 @@ void main() {
     test('lists None first, then every filter under a heading', () {
       expect(Look.values.first, Look.none);
       expect(Look.none.group, isNull);
-      expect(Look.none.usesLut, isFalse);
       for (final look in Look.values.skip(1)) {
         expect(look.group, isNotNull, reason: look.name);
       }

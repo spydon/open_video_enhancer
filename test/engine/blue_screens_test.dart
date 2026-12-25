@@ -74,8 +74,8 @@ void main() {
     );
 
     test('take out whole frames with one more on both sides', () {
-      expect(cuts.stretches, [_stretch(1.94, 3.02), _stretch(8.94, 19.98)]);
-      expect(cuts.length, _seconds(12.12));
+      expect(cuts.stretches, [_stretch(1.94, 3.02), _stretch(8.94, 20)]);
+      expect(cuts.length, _seconds(12.14));
       expect(cuts.shown(_seconds(1)), _seconds(1));
       expect(cuts.shown(_seconds(2.5)), _seconds(1.94));
       expect(cuts.shown(_seconds(5)), _seconds(3.92));

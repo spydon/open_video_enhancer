@@ -359,15 +359,20 @@ class FfmpegCommandBuilder {
     'look_${pid}_${++_serial}.cube',
   );
 
-  /// The 3D LUT of a built-in look at its strength, null when no built-in
-  /// look is applied. ffmpeg reads the `.cube` file of [Look.custom] itself,
-  /// however large it is.
+  /// The 3D LUT that is written to a file for ffmpeg: that of a built-in
+  /// look at its strength, or that of [Look.custom] when ffmpeg can not read
+  /// the file itself. Null when no such file is needed.
   CubeLut? lookLut() {
-    if (!appliesLook || settings.look == Look.custom) {
+    if (!appliesLook) {
       return null;
+    }
+    if (settings.look == Look.custom) {
+      return _rewritesLut ? CubeLut.read(settings.customLut) : null;
     }
     return CubeLut.ofGrade(settings.look.grade).withStrength(_lookStrength);
   }
+
+  late final _rewritesLut = CubeLut.confusesFfmpeg(settings.customLut);
 
   /// The space the lossless frames of [length] of movie take at most.
   int intermediateBytes(Duration length) {
@@ -414,7 +419,7 @@ class FfmpegCommandBuilder {
       degrained: (
         prepare: (passes, intermediate) => _prepareArguments(
           input: input,
-          graph: '[0:v:0]${_preparedChain(passes)}',
+          graph: '[0:V:0]${_preparedChain(passes)}',
           intermediate: intermediate,
         ),
         finish: (intermediate, values) => [
@@ -448,7 +453,7 @@ class FfmpegCommandBuilder {
       upscaled: (
         clean: (passes) => _cleanArguments(
           input,
-          '[0:v:0]${_timingChain(cuts)},${_enhanceChain(_cleanedFilters, passes)}',
+          '[0:V:0]${_timingChain(cuts)},${_enhanceChain(_cleanedFilters, passes)}',
         ),
         cleanDegrained: (intermediate) =>
             _cleanDegrainedArguments(intermediate),
@@ -496,7 +501,7 @@ class FfmpegCommandBuilder {
       ..._globalArguments,
       ...input,
       '-filter_complex',
-      '[0:v:0]${videoFilterGraph(passes.motion, passes.colors)}$_retime$_countedOutput',
+      '[0:V:0]${videoFilterGraph(passes.motion, passes.colors)}$_retime$_countedOutput',
       ..._countingOutput,
       '-map',
       '[vout]',
@@ -611,9 +616,11 @@ class FfmpegCommandBuilder {
     final window = context > Duration.zero
         ? (from: filtered > Duration.zero ? filtered : Duration.zero, to: shown)
         : null;
+    final previewed = position - start;
     if (degrainsWithMotion) {
       return _degrainedPreviewFramePlan(
         start: start,
+        previewed: previewed,
         shown: shown,
         context: context,
         filtered: filtered,
@@ -633,14 +640,19 @@ class FfmpegCommandBuilder {
         ...input,
         '-an',
         '-filter_complex',
-        '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
-            '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain(start)].join(',')}[before];'
-            '[pv_a]${_enhanceChain(finishing, passes, window == null ? null : 'trim=start=${_seconds(window.from)}:end=${_seconds(window.to)}')}[after]',
+        '[0:V:0]${_timingChain()},split[pv_b][pv_a];'
+            '[pv_b]${[if (window != null) 'trim=end=${_seconds(window.to)}', _beforeChain(start), _upTo(previewed)].join(',')}[before];'
+            '[pv_a]${_enhanceChain(finishing, passes, window == null ? null : 'trim=start=${_seconds(window.from)}:end=${_seconds(window.to)}')},${_upTo(previewed)}[after]',
         ..._pictureOutput('before', beforePath),
         ..._pictureOutput('after', afterPath),
       ],
     );
   }
+
+  /// Keeps the frames up to the one that is shown at [time], or the first
+  /// one when they all come later.
+  static String _upTo(Duration time) =>
+      "select='eq(n,0)+lte(t,${_seconds(time + const Duration(milliseconds: 1))})'";
 
   /// Writes the last frame of the filter graph output [label] to [path].
   List<String> _pictureOutput(String label, String path) => [
@@ -660,6 +672,7 @@ class FfmpegCommandBuilder {
   /// noise removal looks ahead.
   FfmpegPlan _degrainedPreviewFramePlan({
     required Duration start,
+    required Duration previewed,
     required Duration shown,
     required Duration context,
     required Duration filtered,
@@ -668,7 +681,8 @@ class FfmpegCommandBuilder {
     required List<String> finishing,
   }) {
     final rate = geometry.frameRate;
-    final shownFrame = (shown.inMicroseconds / 1e6 * rate - 1e-6).ceil();
+    final shownFrame =
+        (previewed.inMicroseconds / 1e6 * rate + 0.01).floor() + 1;
     final firstFrame = filtered > Duration.zero
         ? (filtered.inMicroseconds / 1e6 * rate + 1e-6).floor()
         : 0;
@@ -686,7 +700,7 @@ class FfmpegCommandBuilder {
         prepare: (passes, intermediate) => _prepareArguments(
           input: input,
           graph:
-              '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
+              '[0:V:0]${_timingChain()},split[pv_b][pv_a];'
               '[pv_b]trim=end_frame=$shownFrame,${_beforeChain(start)}[before];'
               '[pv_a]${_preparationFilters(passes, 'trim=start_frame=$firstFrame:end_frame=$lastFrame').join(',')}',
           intermediate: intermediate,
@@ -751,7 +765,7 @@ class FfmpegCommandBuilder {
       degrained: (
         prepare: (passes, intermediate) => _prepareArguments(
           input: input,
-          graph: '[0:v:0]${_preparedChain(passes)}',
+          graph: '[0:V:0]${_preparedChain(passes)}',
           intermediate: intermediate,
         ),
         finish: (intermediate, values) => _previewClipArguments(
@@ -768,7 +782,7 @@ class FfmpegCommandBuilder {
       upscaled: (
         clean: (passes) => _cleanArguments(
           input,
-          '[0:v:0]${_timingChain(cuts)},${_enhanceChain(_cleanedFilters, passes, skip)}',
+          '[0:V:0]${_timingChain(cuts)},${_enhanceChain(_cleanedFilters, passes, skip)}',
         ),
         cleanDegrained: (intermediate) =>
             _cleanDegrainedArguments(intermediate, startFrame: skipped),
@@ -815,7 +829,7 @@ class FfmpegCommandBuilder {
       '-vn',
       ...sound,
       '-filter_complex',
-      '[1:v:0]${before.join(',')}$cap[pv_l];'
+      '[1:V:0]${before.join(',')}$cap[pv_l];'
           '[0:v]${after.join(',')}$cap[pv_r];'
           '[pv_l][pv_r]hstack=inputs=2:shortest=1$_retime[vout]',
       '-map',
@@ -1030,12 +1044,12 @@ class FfmpegCommandBuilder {
       ...input,
       '-filter_complex',
       if (intermediate == null)
-        '[0:v:0]${_timingChain(cuts)},split[pv_b][pv_a];'
+        '[0:V:0]${_timingChain(cuts)},split[pv_b][pv_a];'
             '[pv_b]${_beforeChain(start, cuts)}$cap[pv_l];'
             '[pv_a]${_enhanceChain(_finishingFilters(_workingFormat), passes)}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2$_retime[vout]'
       else
-        '[$original:v:0]${_timingChain(cuts)},${_beforeChain(start, cuts)},$_renumber$cap[pv_l];'
+        '[$original:V:0]${_timingChain(cuts)},${_beforeChain(start, cuts)},$_renumber$cap[pv_l];'
             '${_degrainedGraph(_finishingFilters(_workingFormat))}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2$_retime[vout]',
       '-map',
@@ -1154,7 +1168,7 @@ class FfmpegCommandBuilder {
               ...input,
               '-an',
               '-filter_complex',
-              '[0:v:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), _motionDetectFilter(motionFile)].join(',')}',
+              '[0:V:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), _motionDetectFilter(motionFile)].join(',')}',
               '-f',
               'null',
               '-progress',
@@ -1244,7 +1258,7 @@ class FfmpegCommandBuilder {
       ...input,
       '-an',
       '-filter_complex',
-      '[0:v:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), ColorRestoration.measureFilters].join(',')}',
+      '[0:V:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), ColorRestoration.measureFilters].join(',')}',
       '-f',
       'rawvideo',
       '-progress',
@@ -1431,6 +1445,8 @@ class FfmpegCommandBuilder {
       if (canCopy) ...[
         '-c:a:0',
         'copy',
+        '-copypriorss:a:0',
+        '0',
       ] else ...[
         '-c:a:0',
         'aac',
@@ -1441,6 +1457,10 @@ class FfmpegCommandBuilder {
       ],
     ];
   }
+
+  /// The codecs of audio tracks that ffmpeg can neither decode nor name,
+  /// such as the spatial sound that phones record next to the stereo sound.
+  static const _undecodableAudioCodecs = {'apac', 'apple_apac', 'unknown'};
 
   static const _textSubtitleCodecs = {
     'subrip',
@@ -1457,8 +1477,9 @@ class FfmpegCommandBuilder {
   /// the container can not hold their codec, and text subtitles are
   /// converted to the text format of the container. Subtitles that are
   /// pictures only fit into some containers and are left out of the others.
-  /// With [cuts] the other audio tracks are cut as well and the chapters,
-  /// which would point at the wrong places, are left out.
+  /// With [cuts] or another speed the other audio tracks are changed as
+  /// well, and the subtitles and the chapters, which would come at the wrong
+  /// times, are left out.
   List<String> _keptStreams(int input, String outputPath) {
     final container = p.extension(outputPath).toLowerCase();
     final copyableAudio = switch (container) {
@@ -1480,23 +1501,34 @@ class FfmpegCommandBuilder {
       '.mkv' || '.mp4' || '.m4v' || '.mov' => _info.hasAudio,
       _ => false,
     };
+    final changesTiming = !cuts.isEmpty || speedFactor != 1;
+    final filters = [
+      if (!cuts.isEmpty) cuts.soundFilters,
+      if (speedFactor != 1) soundCleanup.speedFilters,
+    ].join(',');
     final arguments = <String>[];
+    var track = 0;
     if (keepsAudio) {
       for (final (index, codec) in _info.extraAudioCodecs.indexed) {
-        final track = index + 1;
+        if (_undecodableAudioCodecs.contains(codec)) {
+          continue;
+        }
+        track++;
         final copies =
-            cuts.isEmpty &&
+            !changesTiming &&
             (copyableAudio == null ||
                 copyableAudio.contains(codec) ||
                 (container == '.mov' && codec.startsWith('pcm_')));
         arguments.addAll([
           '-map',
-          '$input:a:$track',
+          '$input:a:${index + 1}',
           if (copies) ...[
             '-c:a:$track',
             'copy',
+            '-copypriorss:a:$track',
+            '0',
           ] else ...[
-            if (!cuts.isEmpty) ...['-filter:a:$track', cuts.soundFilters],
+            if (filters.isNotEmpty) ...['-filter:a:$track', filters],
             '-c:a:$track',
             'aac',
             '-b:a:$track',
@@ -1507,7 +1539,7 @@ class FfmpegCommandBuilder {
     }
     var kept = 0;
     for (final (index, codec) in _info.subtitleCodecs.indexed) {
-      if (subtitleCodec(codec) case final encoder?) {
+      if (subtitleCodec(codec) case final encoder? when !changesTiming) {
         arguments.addAll(['-map', '$input:s:$index', '-c:s:$kept', encoder]);
         kept++;
       }
@@ -1515,7 +1547,12 @@ class FfmpegCommandBuilder {
     if (container == '.mkv') {
       arguments.addAll(['-map', '$input:t?', '-c:t', 'copy']);
     }
-    arguments.addAll(['-map_chapters', cuts.isEmpty ? '$input' : '-1']);
+    arguments.addAll([
+      '-map_chapters',
+      changesTiming ? '-1' : '$input',
+      // The range of the input does not limit subtitles and chapters.
+      if (!range.isEmpty) ...['-t', _seconds(outputDuration)],
+    ]);
     return arguments;
   }
 
@@ -1652,30 +1689,48 @@ class FfmpegCommandBuilder {
     );
   }
 
-  String get _inputMatrix {
-    final tagged = _info.colorSpace;
-    if (tagged != null) {
-      return switch (tagged) {
-        'bt709' => 'bt709',
-        'smpte170m' || 'bt470bg' => 'bt601',
-        _ => tagged,
-      };
-    }
-    return _info.height < 720 ? 'bt601' : 'bt709';
-  }
+  /// The matrix that the colors of the movie are stored with.
+  String get _inputMatrix => switch (_info.colorSpace) {
+    'smpte170m' || 'bt470bg' => 'bt601',
+    null => _info.height < 720 ? 'bt601' : 'bt709',
+    final tagged when _knownMatrices.contains(tagged) => tagged,
+    'bt2020c' => 'bt2020nc',
+    // RGB, which ffmpeg turns into BT.601 when the graph asks for YUV.
+    _ => 'bt601',
+  };
+
+  static const _knownMatrices = {'bt709', 'fcc', 'smpte240m', 'bt2020nc'};
+
+  /// Tags the frames with [_inputMatrix] when the movie does not, as ffmpeg
+  /// would guess another one.
+  String? get _tagFilter =>
+      const {
+        'smpte170m',
+        'bt470bg',
+        ..._knownMatrices,
+      }.contains(_info.colorSpace)
+      ? null
+      : 'setparams=colorspace='
+            '${_inputMatrix == 'bt601' ? 'smpte170m' : _inputMatrix}';
 
   String get _outputMatrix => geometry.height >= 720 ? 'bt709' : _inputMatrix;
 
   /// Brings back the cadence the movie was recorded with. Shared by the
   /// untouched and the enhanced branch of a preview so that they stay in
   /// step. The [cuts] are taken out here, so that no filter after it sees
-  /// them.
+  /// them. Frames that are numbered instead of timed later on have to come
+  /// at a constant rate from the start, or the picture drifts away from the
+  /// sound.
   String _timingChain([Cuts cuts = Cuts.none]) => [
     if (geometry.deinterlace) 'bwdif=mode=send_field:parity=auto:deint=all',
     if (geometry.decimateCycle case final cycle?) 'decimate=cycle=$cycle',
     if (!cuts.isEmpty) cuts.pictureFilters,
+    if (degrainsWithMotion || upscalesLearned)
+      'fps=${geometry.frameRateNumerator}/${geometry.frameRateDenominator}'
+          ':start_time=0',
     ..._turnFilters,
     'format=$_workingFormat',
+    ?_tagFilter,
   ].join(',');
 
   String _beforeChain(Duration start, [Cuts cuts = Cuts.none]) => [
@@ -1798,8 +1853,8 @@ class FfmpegCommandBuilder {
   /// Applies the `.cube` file of the user, mixed with the picture by the
   /// strength.
   String _customLutGraph() {
-    final lut =
-        'lut3d=file=${filterValue(settings.customLut)}:interp=tetrahedral';
+    final file = _rewritesLut ? _lookFile : settings.customLut;
+    final lut = 'lut3d=file=${filterValue(file)}:interp=tetrahedral';
     if (_lookStrength >= 1) {
       return lut;
     }

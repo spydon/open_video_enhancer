@@ -442,7 +442,9 @@ class ColorRestoration {
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     return [
       for (final (time, correction) in changes)
-        '${math.max(0, time + offset).toStringAsFixed(3)} '
+        // Rounded down, as a command that comes too late misses the first
+        // frame of a shot.
+        '${((math.max(0, time + offset) * 1000).floor() / 1000).toStringAsFixed(3)} '
             '${_commandsOf(correction)};',
     ].join('\n');
   }

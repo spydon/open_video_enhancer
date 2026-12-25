@@ -32,7 +32,7 @@ class BlueScreens {
       'format=yuv444p,signalstats,'
       'metadata=select:key=$_stats.UMIN:value=${_leastBlue - 1}'
       ':function=greater,'
-      'metadata=print:file=-';
+      'metadata=print:file=-:direct=1';
 
   static final _timePattern = RegExp(r'pts_time:(-?[\d.]+)');
   static final _valuePattern = RegExp(
@@ -73,7 +73,7 @@ class BlueScreens {
 
   /// The filters that [mayHold] needs, on the whole frame.
   static const surveyFilters =
-      'signalstats,metadata=print:key=$_stats.UAVG:file=-';
+      'signalstats,metadata=print:key=$_stats.UAVG:file=-:direct=1';
 
   /// The least average blue chroma of a frame that a blue screen fills a
   /// quarter of, where gray is 128.
@@ -88,7 +88,9 @@ class BlueScreens {
   /// for a blue screen.
   static bool mayHold(String output) => _averagePattern
       .allMatches(output)
-      .any((match) => double.parse(match[1]!) >= _leastAverage);
+      .map((match) => double.tryParse(match[1]!))
+      .nonNulls
+      .any((average) => average >= _leastAverage);
 
   /// How much smaller than usual a frame has to be stored to look still.
   static const _stillShare = 0.25;

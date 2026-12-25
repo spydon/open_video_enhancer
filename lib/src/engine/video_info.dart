@@ -126,6 +126,7 @@ class VideoInfo {
     required this.height,
     required this.frameRateNumerator,
     required this.frameRateDenominator,
+    this.startTime = Duration.zero,
     this.sampleAspectRatio = 1,
     this.videoCodec = 'unknown',
     this.fieldOrder,
@@ -175,6 +176,10 @@ class VideoInfo {
       height: video[sideways ? 'width' : 'height']! as int,
       frameRateNumerator: numerator,
       frameRateDenominator: denominator,
+      startTime: Duration(
+        microseconds: ((double.tryParse('${format['start_time']}') ?? 0) * 1e6)
+            .round(),
+      ),
       sampleAspectRatio: sideways ? 1 / storedAspect : storedAspect,
       videoCodec: video['codec_name'] as String? ?? 'unknown',
       fieldOrder: video['field_order'] as String?,
@@ -200,6 +205,10 @@ class VideoInfo {
   final int height;
   final int frameRateNumerator;
   final int frameRateDenominator;
+
+  /// The time stamp that the file begins with, which is not zero in the
+  /// streams of broadcasts and discs.
+  final Duration startTime;
   final double sampleAspectRatio;
   final String videoCodec;
   final String? fieldOrder;

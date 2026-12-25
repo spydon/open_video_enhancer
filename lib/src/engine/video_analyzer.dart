@@ -179,6 +179,10 @@ class VideoAnalyzer {
   /// How long the search for blue screens may take in a movie that has them.
   static const _blueScanTimeout = Duration(minutes: 2);
 
+  /// The latest time stamp that a file which can be sought to the exact
+  /// frame begins with.
+  static const _latestExactStart = Duration(milliseconds: 100);
+
   /// The sound is measured in up to this many parts at the same time, each
   /// at least [_shortestSoundPart] long.
   static const _soundParts = 4;
@@ -320,7 +324,12 @@ class VideoAnalyzer {
     final filters = BlueScreens.scanFilters(
       _smallestPicture(scanned) ?? info.fullFrame,
     );
-    final whole = _split(Duration.zero, info.duration);
+    // Streams that do not begin at zero are not sought to the exact frame,
+    // and their packets are timed differently, so they are read in one go.
+    final isExact = info.startTime.abs() < _latestExactStart;
+    final whole = isExact
+        ? _split(Duration.zero, info.duration)
+        : [(start: Duration.zero, end: info.duration)];
     final keyframes = await _blueFrames(
       info,
       filters,
@@ -330,7 +339,9 @@ class VideoAnalyzer {
     if (keyframes == null || keyframes.isEmpty) {
       return const [];
     }
-    final candidates = BlueScreens.candidates(await _packets(info));
+    final candidates = isExact
+        ? BlueScreens.candidates(await _packets(info))
+        : const <Stretch>[];
     final trusted = keyframes.every(
       (time) => candidates.any(
         (stretch) => time >= stretch.start && time <= stretch.end,
@@ -377,12 +388,12 @@ class VideoAnalyzer {
           end - start,
           filters,
           keyframesOnly: keyframesOnly,
-          timeout: keyframesOnly ? _scanTimeout : _blueScanTimeout,
+          timeout: _blueScanTimeout,
         );
-        if (output == null) {
-          failed = true;
+        if (output case (:final text, isComplete: true)) {
+          frames[index] = BlueScreens.parse(text, start);
         } else {
-          frames[index] = BlueScreens.parse(output, start);
+          failed = true;
         }
       }
     }
@@ -398,7 +409,7 @@ class VideoAnalyzer {
       '-v',
       'error',
       '-select_streams',
-      'v:0',
+      'V:0',
       '-show_entries',
       'packet=pts_time,size',
       '-of',
@@ -461,18 +472,18 @@ class VideoAnalyzer {
           timeout: _scanTimeout,
         ),
     ]);
-    if (outputs.any((output) => output == null)) {
+    final mayBeBlue = outputs.any((output) => BlueScreens.mayHold(output.text));
+    if (outputs.any((output) => !output.isComplete)) {
       return (
         frames: const <ScannedFrame>[],
         areas: const <PictureArea>[],
-        mayBeBlue: false,
+        mayBeBlue: mayBeBlue,
       );
     }
     final frames = [
       for (final (index, output) in outputs.indexed)
-        ...PictureAreas.parse(output!, stretches[index].start),
+        ...PictureAreas.parse(output.text, stretches[index].start),
     ];
-    final mayBeBlue = outputs.any((output) => BlueScreens.mayHold(output!));
     final areas = PictureAreas.find(
       frames,
       info.fullFrame,
@@ -539,12 +550,12 @@ class VideoAnalyzer {
       keyframesOnly: false,
       timeout: _scanTimeout,
     );
-    return output == null ? null : PictureAreas.parse(output, start);
+    return output.isComplete ? PictureAreas.parse(output.text, start) : null;
   }
 
-  /// What [filters] print about the frames in a stretch, null when that
-  /// fails or takes longer than [timeout].
-  Future<String?> _printed(
+  /// What [filters] print about the frames in a stretch, which is not
+  /// complete when that fails or takes longer than [timeout].
+  Future<({String text, bool isComplete})> _printed(
     VideoInfo info,
     Duration start,
     Duration length,
@@ -575,7 +586,7 @@ class VideoAnalyzer {
     final output = await process.stdout.transform(utf8.decoder).join();
     final exitCode = await process.exitCode;
     timer.cancel();
-    return exitCode == 0 ? output : null;
+    return (text: output, isComplete: exitCode == 0);
   }
 
   /// Draws conclusions from the [measurements] taken across a movie and the

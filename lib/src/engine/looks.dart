@@ -252,9 +252,6 @@ enum Look {
   /// Whether the picture weaves a little, like film in the gate of a
   /// projector.
   final bool weave;
-
-  /// Whether the filter changes the colors through a 3D LUT.
-  bool get usesLut => this != none;
 }
 
 /// Red, green and blue from 0 to 1.
@@ -372,6 +369,36 @@ class CubeLut {
   factory CubeLut.read(String path) =>
       CubeLut.parse(latin1.decode(File(path).readAsBytesSync()));
 
+  /// Whether ffmpeg stops at the header of the `.cube` file at [path],
+  /// because it holds a keyword that ffmpeg does not know. ffmpeg skips
+  /// everything in front of the size.
+  static bool confusesFfmpeg(String path) {
+    final String text;
+    try {
+      final file = File(path).openSync();
+      try {
+        text = latin1.decode(file.readSync(_headerBytes));
+      } finally {
+        file.closeSync();
+      }
+    } on FileSystemException {
+      return false;
+    }
+    return const LineSplitter()
+        .convert(text)
+        .map((line) => line.trim())
+        .skipWhile((line) => !line.startsWith('LUT_3D_SIZE'))
+        .skip(1)
+        .takeWhile((line) => !line.startsWith(RegExp(r'[-+.\d]')))
+        .any(
+          (line) =>
+              line.isNotEmpty &&
+              !line.startsWith(RegExp('#|TITLE|DOMAIN_M(IN|AX)')),
+        );
+  }
+
+  static const _headerBytes = 64 * 1024;
+
   /// Reads the text of a `.cube` file.
   ///
   /// Throws a [FormatException] when it holds no 3D LUT.
@@ -419,7 +446,7 @@ class CubeLut {
             throw FormatException('"$line" is not a range of two numbers.');
           }
         case _ when RegExp(r'^[A-Z][A-Z0-9_]*$').hasMatch(parts.first):
-          // Keywords of other programs, such as LUT_3D_INPUT_RANGE.
+          // A keyword of another program.
           continue;
         default:
           values.add(triple(parts, line));
