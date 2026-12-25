@@ -1,3 +1,9 @@
+## 1.13.0
+
+ - **FIX**: keep the colors of faces in the VHS presets. ([f1b0a40e](https://github.com/spydon/open_video_enhancer/commit/f1b0a40ef5cb1e6c460fbbfa975ee0e04acb188a))
+ - **FEAT**: make speech clearer by lowering the sounds behind voices. ([ff987079](https://github.com/spydon/open_video_enhancer/commit/ff987079ad0ca97c5e0e1b672c78492db18856bc))
+ - **FEAT**: keep the computer awake while a movie is exported. ([ac999731](https://github.com/spydon/open_video_enhancer/commit/ac9997315f2c86d51dd94e6f44bc608607539fff))
+
 ## 1.12.1
 
  - **FIX**: keep the macOS command line running after its window is hidden. ([750b8720](https://github.com/spydon/open_video_enhancer/commit/750b8720f35ae3e56824f69aec8a7e1d01638b8c))
