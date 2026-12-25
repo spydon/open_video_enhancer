@@ -75,6 +75,8 @@ echo "::group::ffmpeg"
 "$ffmpeg" -hide_banner -filters >"$work/filters.txt"
 grep -q ' vidstabtransform ' "$work/filters.txt" || fail "ffmpeg has no vidstabtransform filter"
 grep -q ' vidstabdetect ' "$work/filters.txt" || fail "ffmpeg has no vidstabdetect filter"
+grep -q ' zscale ' "$work/filters.txt" || fail "ffmpeg has no zscale filter"
+grep -q ' tonemap ' "$work/filters.txt" || fail "ffmpeg has no tonemap filter"
 echo "::endgroup::"
 
 echo "::group::ffprobe"

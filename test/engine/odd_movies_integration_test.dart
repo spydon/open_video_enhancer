@@ -129,6 +129,55 @@ void main() {
     }
   });
 
+  for (final transfer in ['arib-std-b67', 'smpte2084']) {
+    test(
+      'keeps the colors of HDR stored with $transfer',
+      () async {
+        // The same red as an ordinary movie holds it, stored as HDR.
+        await ffmpeg([
+          ...generated('color=c=0xc83232:s=1280x720:r=25:d=2,format=gbrp'),
+          '-vf',
+          'zscale=pin=709:tin=709:min=gbr:p=2020:t=$transfer:m=2020_ncl'
+              ':r=tv:npl=203,format=yuv420p10le',
+          '-c:v',
+          'libx265',
+          '-x265-params',
+          'log-level=error:colorprim=bt2020:transfer=$transfer'
+              ':colormatrix=bt2020nc:hdr10=1:max-cll=1000,400'
+              ':master-display=G(13250,34500)B(7500,3000)R(34000,16000)'
+              'WP(15635,16450)L(10000000,1)',
+          path('hdr.mp4'),
+        ]);
+        final analysis = await analyzer.analyze(path('hdr.mp4'));
+        expect(analysis.info.isHdr, isTrue);
+        final output = await export(builder(analysis), 'out.mp4');
+        final info = await analyzer.probe(output);
+        expect(info.colorSpace, 'bt709');
+        expect(info.colorTransfer, 'bt709');
+        // This red in BT.709.
+        final [y, u, v] = await color(output, 1);
+        expect(y, closeTo(86, 3));
+        expect(u, closeTo(113, 3));
+        expect(v, closeTo(194, 3));
+
+        final plan = builder(analysis).previewFramePlan(
+          position: const Duration(seconds: 1),
+          beforePath: path('before.png'),
+          afterPath: path('after.png'),
+        );
+        await (await runner.run(plan)).done;
+        final before = await color(path('before.png'));
+        final after = await color(path('after.png'));
+        for (var i = 0; i < 3; i++) {
+          expect(after[i], closeTo(before[i], 4));
+        }
+      },
+      skip: tools.hasFilters(FfmpegCommandBuilder.hdrFilters)
+          ? null
+          : 'needs an ffmpeg with zscale',
+    );
+  }
+
   test('reads a LUT with keywords that ffmpeg does not know', () async {
     await ffmpeg([
       ...generated('testsrc2=s=320x240:r=25:d=0.4'),

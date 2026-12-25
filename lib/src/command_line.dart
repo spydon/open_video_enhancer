@@ -214,6 +214,7 @@ Future<int> runCommandLine(
     settings: settings,
     range: range,
     stabilizer: Stabilizer.available(tools.filters),
+    convertsHdr: tools.hasFilters(FfmpegCommandBuilder.hdrFilters),
     vspipe: motionCompensation ? tools.vspipe : null,
     upscaler: learnedUpscaling ? tools.upscaler : null,
     speechModel: tools.speechModel,

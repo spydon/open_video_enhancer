@@ -96,6 +96,7 @@ class FfmpegCommandBuilder {
     required this.settings,
     this.range = const TimeRange(),
     this.stabilizer = Stabilizer.deshake,
+    this.convertsHdr = true,
     this.vspipe,
     this.upscaler,
     this.speechModel,
@@ -107,6 +108,13 @@ class FfmpegCommandBuilder {
   final EnhanceSettings settings;
   final TimeRange range;
   final Stabilizer stabilizer;
+
+  /// Whether ffmpeg has the [hdrFilters], without which the colors of an HDR
+  /// movie come out pale.
+  final bool convertsHdr;
+
+  /// The filters that turn HDR into the ordinary range of brightness.
+  static const hdrFilters = {'zscale', 'tonemap'};
 
   /// The wrapper that runs `vspipe` when motion compensated noise removal is
   /// available, null when it is not. Without it [DenoiseQuality.motion]
@@ -1691,6 +1699,7 @@ class FfmpegCommandBuilder {
 
   /// The matrix that the colors of the movie are stored with.
   String get _inputMatrix => switch (_info.colorSpace) {
+    _ when _isConverted => 'bt709',
     'smpte170m' || 'bt470bg' => 'bt601',
     null => _info.height < 720 ? 'bt601' : 'bt709',
     final tagged when _knownMatrices.contains(tagged) => tagged,
@@ -1704,16 +1713,28 @@ class FfmpegCommandBuilder {
   /// Tags the frames with [_inputMatrix] when the movie does not, as ffmpeg
   /// would guess another one.
   String? get _tagFilter =>
-      const {
-        'smpte170m',
-        'bt470bg',
-        ..._knownMatrices,
-      }.contains(_info.colorSpace)
+      _isConverted ||
+          const {
+            'smpte170m',
+            'bt470bg',
+            ..._knownMatrices,
+          }.contains(_info.colorSpace)
       ? null
       : 'setparams=colorspace='
             '${_inputMatrix == 'bt601' ? 'smpte170m' : _inputMatrix}';
 
   String get _outputMatrix => geometry.height >= 720 ? 'bt709' : _inputMatrix;
+
+  bool get _isConverted => _info.isHdr && convertsHdr;
+
+  /// Turns HDR into BT.709. Reference white, 203 candela per square meter,
+  /// becomes white, everything up to 80 percent of it keeps its exact color
+  /// and brighter highlights are rolled off.
+  String get _hdrFilter =>
+      'zscale=pin=2020:tin=${_info.colorTransfer}:min=2020_ncl'
+      ':t=linear:npl=203,format=gbrpf32le,zscale=p=709,'
+      'tonemap=mobius:param=0.8:desat=0,'
+      'zscale=t=709:m=709:r=tv:d=ordered';
 
   /// Brings back the cadence the movie was recorded with. Shared by the
   /// untouched and the enhanced branch of a preview so that they stay in
@@ -1729,6 +1750,7 @@ class FfmpegCommandBuilder {
       'fps=${geometry.frameRateNumerator}/${geometry.frameRateDenominator}'
           ':start_time=0',
     ..._turnFilters,
+    if (_isConverted) _hdrFilter,
     'format=$_workingFormat',
     ?_tagFilter,
   ].join(',');

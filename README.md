@@ -27,6 +27,9 @@ Open or drop several movies at once to export them all with the same settings.
 The first one is shown to choose the settings with, and the export asks for one
 folder and for the text to add to every name.
 
+HDR movies, which many phones record, are exported in the ordinary range of
+brightness with their colors kept.
+
 Every change of the settings, picking a preset included, can be undone with
 the buttons next to the presets or Ctrl+Z (Cmd+Z on macOS), and redone with
 Ctrl+Shift+Z or Ctrl+Y (Cmd+Shift+Z).

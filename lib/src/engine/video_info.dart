@@ -131,6 +131,7 @@ class VideoInfo {
     this.videoCodec = 'unknown',
     this.fieldOrder,
     this.colorSpace,
+    this.colorTransfer,
     this.audioCodec,
     this.audioSampleRate,
     this.audioChannels,
@@ -184,6 +185,7 @@ class VideoInfo {
       videoCodec: video['codec_name'] as String? ?? 'unknown',
       fieldOrder: video['field_order'] as String?,
       colorSpace: colorSpace == 'unknown' ? null : colorSpace,
+      colorTransfer: video['color_transfer'] as String?,
       audioCodec: audio?['codec_name'] as String?,
       audioSampleRate: int.tryParse('${audio?['sample_rate']}'),
       audioChannels: audio?['channels'] as int?,
@@ -213,6 +215,9 @@ class VideoInfo {
   final String videoCodec;
   final String? fieldOrder;
   final String? colorSpace;
+
+  /// The curve that the brightness is stored with.
+  final String? colorTransfer;
   final String? audioCodec;
   final int? audioSampleRate;
 
@@ -227,6 +232,12 @@ class VideoInfo {
   final List<String> subtitleCodecs;
 
   double get frameRate => frameRateNumerator / frameRateDenominator;
+
+  /// Whether the picture holds more brightness than an ordinary screen shows,
+  /// stored with the HLG curve of phones and broadcasts or the PQ curve of
+  /// HDR10 and Dolby Vision.
+  bool get isHdr =>
+      colorTransfer == 'arib-std-b67' || colorTransfer == 'smpte2084';
 
   bool get hasAudio => audioCodec != null;
 

@@ -260,6 +260,33 @@ void main() {
       expect(builder.videoFilterGraph(), contains('scale=768:576'));
     });
 
+    test('turns HDR into BT.709 when ffmpeg can', () {
+      String command(String transfer, {bool convertsHdr = true}) =>
+          FfmpegCommandBuilder(
+            analysis: VideoAnalysis(
+              info: VideoInfo(
+                path: 'phone.mov',
+                duration: const Duration(minutes: 1),
+                width: 1920,
+                height: 1080,
+                frameRateNumerator: 30,
+                frameRateDenominator: 1,
+                colorSpace: 'bt2020nc',
+                colorTransfer: transfer,
+              ),
+            ),
+            settings: const EnhanceSettings(),
+            convertsHdr: convertsHdr,
+          ).exportPlan('out.mp4').arguments.join(' ');
+      expect(command('arib-std-b67'), contains('tin=arib-std-b67'));
+      expect(command('smpte2084'), contains('tin=smpte2084'));
+      expect(command('bt709'), isNot(contains('zscale')));
+      expect(
+        command('smpte2084', convertsHdr: false),
+        isNot(contains('zscale')),
+      );
+    });
+
     test('deinterlacing can be forced and forbidden', () {
       final forced = _builder(
         _film,

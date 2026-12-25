@@ -228,6 +228,9 @@ class AppController extends ChangeNotifier {
     null => Stabilizer.deshake,
   };
 
+  static bool _convertsHdr(FfmpegTools? tools) =>
+      tools?.hasFilters(FfmpegCommandBuilder.hdrFilters) ?? false;
+
   /// Whether motion compensated noise removal is available, null while
   /// that is being found out.
   bool? get motionCompensation => _motionCompensation;
@@ -365,6 +368,7 @@ class AppController extends ChangeNotifier {
       settings: _settings,
       range: _range,
       stabilizer: stabilizer,
+      convertsHdr: _convertsHdr(_runner?.tools),
       vspipe: _motionCompensation ?? false ? _runner?.tools.vspipe : null,
       upscaler: _learnedUpscaling ?? false ? _runner?.tools.upscaler : null,
       speechModel: _runner?.tools.speechModel,
@@ -982,6 +986,7 @@ class AppController extends ChangeNotifier {
           settings: current.settings,
           range: current.range,
           stabilizer: current.stabilizer,
+          convertsHdr: current.convertsHdr,
           vspipe: current.vspipe,
           upscaler: current.upscaler,
           speechModel: current.speechModel,
@@ -1070,6 +1075,7 @@ class AppController extends ChangeNotifier {
       analysis: pictures.withSound(sound),
       settings: settings,
       stabilizer: Stabilizer.available(tools.filters),
+      convertsHdr: _convertsHdr(tools),
       vspipe: await tools.motionCompensation ? tools.vspipe : null,
       upscaler: settings.learnedUpscale > 0 && await tools.learnedUpscaling
           ? tools.upscaler

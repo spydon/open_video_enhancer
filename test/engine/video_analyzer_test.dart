@@ -115,6 +115,7 @@ void main() {
             'r_frame_rate': '20/1',
             'sample_aspect_ratio': 'N/A',
             'color_space': 'unknown',
+            'color_transfer': 'arib-std-b67',
           },
         ],
         'format': {'duration': '10'},
@@ -123,6 +124,7 @@ void main() {
       expect(info.frameRate, 20);
       expect(info.sampleAspectRatio, 1);
       expect(info.colorSpace, isNull);
+      expect(info.isHdr, isTrue);
       expect(info.hasAudio, isFalse);
     });
 
