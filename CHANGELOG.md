@@ -1,3 +1,13 @@
+## 1.13.0
+
+ - **FIX**: never lose an original or an earlier export, and ask before quitting. ([160b5a60](https://github.com/spydon/open_video_enhancer/commit/160b5a606a5949caba4bca0f310a11a1e6f98d24))
+ - **FIX**: enhance movies that are stored in unusual ways correctly. ([e15016e0](https://github.com/spydon/open_video_enhancer/commit/e15016e031174a0e3689b923e736b5e57e605789))
+ - **FIX**: show that the movie is still being measured. ([10bfb5aa](https://github.com/spydon/open_video_enhancer/commit/10bfb5aa81f7b2ae19a8d1a8befc1028f9859263))
+ - **FIX**: keep the colors of faces in the VHS presets. ([f1b0a40e](https://github.com/spydon/open_video_enhancer/commit/f1b0a40ef5cb1e6c460fbbfa975ee0e04acb188a))
+ - **FEAT**: cut out the blue screens of a video recorder. ([6a005b06](https://github.com/spydon/open_video_enhancer/commit/6a005b064e2e7655fb2775dddb6190b05d540137))
+ - **FEAT**: make speech clearer by lowering the sounds behind voices. ([ff987079](https://github.com/spydon/open_video_enhancer/commit/ff987079ad0ca97c5e0e1b672c78492db18856bc))
+ - **FEAT**: keep the computer awake while a movie is exported. ([ac999731](https://github.com/spydon/open_video_enhancer/commit/ac9997315f2c86d51dd94e6f44bc608607539fff))
+
 ## 1.12.1
 
  - **FIX**: keep the macOS command line running after its window is hidden. ([750b8720](https://github.com/spydon/open_video_enhancer/commit/750b8720f35ae3e56824f69aec8a7e1d01638b8c))
