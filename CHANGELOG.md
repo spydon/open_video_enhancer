@@ -1,3 +1,7 @@
+## 1.14.1
+
+ - **FIX**: keep the colors of HDR movies. ([4423c065](https://github.com/spydon/open_video_enhancer/commit/4423c0658c6f39c8affddcdd9f849dd7c5e275b0))
+
 ## 1.14.0
 
  - **FIX**: always remove the empty space around small and disturbed recordings. ([035b5eb1](https://github.com/spydon/open_video_enhancer/commit/035b5eb1da6cfb942214971ba263a05ff788b66e))
