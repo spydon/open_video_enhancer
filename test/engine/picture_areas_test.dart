@@ -65,6 +65,13 @@ lavfi.cropdetect.y=0
     ]);
   });
 
+  test('finds a very small picture in a corner but no title', () {
+    const tiny = CropRect(width: 284, height: 214, x: 0, y: 0);
+    const title = CropRect(width: 284, height: 214, x: 284, y: 133);
+    expect(_find([(tiny, 20), (_large, 20)]), [(0, tiny), (100, _large)]);
+    expect(_find([(title, 20), (_large, 20)]), [(0, _large)]);
+  });
+
   test('covers the whole movie', () {
     final areas = PictureAreas.find(
       _scan([(_dark, 1), (_small, 20), (_large, 20)]),
@@ -102,15 +109,52 @@ lavfi.cropdetect.y=0
   });
 
   test('does not follow a picture that changes all the time', () {
+    List<(int, CropRect)> changing(int large) => _find([
+      for (var i = 0; i < PictureAreas.mostAreas; i++) ...[
+        (_small, 6),
+        (_large, large),
+      ],
+    ]);
+    expect(changing(1), [(0, _small)]);
+    expect(changing(2), isEmpty);
+  });
+
+  test('finds the picture between disturbances that keep returning', () {
     expect(
       _find([
-        for (var i = 0; i < PictureAreas.mostAreas; i++) ...[
-          (_small, 6),
-          (_large, 1),
-        ],
+        for (var i = 0; i < 9; i++) ...[(_small, 3), (_large, 1)],
       ]),
-      isEmpty,
+      [(0, _small)],
     );
+  });
+
+  test('can not tell the picture of a movie that is too short', () {
+    expect(_find([(_small, 4)]), isEmpty);
+  });
+
+  test('leaves out disturbances but no short recording', () {
+    List<(int, CropRect)> kept(int length) => [
+      for (final area in PictureAreas.withoutDisturbances([
+        const PictureArea(
+          start: Duration.zero,
+          end: Duration(seconds: 60),
+          crop: _small,
+        ),
+        PictureArea(
+          start: const Duration(seconds: 60),
+          end: Duration(milliseconds: 60000 + length),
+          crop: _large,
+        ),
+        PictureArea(
+          start: Duration(milliseconds: 60000 + length),
+          end: const Duration(seconds: 120),
+          crop: _small,
+        ),
+      ], _frame))
+        (area.end.inSeconds, area.crop),
+    ];
+    expect(kept(200), [(120, _small)]);
+    expect(kept(3000), [(60, _small), (63, _large), (120, _small)]);
   });
 
   test('finds nothing in a movie that is black', () {

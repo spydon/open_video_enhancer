@@ -30,9 +30,16 @@ class PictureAreas {
   /// leaves out titles on a black background.
   static const smallestShare = 0.25;
 
+  /// The same for a picture in a corner of the frame, where no title is.
+  static const smallestCornerShare = 0.05;
+
   /// The most changes that are followed. A movie with more of them is torn
   /// by a damaged tape rather than made of so many recordings.
   static const mostAreas = 12;
+
+  /// A picture that is larger for less than this is a disturbance of the tape
+  /// and not a recording.
+  static const longestDisturbance = Duration(seconds: 1);
 
   /// How far the edges of the same picture may differ, as a part of the
   /// frame.
@@ -81,8 +88,9 @@ class PictureAreas {
 
   /// The recordings in [frames] of a movie with the size of [frame], in
   /// order. The first starts at [start], the others at the first scanned
-  /// frame that shows them, and the last ends at [end]. Returns nothing when
-  /// there are more than [mostAreas].
+  /// frame that shows them, and the last ends at [end]. A single one is
+  /// returned when the whole movie fills the same area apart from
+  /// disturbances, and nothing when that can not be told.
   static List<PictureArea> find(
     List<ScannedFrame> frames,
     CropRect frame, {
@@ -125,8 +133,11 @@ class PictureAreas {
         ));
       }
     }
-    if (stretches.length > mostAreas) {
-      return const [];
+    if (stretches.length == 1 || stretches.length > mostAreas) {
+      return [
+        if (_common(frames, frame) case final area?)
+          PictureArea(start: start, end: end, crop: area),
+      ];
     }
     return [
       for (final (index, stretch) in stretches.indexed)
@@ -136,6 +147,72 @@ class PictureAreas {
           crop: stretch.area,
         ),
     ];
+  }
+
+  /// [areas] without the disturbances between two parts of the same
+  /// recording, whose edges the exact times of the changes have shown to be
+  /// closer than [longestDisturbance].
+  static List<PictureArea> withoutDisturbances(
+    List<PictureArea> areas,
+    CropRect frame,
+  ) {
+    final kept = <PictureArea>[];
+    for (final (index, area) in areas.indexed) {
+      final last = kept.lastOrNull;
+      final next = areas.elementAtOrNull(index + 1);
+      if (last != null &&
+          (_matches(last.crop, area.crop, frame) ||
+              (next != null &&
+                  area.length < longestDisturbance &&
+                  _matches(last.crop, next.crop, frame)))) {
+        kept.last = PictureArea(
+          start: last.start,
+          end: area.end,
+          crop: last.crop,
+        );
+      } else {
+        kept.add(area);
+      }
+    }
+    return kept;
+  }
+
+  /// The area that most of [frames] fill, null when they are too few or when
+  /// a larger picture is shown for longer than a disturbance.
+  static CropRect? _common(List<ScannedFrame> frames, CropRect frame) {
+    final counts = <CropRect, int>{};
+    for (final (time: _, :area) in frames) {
+      if (_isPicture(area, frame)) {
+        counts[area] = (counts[area] ?? 0) + 1;
+      }
+    }
+    if (counts.isEmpty) {
+      return null;
+    }
+    final common = counts.entries.reduce((a, b) => b.value > a.value ? b : a);
+    final matching = [
+      for (final scanned in frames)
+        if (_matches(common.key, scanned.area, frame)) scanned,
+    ];
+    if (matching.length < fewestFrames ||
+        matching.length * 2 < frames.length ||
+        frames.last.time - frames.first.time < shortest) {
+      return null;
+    }
+    final area = _union(matching);
+    int? first;
+    for (final (index, scanned) in frames.indexed) {
+      if (_holds(area, scanned.area, frame)) {
+        first = null;
+        continue;
+      }
+      first ??= index;
+      if (index > first &&
+          scanned.time - frames[first].time >= longestDisturbance) {
+        return null;
+      }
+    }
+    return area;
   }
 
   /// When the picture changes from [before] to [after] in [frames], which
@@ -176,8 +253,7 @@ class PictureAreas {
         counts.keys
             .where(
               (area) =>
-                  area.pixels >= frame.pixels * smallestShare &&
-                  !_matches(area, whole, frame),
+                  _isPicture(area, frame) && !_matches(area, whole, frame),
             )
             .toList()
           ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
@@ -232,6 +308,15 @@ class PictureAreas {
     }
     finish();
     return longest;
+  }
+
+  /// Whether [area] is large enough for a picture and not just a title.
+  static bool _isPicture(CropRect area, CropRect frame) {
+    final isInCorner =
+        (area.x <= _edge || area.x + area.width >= frame.width - _edge) &&
+        (area.y <= _edge || area.y + area.height >= frame.height - _edge);
+    return area.pixels >=
+        frame.pixels * (isInCorner ? smallestCornerShare : smallestShare);
   }
 
   static CropRect _union(List<ScannedFrame> frames) =>

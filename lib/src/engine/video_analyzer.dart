@@ -172,9 +172,13 @@ class VideoAnalyzer {
   static const _scanParts = 4;
   static const _shortestScanPart = Duration(seconds: 30);
 
-  /// How long the scan may take. Movies in which every frame is a key frame
-  /// can take far longer than others.
-  static const _scanTimeout = Duration(seconds: 15);
+  /// How long the scan of the key frames may take. Movies in which every
+  /// frame is a key frame and movies on slow drives take far longer than
+  /// others. What was seen until then is still used.
+  static const _scanTimeout = Duration(minutes: 1);
+
+  /// How long the search for the exact frame of a change may take.
+  static const _changeTimeout = Duration(seconds: 15);
 
   /// How long the search for blue screens may take in a movie that has them.
   static const _blueScanTimeout = Duration(minutes: 2);
@@ -454,8 +458,8 @@ class VideoAnalyzer {
   /// Finds the recordings that fill different parts of the frame. Always
   /// looks at the whole movie, because a recording can only be told from a
   /// dark scene when enough of it is seen. Returns nothing when the whole
-  /// movie fills the same part, or when the scan would take too long. The key
-  /// frames that were looked at come along.
+  /// movie is too short or too dark to tell, and a single one when all of it
+  /// fills the same part. The key frames that were looked at come along.
   /// `mayBeBlue` tells whether one of them looks like a blue screen.
   Future<({List<ScannedFrame> frames, List<PictureArea> areas, bool mayBeBlue})>
   _findAreas(VideoInfo info) async {
@@ -473,13 +477,6 @@ class VideoAnalyzer {
         ),
     ]);
     final mayBeBlue = outputs.any((output) => BlueScreens.mayHold(output.text));
-    if (outputs.any((output) => !output.isComplete)) {
-      return (
-        frames: const <ScannedFrame>[],
-        areas: const <PictureArea>[],
-        mayBeBlue: mayBeBlue,
-      );
-    }
     final frames = [
       for (final (index, output) in outputs.indexed)
         ...PictureAreas.parse(output.text, stretches[index].start),
@@ -491,11 +488,7 @@ class VideoAnalyzer {
       end: length,
     );
     if (areas.length < 2) {
-      return (
-        frames: frames,
-        areas: const <PictureArea>[],
-        mayBeBlue: mayBeBlue,
-      );
+      return (frames: frames, areas: areas, mayBeBlue: mayBeBlue);
     }
     final changes = await Future.wait([
       for (var i = 1; i < areas.length; i++)
@@ -509,7 +502,11 @@ class VideoAnalyzer {
           crop: area.crop,
         ),
     ];
-    return (frames: frames, areas: exact, mayBeBlue: mayBeBlue);
+    return (
+      frames: frames,
+      areas: PictureAreas.withoutDisturbances(exact, info.fullFrame),
+      mayBeBlue: mayBeBlue,
+    );
   }
 
   /// Looks at every frame between the last scanned one in [before] and the
@@ -536,7 +533,7 @@ class VideoAnalyzer {
   }
 
   /// Measures the area of the frames in a stretch, null when that fails or
-  /// takes longer than [_scanTimeout].
+  /// takes longer than [_changeTimeout].
   Future<List<ScannedFrame>?> _scan(
     VideoInfo info,
     Duration start,
@@ -548,13 +545,14 @@ class VideoAnalyzer {
       length,
       PictureAreas.scanFilters,
       keyframesOnly: false,
-      timeout: _scanTimeout,
+      timeout: _changeTimeout,
     );
     return output.isComplete ? PictureAreas.parse(output.text, start) : null;
   }
 
   /// What [filters] print about the frames in a stretch, which is not
-  /// complete when that fails or takes longer than [timeout].
+  /// complete when that fails or takes longer than [timeout]. A line that
+  /// was cut off is left out.
   Future<({String text, bool isComplete})> _printed(
     VideoInfo info,
     Duration start,
@@ -586,11 +584,15 @@ class VideoAnalyzer {
     final output = await process.stdout.transform(utf8.decoder).join();
     final exitCode = await process.exitCode;
     timer.cancel();
-    return (text: output, isComplete: exitCode == 0);
+    return (
+      text: output.substring(0, output.lastIndexOf('\n') + 1),
+      isComplete: exitCode == 0,
+    );
   }
 
   /// Draws conclusions from the [measurements] taken across a movie and the
-  /// [areas] its recordings fill, when they differ.
+  /// [areas] its recordings fill. The areas are trusted more than the
+  /// measurements, in which a single disturbed frame hides the empty space.
   static VideoAnalysis combine(
     VideoInfo info,
     List<SampleMeasurement> measurements, [

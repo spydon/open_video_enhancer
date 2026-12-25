@@ -315,6 +315,32 @@ void main() {
     expect(blue.end.inMilliseconds, closeTo(9000, 100));
   });
 
+  test('removes the empty space in spite of disturbed frames', () async {
+    // The picture fills a corner, except for a tenth of a second inside one
+    // of the samples and at one of the key frames.
+    await ffmpeg([
+      ...generated(
+        'testsrc2=s=236x178:r=25:d=120,noise=alls=12:allf=t,'
+        'pad=426:240:0:0:black,drawbox=c=gray:t=fill:'
+        "enable='between(t,31,31.1)+between(t,60,60.1)'",
+      ),
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-g',
+      '50',
+      '-sc_threshold',
+      '0',
+      '-pix_fmt',
+      'yuv420p',
+      path('disturbed.mp4'),
+    ]);
+    final analysis = await analyzer.analyze(path('disturbed.mp4'));
+    expect(analysis.crop, const CropRect(width: 236, height: 178, x: 0, y: 0));
+    expect(analysis.areas, isEmpty);
+  });
+
   test('scans a movie with thousands of key frames', () async {
     await ffmpeg([
       ...generated('testsrc2=s=160x120:r=25:d=125,noise=alls=20:allf=t'),
