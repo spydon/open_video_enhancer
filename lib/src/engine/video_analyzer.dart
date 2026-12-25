@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:open_video_enhancer/src/engine/blue_screens.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/engine/picture_areas.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
@@ -175,6 +176,9 @@ class VideoAnalyzer {
   /// can take far longer than others.
   static const _scanTimeout = Duration(seconds: 15);
 
+  /// How long the search for blue screens may take in a movie that has them.
+  static const _blueScanTimeout = Duration(minutes: 2);
+
   /// The sound is measured in up to this many parts at the same time, each
   /// at least [_shortestSoundPart] long.
   static const _soundParts = 4;
@@ -202,28 +206,46 @@ class VideoAnalyzer {
     return VideoInfo.fromProbeJson(path, json);
   }
 
-  /// Probes [path] and samples the pictures inside [range].
+  /// Probes [path] and samples the pictures inside [range]. The
+  /// [blueScreens] are looked for unless they are known already.
   Future<VideoAnalysis> analyze(
     String path, {
     TimeRange range = const TimeRange(),
-  }) async => analyzePictures(await probe(path), range: range);
+    List<Stretch>? blueScreens,
+  }) async => analyzePictures(
+    await probe(path),
+    range: range,
+    blueScreens: blueScreens,
+  );
 
   /// Samples the pictures of the movie described by [info] inside [range].
+  /// The blue screens are always those of the whole movie.
   Future<VideoAnalysis> analyzePictures(
     VideoInfo info, {
     TimeRange range = const TimeRange(),
+    List<Stretch>? blueScreens,
   }) async {
     final start = range.startOr(Duration.zero);
     final length = range.lengthWithin(info.duration);
-    final positions = [
-      for (var i = 0; i < _sampleCount; i++)
-        start + length * ((i + 0.5) / _sampleCount),
-    ];
-    final (measurements, areas) = await (
-      Future.wait(positions.map((position) => _measure(info, position))),
+    final end = start + length;
+    Future<List<SampleMeasurement>> measure(List<Duration> positions) =>
+        Future.wait(positions.map((position) => _measure(info, position)));
+    var positions = samplePositions(start, end, const []);
+    var (measurements, (:frames, :areas, :mayBeBlue)) = await (
+      measure(positions),
       _findAreas(info),
     ).wait;
-    final end = start + length;
+    final blue =
+        blueScreens ??
+        (mayBeBlue ? await _findBlueScreens(info, frames) : const <Stretch>[]);
+    if (positions.any(
+      (position) => blue.any(
+        (blue) => position + _sampleLength > blue.start && position < blue.end,
+      ),
+    )) {
+      positions = samplePositions(start, end, blue);
+      measurements = await measure(positions);
+    }
     final analysis = combine(info, measurements, [
       for (final area in areas)
         if (area.start < end && area.end > start)
@@ -238,29 +260,219 @@ class VideoAnalyzer {
         (position) => _measureTape(info, analysis.areaAt(position), position),
       ),
     );
-    return analysis.withTape(TapeSample.combine(tape));
+    return analysis.withTape(TapeSample.combine(tape)).withBlueScreens(blue);
+  }
+
+  /// Where the samples of the movie between [start] and [end] are taken,
+  /// spread evenly over what is left without the [blueScreens].
+  static List<Duration> samplePositions(
+    Duration start,
+    Duration end,
+    List<Stretch> blueScreens,
+  ) {
+    final pictures = <Stretch>[];
+    var from = start;
+    for (final blue in blueScreens) {
+      if (blue.end <= start || blue.start >= end) {
+        continue;
+      }
+      if (blue.start > from) {
+        pictures.add((start: from, end: blue.start));
+      }
+      from = blue.end;
+    }
+    if (end > from || pictures.isEmpty) {
+      pictures.add((
+        start: pictures.isEmpty && from >= end ? start : from,
+        end: end,
+      ));
+    }
+    final length = pictures.fold(
+      Duration.zero,
+      (sum, picture) => sum + picture.end - picture.start,
+    );
+    return [
+      for (var i = 0; i < _sampleCount; i++)
+        _positionIn(pictures, length * ((i + 0.5) / _sampleCount)),
+    ];
+  }
+
+  static Duration _positionIn(List<Stretch> pictures, Duration offset) {
+    var left = offset;
+    for (final picture in pictures) {
+      final length = picture.end - picture.start;
+      if (left < length) {
+        return picture.start + left;
+      }
+      left -= length;
+    }
+    return pictures.last.end;
+  }
+
+  /// Finds the blue screens of the movie. Many last only a few
+  /// frames, so every frame counts. The key frames of the whole movie tell
+  /// first whether it has any at all, and the size of the stored frames
+  /// where to look. The [scanned] frames tell where the picture is.
+  Future<List<Stretch>> _findBlueScreens(
+    VideoInfo info,
+    List<ScannedFrame> scanned,
+  ) async {
+    final filters = BlueScreens.scanFilters(
+      _smallestPicture(scanned) ?? info.fullFrame,
+    );
+    final whole = _split(Duration.zero, info.duration);
+    final keyframes = await _blueFrames(
+      info,
+      filters,
+      whole,
+      keyframesOnly: true,
+    );
+    if (keyframes == null || keyframes.isEmpty) {
+      return const [];
+    }
+    final candidates = BlueScreens.candidates(await _packets(info));
+    final trusted = keyframes.every(
+      (time) => candidates.any(
+        (stretch) => time >= stretch.start && time <= stretch.end,
+      ),
+    );
+    final frames = await _blueFrames(
+      info,
+      filters,
+      trusted ? candidates : whole,
+    );
+    return BlueScreens.find(frames ?? const [], info.frameRate);
+  }
+
+  /// The parts that a scan from [start] to [end] is split into.
+  static List<Stretch> _split(Duration start, Duration end) {
+    final length = end - start;
+    final parts = length > _shortestScanPart * _scanParts ? _scanParts : 1;
+    return [
+      for (var part = 0; part < parts; part++)
+        (
+          start: start + length * (part / parts),
+          end: start + length * ((part + 1) / parts),
+        ),
+    ];
+  }
+
+  /// The times of the frames inside [stretches] that pass the blue screen
+  /// [filters], null when they can not be told or when that takes too long.
+  Future<List<Duration>?> _blueFrames(
+    VideoInfo info,
+    String filters,
+    List<Stretch> stretches, {
+    bool keyframesOnly = false,
+  }) async {
+    final frames = List.filled(stretches.length, const <Duration>[]);
+    final waiting = stretches.indexed.iterator;
+    var failed = false;
+    Future<void> work() async {
+      while (!failed && waiting.moveNext()) {
+        final (index, (:start, :end)) = waiting.current;
+        final output = await _printed(
+          info,
+          start,
+          end - start,
+          filters,
+          keyframesOnly: keyframesOnly,
+          timeout: keyframesOnly ? _scanTimeout : _blueScanTimeout,
+        );
+        if (output == null) {
+          failed = true;
+        } else {
+          frames[index] = BlueScreens.parse(output, start);
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < _scanParts; i++) work()]);
+    return failed ? null : [for (final found in frames) ...found];
+  }
+
+  /// The times and sizes of the stored frames, nothing when they can not be
+  /// read.
+  Future<List<({Duration time, int size})>> _packets(VideoInfo info) async {
+    final result = await Process.run(tools.ffprobe, [
+      '-v',
+      'error',
+      '-select_streams',
+      'v:0',
+      '-show_entries',
+      'packet=pts_time,size',
+      '-of',
+      'csv=p=0',
+      info.path,
+    ]);
+    final packets = <({Duration time, int size})>[];
+    for (final line in LineSplitter.split('${result.stdout}')) {
+      final values = line.split(',');
+      if (values.length < 2) {
+        continue;
+      }
+      final time = double.tryParse(values[0]);
+      final size = int.tryParse(values[1]);
+      if (time != null && size != null) {
+        packets.add((
+          time: Duration(microseconds: (time * 1e6).round()),
+          size: size,
+        ));
+      }
+    }
+    return packets;
+  }
+
+  /// The smallest area that keeps returning in the [scanned] frames, null
+  /// without any. A blue screen fills at least that much of the frame.
+  static CropRect? _smallestPicture(List<ScannedFrame> scanned) {
+    final counts = <CropRect, int>{};
+    for (final frame in scanned) {
+      counts[frame.area] = (counts[frame.area] ?? 0) + 1;
+    }
+    if (counts.isEmpty) {
+      return null;
+    }
+    final fewest = counts.values.reduce(math.max) / 10;
+    return counts.entries
+        .where((entry) => entry.value >= fewest)
+        .map((entry) => entry.key)
+        .reduce((a, b) => a.width * a.height <= b.width * b.height ? a : b);
   }
 
   /// Finds the recordings that fill different parts of the frame. Always
   /// looks at the whole movie, because a recording can only be told from a
   /// dark scene when enough of it is seen. Returns nothing when the whole
-  /// movie fills the same part, or when the scan would take too long.
-  Future<List<PictureArea>> _findAreas(VideoInfo info) async {
+  /// movie fills the same part, or when the scan would take too long. The key
+  /// frames that were looked at come along.
+  /// `mayBeBlue` tells whether one of them looks like a blue screen.
+  Future<({List<ScannedFrame> frames, List<PictureArea> areas, bool mayBeBlue})>
+  _findAreas(VideoInfo info) async {
     final length = info.duration;
-    final parts = length > _shortestScanPart * _scanParts ? _scanParts : 1;
-    final scans = await Future.wait([
-      for (var part = 0; part < parts; part++)
-        _scan(
+    final stretches = _split(Duration.zero, length);
+    final outputs = await Future.wait([
+      for (final (:start, :end) in stretches)
+        _printed(
           info,
-          length * (part / parts),
-          length * (1 / parts),
+          start,
+          end - start,
+          '${PictureAreas.scanFilters},${BlueScreens.surveyFilters}',
           keyframesOnly: true,
+          timeout: _scanTimeout,
         ),
     ]);
-    if (scans.any((scan) => scan == null)) {
-      return const [];
+    if (outputs.any((output) => output == null)) {
+      return (
+        frames: const <ScannedFrame>[],
+        areas: const <PictureArea>[],
+        mayBeBlue: false,
+      );
     }
-    final frames = [for (final scan in scans) ...scan!];
+    final frames = [
+      for (final (index, output) in outputs.indexed)
+        ...PictureAreas.parse(output!, stretches[index].start),
+    ];
+    final mayBeBlue = outputs.any((output) => BlueScreens.mayHold(output!));
     final areas = PictureAreas.find(
       frames,
       info.fullFrame,
@@ -268,13 +480,17 @@ class VideoAnalyzer {
       end: length,
     );
     if (areas.length < 2) {
-      return const [];
+      return (
+        frames: frames,
+        areas: const <PictureArea>[],
+        mayBeBlue: mayBeBlue,
+      );
     }
     final changes = await Future.wait([
       for (var i = 1; i < areas.length; i++)
         _findChange(info, frames, areas[i - 1], areas[i]),
     ]);
-    return [
+    final exact = [
       for (final (index, area) in areas.indexed)
         PictureArea(
           start: index == 0 ? area.start : changes[index - 1],
@@ -282,6 +498,7 @@ class VideoAnalyzer {
           crop: area.crop,
         ),
     ];
+    return (frames: frames, areas: exact, mayBeBlue: mayBeBlue);
   }
 
   /// Looks at every frame between the last scanned one in [before] and the
@@ -312,8 +529,28 @@ class VideoAnalyzer {
   Future<List<ScannedFrame>?> _scan(
     VideoInfo info,
     Duration start,
-    Duration length, {
-    bool keyframesOnly = false,
+    Duration length,
+  ) async {
+    final output = await _printed(
+      info,
+      start,
+      length,
+      PictureAreas.scanFilters,
+      keyframesOnly: false,
+      timeout: _scanTimeout,
+    );
+    return output == null ? null : PictureAreas.parse(output, start);
+  }
+
+  /// What [filters] print about the frames in a stretch, null when that
+  /// fails or takes longer than [timeout].
+  Future<String?> _printed(
+    VideoInfo info,
+    Duration start,
+    Duration length,
+    String filters, {
+    required bool keyframesOnly,
+    required Duration timeout,
   }) async {
     final process = await Process.start(tools.ffmpeg, [
       '-hide_banner',
@@ -326,7 +563,7 @@ class VideoAnalyzer {
       info.path,
       '-an',
       '-vf',
-      PictureAreas.scanFilters,
+      filters,
       '-fps_mode',
       'passthrough',
       '-f',
@@ -334,11 +571,11 @@ class VideoAnalyzer {
       '-',
     ]);
     unawaited(process.stderr.drain<void>());
-    final timer = Timer(_scanTimeout, process.kill);
+    final timer = Timer(timeout, process.kill);
     final output = await process.stdout.transform(utf8.decoder).join();
     final exitCode = await process.exitCode;
     timer.cancel();
-    return exitCode == 0 ? PictureAreas.parse(output, start) : null;
+    return exitCode == 0 ? output : null;
   }
 
   /// Draws conclusions from the [measurements] taken across a movie and the
@@ -405,9 +642,14 @@ class VideoAnalyzer {
   }
 
   /// Measures the noise floor, the quietest stretch and the hum of the sound
-  /// of the whole movie, after removing rumble like the cleanup does. Returns null when the movie has no sound or it
-  /// could not be measured.
-  Future<SoundAnalysis?> measureSound(VideoInfo info) async {
+  /// of the whole movie, after removing rumble like the cleanup does. The
+  /// [skipped] stretches are left out, because the silence of a blue screen
+  /// is not the noise of the tape. Returns null when the movie has no sound
+  /// or it could not be measured.
+  Future<SoundAnalysis?> measureSound(
+    VideoInfo info, {
+    Future<List<Stretch>>? skipped,
+  }) async {
     if (!info.hasAudio || info.duration <= Duration.zero) {
       return null;
     }
@@ -426,7 +668,9 @@ class VideoAnalyzer {
       for (var part = 0; part < parts; part++)
         _soundLevels(info, partLength * part, partLength),
     ]);
-    final levels = [for (final output in outputs) ...output];
+    final levels = SoundAnalysis.without(await skipped ?? const [], [
+      for (final output in outputs) ...output,
+    ]);
     final floor = SoundAnalysis.floorOf(levels);
     if (floor == null) {
       return null;

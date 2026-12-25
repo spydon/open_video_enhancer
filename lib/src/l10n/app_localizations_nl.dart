@@ -353,6 +353,21 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Blauwe schermen verwijderen';
+
+  @override
+  String get blueScreensHelp =>
+      'Knipt de blauwe schermen weg die een videorecorder toont waar de band leeg is, samen met hun geluid.';
+
+  @override
+  String get blueScreensNone => 'Geen blauwe schermen gevonden';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Blauwe schermen gevonden: $count';
+  }
+
+  @override
   String get rotateLabel => 'Draaien';
 
   @override

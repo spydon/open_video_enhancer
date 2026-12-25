@@ -1,5 +1,6 @@
 {
   "autoCrop": true,
+  "removeBlueScreens": true,
   "trimLeft": 0.0,
   "trimTop": 0.0,
   "trimRight": 0.0,

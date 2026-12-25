@@ -349,6 +349,21 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Odstranit modré obrazovky';
+
+  @override
+  String get blueScreensHelp =>
+      'Vystřihne modré obrazovky, které videorekordér ukazuje tam, kde je páska prázdná, i s jejich zvukem.';
+
+  @override
+  String get blueScreensNone => 'Žádné modré obrazovky nenalezeny';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Nalezené modré obrazovky: $count';
+  }
+
+  @override
   String get rotateLabel => 'Otočit';
 
   @override

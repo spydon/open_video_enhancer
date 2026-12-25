@@ -349,6 +349,21 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'निळ्या स्क्रीन काढा';
+
+  @override
+  String get blueScreensHelp =>
+      'टेप रिकामी असते तिथे व्हिडिओ रेकॉर्डर दाखवतो त्या निळ्या स्क्रीन आवाजासह कापून टाकते.';
+
+  @override
+  String get blueScreensNone => 'निळी स्क्रीन आढळली नाही';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'आढळलेल्या निळ्या स्क्रीन: $count';
+  }
+
+  @override
   String get rotateLabel => 'फिरवा';
 
   @override

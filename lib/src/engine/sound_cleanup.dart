@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:open_video_enhancer/src/engine/cuts.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
@@ -133,12 +134,14 @@ class SoundCleanup {
 
   /// The complete sound filter chain with the noise profile and loudness in
   /// [values], or null when the sound is left untouched. Without a loudness
-  /// measurement the loudness is left as it is.
-  String? chain(PlanValues values) {
-    if (!isActive) {
+  /// measurement the loudness is left as it is. The [cuts] are taken out
+  /// first.
+  String? chain(PlanValues values, [Cuts cuts = Cuts.none]) {
+    if (!isActive && cuts.isEmpty) {
       return null;
     }
     final filters = [
+      if (!cuts.isEmpty) cuts.soundFilters,
       ..._cleaningFilters(profileOf(values)),
       if (settings.loudness != .off) ?linearLoudnessFilter(values),
       if (_changesSpeed) ...[
@@ -186,8 +189,12 @@ class SoundCleanup {
   }
 
   /// Measures the loudness of the cleaned sound of [input], which lasts
-  /// [length].
-  FfmpegStep loudnessStep(List<String> input, Duration length) {
+  /// [length] without the [cuts].
+  FfmpegStep loudnessStep(
+    List<String> input,
+    Duration length, [
+    Cuts cuts = Cuts.none,
+  ]) {
     return FfmpegStep.dependent(
       label: loudnessLabel,
       duration: length,
@@ -199,6 +206,7 @@ class SoundCleanup {
         '0:a:0',
         '-af',
         [
+          if (!cuts.isEmpty) cuts.soundFilters,
           ..._cleaningFilters(profileOf(values)),
           loudnessMeasureFilter,
         ].join(','),

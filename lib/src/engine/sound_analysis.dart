@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:open_video_enhancer/src/engine/video_info.dart';
+
 /// What the sound of a whole movie sounds like where nothing happens.
 class SoundAnalysis {
   const SoundAnalysis({
@@ -69,6 +71,18 @@ class SoundAnalysis {
   static final _levelPattern = RegExp(
     r'lavfi\.astats\.Overall\.RMS_level=(\S+)',
   );
+
+  /// The [levels] with those that touch one of the [stretches] unknown.
+  static List<double> without(List<Stretch> stretches, List<double> levels) => [
+    for (final (index, level) in levels.indexed)
+      stretches.any(
+            (stretch) =>
+                window * index < stretch.end &&
+                window * (index + 1) > stretch.start,
+          )
+          ? double.nan
+          : level,
+  ];
 
   /// The level that a tenth of the finite [levels] stay below, null when
   /// there are none.

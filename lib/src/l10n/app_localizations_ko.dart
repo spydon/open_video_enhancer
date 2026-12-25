@@ -339,6 +339,21 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => '파란 화면 제거';
+
+  @override
+  String get blueScreensHelp =>
+      '테이프가 빈 곳에서 비디오 녹화기가 보여 주는 파란 화면을 소리와 함께 잘라냅니다.';
+
+  @override
+  String get blueScreensNone => '파란 화면이 없습니다';
+
+  @override
+  String blueScreensFound(int count) {
+    return '찾은 파란 화면: $count';
+  }
+
+  @override
   String get rotateLabel => '회전';
 
   @override

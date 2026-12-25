@@ -349,6 +349,21 @@ class AppLocalizationsHe extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'הסרת מסכים כחולים';
+
+  @override
+  String get blueScreensHelp =>
+      'חותך את המסכים הכחולים שמכשיר וידאו מציג במקומות שבהם הקלטת ריקה, יחד עם הצליל שלהם.';
+
+  @override
+  String get blueScreensNone => 'לא נמצאו מסכים כחולים';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'מסכים כחולים שנמצאו: $count';
+  }
+
+  @override
   String get rotateLabel => 'סיבוב';
 
   @override

@@ -352,6 +352,21 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'حذف صفحه‌های آبی';
+
+  @override
+  String get blueScreensHelp =>
+      'صفحه‌های آبی را که دستگاه ویدئو در جاهای خالی نوار نشان می‌دهد، همراه با صدایشان می‌برد.';
+
+  @override
+  String get blueScreensNone => 'هیچ صفحهٔ آبی پیدا نشد';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'صفحه‌های آبی پیداشده: $count';
+  }
+
+  @override
   String get rotateLabel => 'چرخش';
 
   @override

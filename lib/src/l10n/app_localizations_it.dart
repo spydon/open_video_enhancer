@@ -354,6 +354,21 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Rimuovi schermate blu';
+
+  @override
+  String get blueScreensHelp =>
+      'Taglia le schermate blu che un videoregistratore mostra dove il nastro è vuoto, insieme al loro audio.';
+
+  @override
+  String get blueScreensNone => 'Nessuna schermata blu trovata';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Schermate blu trovate: $count';
+  }
+
+  @override
   String get rotateLabel => 'Ruota';
 
   @override

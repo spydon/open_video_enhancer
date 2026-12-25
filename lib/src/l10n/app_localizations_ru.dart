@@ -355,6 +355,21 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Удалить синие экраны';
+
+  @override
+  String get blueScreensHelp =>
+      'Вырезает синие экраны, которые видеомагнитофон показывает там, где лента пуста, вместе с их звуком.';
+
+  @override
+  String get blueScreensNone => 'Синие экраны не найдены';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Найдено синих экранов: $count';
+  }
+
+  @override
   String get rotateLabel => 'Поворот';
 
   @override

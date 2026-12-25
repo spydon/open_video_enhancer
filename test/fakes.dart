@@ -78,19 +78,24 @@ class FakeAnalyzer implements VideoAnalyzer {
   Future<VideoAnalysis> analyze(
     String path, {
     TimeRange range = const TimeRange(),
+    List<Stretch>? blueScreens,
   }) async => analyzePictures(await probe(path), range: range);
 
   @override
   Future<VideoAnalysis> analyzePictures(
     VideoInfo info, {
     TimeRange range = const TimeRange(),
+    List<Stretch>? blueScreens,
   }) async {
     ranges.add(range);
     return analysis;
   }
 
   @override
-  Future<SoundAnalysis?> measureSound(VideoInfo info) async {
+  Future<SoundAnalysis?> measureSound(
+    VideoInfo info, {
+    Future<List<Stretch>>? skipped,
+  }) async {
     soundMeasurements++;
     await soundGate?.future;
     return info.hasAudio ? sound : null;

@@ -353,6 +353,21 @@ class AppLocalizationsCa extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Elimina les pantalles blaves';
+
+  @override
+  String get blueScreensHelp =>
+      'Retalla les pantalles blaves que mostra un aparell de vídeo on la cinta és buida, juntament amb el seu so.';
+
+  @override
+  String get blueScreensNone => 'No s\'ha trobat cap pantalla blava';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Pantalles blaves trobades: $count';
+  }
+
+  @override
   String get rotateLabel => 'Gira';
 
   @override

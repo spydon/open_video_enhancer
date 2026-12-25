@@ -354,6 +354,21 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Elimină ecranele albastre';
+
+  @override
+  String get blueScreensHelp =>
+      'Taie ecranele albastre pe care un videorecorder le arată acolo unde banda este goală, împreună cu sunetul lor.';
+
+  @override
+  String get blueScreensNone => 'Nu s-au găsit ecrane albastre';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Ecrane albastre găsite: $count';
+  }
+
+  @override
   String get rotateLabel => 'Rotire';
 
   @override

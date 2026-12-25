@@ -130,9 +130,16 @@ Future<int> runCommandLine(
   stdout.writeln('Analyzing ${p.basename(input)}...');
   try {
     final info = await analyzer.probe(input);
+    final analyzed = analyzer.analyzePictures(info, range: range);
     final (pictures, sound) = await (
-      analyzer.analyzePictures(info, range: range),
-      analyzer.measureSound(info),
+      analyzed,
+      analyzer.measureSound(
+        info,
+        skipped: analyzed.then(
+          (pictures) => pictures.blueScreens,
+          onError: (Object _) => const <Stretch>[],
+        ),
+      ),
     ).wait;
     analysis = pictures.withSound(sound);
   } on Object catch (error) {
@@ -481,6 +488,9 @@ void _describe(
       '${analysis.duplicateCycle == null ? 'none' : 'one in ${analysis.duplicateCycle}'}',
     )
     ..writeln(
+      'Detected blue screens: ${_describeBlueScreens(analysis, builder)}',
+    )
+    ..writeln(
       'Output: ${geometry.width}x${geometry.height}, '
       '${(builder.recordedFrameRate ?? geometry.frameRate).toStringAsFixed(2)} '
       'frames per second',
@@ -575,6 +585,20 @@ String _describeUpscaling(
   return '${settings.learnedUpscale} percent of ${RealEsrgan.model}, '
       'about ${estimate.inMinutes} minutes ${estimate.inSeconds % 60} seconds '
       'for ${builder.outputFrames} frames';
+}
+
+String _describeBlueScreens(
+  VideoAnalysis analysis,
+  FfmpegCommandBuilder builder,
+) {
+  final count = analysis.blueScreens.length;
+  if (count == 0) {
+    return 'none';
+  }
+  final seconds = (builder.cuts.length.inMicroseconds / 1e6).toStringAsFixed(1);
+  return builder.cuts.isEmpty
+      ? '$count, which are kept'
+      : '$count, $seconds seconds are cut out';
 }
 
 String _describeSound(VideoAnalysis analysis) {

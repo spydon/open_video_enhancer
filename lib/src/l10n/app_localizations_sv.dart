@@ -351,6 +351,21 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Ta bort blå skärmar';
+
+  @override
+  String get blueScreensHelp =>
+      'Klipper bort de blå skärmar som en videobandspelare visar där bandet är tomt, tillsammans med ljudet.';
+
+  @override
+  String get blueScreensNone => 'Inga blå skärmar hittades';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Blå skärmar som hittades: $count';
+  }
+
+  @override
   String get rotateLabel => 'Rotera';
 
   @override

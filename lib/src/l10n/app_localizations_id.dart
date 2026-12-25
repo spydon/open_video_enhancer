@@ -352,6 +352,21 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Hapus layar biru';
+
+  @override
+  String get blueScreensHelp =>
+      'Memotong layar biru yang ditampilkan perekam video saat pita kosong, beserta suaranya.';
+
+  @override
+  String get blueScreensNone => 'Tidak ada layar biru';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Layar biru ditemukan: $count';
+  }
+
+  @override
   String get rotateLabel => 'Putar';
 
   @override

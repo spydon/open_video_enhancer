@@ -353,6 +353,21 @@ class AppLocalizationsHa extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Cire shuɗin allo';
+
+  @override
+  String get blueScreensHelp =>
+      'Yana yanke shuɗin allon da na\'urar bidiyo ke nunawa inda kaset ba ya ɗauke da komai, tare da sautinsa.';
+
+  @override
+  String get blueScreensNone => 'Ba a sami shuɗin allo ba';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Shuɗin allo da aka samu: $count';
+  }
+
+  @override
   String get rotateLabel => 'Juya';
 
   @override

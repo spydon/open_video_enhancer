@@ -403,9 +403,24 @@ void main() {
     expect(controller.settings.autoCrop, isFalse);
   });
 
+  testWidgets('removes blue screens unless it is turned off', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+
+    final option = find.widgetWithText(ToggleSetting, 'Remove blue screens');
+    expect(find.text('No blue screens found'), findsOneWidget);
+    expect(controller.settings.removeBlueScreens, isTrue);
+    await tester.tap(
+      find.descendant(of: option, matching: find.byType(Switch)),
+    );
+    await tester.pump();
+    expect(controller.settings.removeBlueScreens, isFalse);
+  });
+
   testWidgets('offers stabilization right after cleanup', (tester) async {
     await pumpApp(tester);
     await openTape(tester);
+    await scrollTo(tester, find.text('Steadiness'));
 
     final titles = [
       for (final section in tester.widgetList<SettingsSection>(
@@ -707,6 +722,7 @@ void main() {
     runner = FakeRunner(filters: const {'deshake'});
     await pumpApp(tester);
     await openTape(tester);
+    await scrollTo(tester, find.textContaining('Simpler stabilization'));
 
     expect(find.textContaining('Simpler stabilization'), findsOneWidget);
   });

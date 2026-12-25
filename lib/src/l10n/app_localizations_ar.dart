@@ -354,6 +354,21 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'إزالة الشاشات الزرقاء';
+
+  @override
+  String get blueScreensHelp =>
+      'يقتطع الشاشات الزرقاء التي يعرضها جهاز الفيديو حيث يكون الشريط فارغًا، مع صوتها.';
+
+  @override
+  String get blueScreensNone => 'لم يُعثر على شاشات زرقاء';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'الشاشات الزرقاء التي عُثر عليها: $count';
+  }
+
+  @override
   String get rotateLabel => 'تدوير';
 
   @override

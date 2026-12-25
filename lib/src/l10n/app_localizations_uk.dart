@@ -354,6 +354,21 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Вилучити сині екрани';
+
+  @override
+  String get blueScreensHelp =>
+      'Вирізає сині екрани, які відеомагнітофон показує там, де стрічка порожня, разом із їхнім звуком.';
+
+  @override
+  String get blueScreensNone => 'Синіх екранів не знайдено';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Знайдено синіх екранів: $count';
+  }
+
+  @override
   String get rotateLabel => 'Поворот';
 
   @override

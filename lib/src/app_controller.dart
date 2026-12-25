@@ -457,8 +457,16 @@ class AppController extends ChangeNotifier {
       if (_sourcePath != path) {
         return;
       }
-      _measureSound(analyzer, info);
-      final analysis = (await analyzer.analyzePictures(info)).withSound(_sound);
+      final pictures = analyzer.analyzePictures(info);
+      _measureSound(
+        analyzer,
+        info,
+        pictures.then(
+          (analysis) => analysis.blueScreens,
+          onError: (Object _) => const <Stretch>[],
+        ),
+      );
+      final analysis = (await pictures).withSound(_sound);
       if (_sourcePath != path) {
         return;
       }
@@ -742,7 +750,11 @@ class AppController extends ChangeNotifier {
     closeClip();
     notifyListeners();
     try {
-      final analysis = await analyzer.analyze(path, range: range);
+      final analysis = await analyzer.analyze(
+        path,
+        range: range,
+        blueScreens: _analysis?.blueScreens,
+      );
       if (_sourcePath != path || _range != range) {
         return;
       }
@@ -1054,14 +1066,18 @@ class AppController extends ChangeNotifier {
 
   /// Measures the sound of the movie described by [info] in the background
   /// and adds the result to the analysis when it arrives.
-  void _measureSound(VideoAnalyzer analyzer, VideoInfo info) {
+  void _measureSound(
+    VideoAnalyzer analyzer,
+    VideoInfo info,
+    Future<List<Stretch>> blueScreens,
+  ) {
     if (!info.hasAudio) {
       return;
     }
     _isMeasuringSound = true;
     final measured = _measuredSound = () async {
       try {
-        return await analyzer.measureSound(info);
+        return await analyzer.measureSound(info, skipped: blueScreens);
       } on Exception {
         return null;
       }

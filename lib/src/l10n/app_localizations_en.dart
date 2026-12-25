@@ -352,6 +352,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Remove blue screens';
+
+  @override
+  String get blueScreensHelp =>
+      'Cuts out the blue screens that a video recorder shows where the tape is empty, together with their sound.';
+
+  @override
+  String get blueScreensNone => 'No blue screens found';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Blue screens found: $count';
+  }
+
+  @override
   String get rotateLabel => 'Rotate';
 
   @override

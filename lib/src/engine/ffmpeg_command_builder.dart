@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:open_video_enhancer/src/engine/color_restoration.dart';
+import 'package:open_video_enhancer/src/engine/cuts.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/hardware_encoder.dart';
@@ -178,9 +179,32 @@ class FfmpegCommandBuilder {
   /// The length of the part of the movie that is enhanced.
   Duration get sourceDuration => range.lengthWithin(_info.duration);
 
+  /// What an export cuts out of that part.
+  late final Cuts cuts = _cutsWithin(_exportStart, sourceDuration);
+
+  /// The length of that part without the [cuts].
+  Duration get keptDuration => sourceDuration - cuts.length;
+
+  /// The blue screens in the [length] of movie from [start] on, unless they
+  /// begin before [from]. Subtitles can not be cut along with the picture,
+  /// so nothing is cut out of a movie that has them.
+  Cuts _cutsWithin(
+    Duration start,
+    Duration length, {
+    Duration from = Duration.zero,
+  }) => settings.removeBlueScreens && _info.subtitleCodecs.isEmpty
+      ? Cuts.of(
+          analysis.blueScreens,
+          start: start,
+          length: length,
+          frameRate: geometry.frameRate,
+          from: from,
+        )
+      : Cuts.none;
+
   /// The length of the exported movie, which differs from [sourceDuration]
   /// when the film plays at the frame rate it was shot at.
-  Duration get outputDuration => sourceDuration * speedFactor;
+  Duration get outputDuration => keptDuration * speedFactor;
 
   /// The frame rate the film was shot at when it plays at another frame
   /// rate than the one it is stored with, null when it does not.
@@ -240,7 +264,7 @@ class FfmpegCommandBuilder {
 
   /// The number of frames of the exported movie.
   int get outputFrames =>
-      (sourceDuration.inMicroseconds / 1e6 * geometry.frameRate).round();
+      (keptDuration.inMicroseconds / 1e6 * geometry.frameRate).round();
 
   /// The frames per second that learned upscaling is assumed to reach.
   double get learnedUpscaleFramesPerSecond =>
@@ -361,8 +385,8 @@ class FfmpegCommandBuilder {
   /// the camera motion, and [colorScript] is where the pass that measures
   /// the colors wrote the corrections.
   String videoFilterGraph([String? motionFile, String? colorScript]) =>
-      '${_timingChain()},'
-      '${_enhanceChain(_finishingFilters(_outputFormat), (start: _exportStart, motion: motionFile, colors: colorScript))}';
+      '${_timingChain(cuts)},'
+      '${_enhanceChain(_finishingFilters(_outputFormat), (start: _exportStart, cuts: cuts, motion: motionFile, colors: colorScript))}';
 
   Duration get _exportStart => range.startOr(Duration.zero);
 
@@ -380,8 +404,9 @@ class FfmpegCommandBuilder {
     return _plan(
       start: _exportStart,
       input: input,
-      analyzedLength: sourceDuration,
-      sound: (input: input, length: sourceDuration),
+      analyzedLength: keptDuration,
+      cuts: cuts,
+      sound: (input: input, length: keptDuration, cuts: cuts),
       label: enhancingLabel,
       duration: outputDuration,
       arguments: (passes, values) =>
@@ -407,6 +432,7 @@ class FfmpegCommandBuilder {
             values,
             alwaysEncode: false,
             input: _originalInput,
+            cuts: cuts,
           ),
           ..._keptStreams(_originalInput, outputPath),
           '-map_metadata',
@@ -422,7 +448,7 @@ class FfmpegCommandBuilder {
       upscaled: (
         clean: (passes) => _cleanArguments(
           input,
-          '[0:v:0]${_timingChain()},${_enhanceChain(_cleanedFilters, passes)}',
+          '[0:v:0]${_timingChain(cuts)},${_enhanceChain(_cleanedFilters, passes)}',
         ),
         cleanDegrained: (intermediate) =>
             _cleanDegrainedArguments(intermediate),
@@ -436,7 +462,7 @@ class FfmpegCommandBuilder {
           '-map',
           '[vout]',
           ..._videoEncoderArguments,
-          ..._audioArguments(values, alwaysEncode: false, input: 1),
+          ..._audioArguments(values, alwaysEncode: false, input: 1, cuts: cuts),
           ..._keptStreams(1, outputPath),
           '-map_metadata',
           '1',
@@ -475,7 +501,7 @@ class FfmpegCommandBuilder {
       '-map',
       '[vout]',
       ..._videoEncoderArguments,
-      ..._audioArguments(values, alwaysEncode: false),
+      ..._audioArguments(values, alwaysEncode: false, cuts: cuts),
       ..._keptStreams(0, outputPath),
       '-map_metadata',
       '0',
@@ -697,6 +723,8 @@ class FfmpegCommandBuilder {
     final start = position - leadIn;
     final input = _inputArguments(start: start, length: length + leadIn);
     final sound = _inputArguments(start: position, length: length);
+    final cuts = _cutsWithin(start, length + leadIn, from: leadIn);
+    final kept = length - cuts.length;
     final skipped = math.max(
       0,
       (leadIn.inMicroseconds / 1e6 * geometry.frameRate - 1e-6).ceil(),
@@ -705,12 +733,14 @@ class FfmpegCommandBuilder {
     return _plan(
       start: start,
       input: input,
-      analyzedLength: length + leadIn,
-      sound: (input: sound, length: length),
+      analyzedLength: kept + leadIn,
+      cuts: cuts,
+      sound: (input: sound, length: kept, cuts: cuts.from(leadIn)),
       label: previewLabel,
-      duration: length * speedFactor,
+      duration: kept * speedFactor,
       arguments: (passes, values) => _previewClipArguments(
         start: start,
+        cuts: cuts,
         input: input,
         leadIn: leadIn,
         outputPath: outputPath,
@@ -726,6 +756,7 @@ class FfmpegCommandBuilder {
         ),
         finish: (intermediate, values) => _previewClipArguments(
           start: start,
+          cuts: cuts,
           input: input,
           leadIn: leadIn,
           outputPath: outputPath,
@@ -737,14 +768,16 @@ class FfmpegCommandBuilder {
       upscaled: (
         clean: (passes) => _cleanArguments(
           input,
-          '[0:v:0]${_timingChain()},${_enhanceChain(_cleanedFilters, passes, skip)}',
+          '[0:v:0]${_timingChain(cuts)},${_enhanceChain(_cleanedFilters, passes, skip)}',
         ),
         cleanDegrained: (intermediate) =>
             _cleanDegrainedArguments(intermediate, startFrame: skipped),
         finish: (values) => _upscaledClipArguments(
           start: start,
+          cuts: cuts,
           input: input,
           sound: sound,
+          leadIn: leadIn,
           skip: skip,
           outputPath: outputPath,
           disposable: disposable,
@@ -758,15 +791,22 @@ class FfmpegCommandBuilder {
   /// standard input, next to the untouched [input] and the [sound].
   List<String> _upscaledClipArguments({
     required Duration start,
+    required Cuts cuts,
     required List<String> input,
     required List<String> sound,
+    required Duration leadIn,
     required String? skip,
     required String outputPath,
     required bool disposable,
     required PlanValues values,
   }) {
     final cap = geometry.height > 1080 ? ',scale=-2:1080:flags=bicubic' : '';
-    final before = [_timingChain(), ?skip, _beforeChain(start), _renumber];
+    final before = [
+      _timingChain(cuts),
+      ?skip,
+      _beforeChain(start, cuts),
+      _renumber,
+    ];
     final after = [_renumber, _outputColors, ..._detailFilters(_workingFormat)];
     return [
       ..._globalArguments,
@@ -781,7 +821,12 @@ class FfmpegCommandBuilder {
       '-map',
       '[vout]',
       ..._clipEncoderArguments(disposable),
-      ..._audioArguments(values, alwaysEncode: true, input: 2),
+      ..._audioArguments(
+        values,
+        alwaysEncode: true,
+        input: 2,
+        cuts: cuts.from(leadIn),
+      ),
       '-movflags',
       '+faststart',
       '-progress',
@@ -968,6 +1013,7 @@ class FfmpegCommandBuilder {
   /// untouched [input].
   List<String> _previewClipArguments({
     required Duration start,
+    required Cuts cuts,
     required List<String> input,
     required Duration leadIn,
     required String outputPath,
@@ -984,18 +1030,23 @@ class FfmpegCommandBuilder {
       ...input,
       '-filter_complex',
       if (intermediate == null)
-        '[0:v:0]${_timingChain()},split[pv_b][pv_a];'
-            '[pv_b]${_beforeChain(start)}$cap[pv_l];'
+        '[0:v:0]${_timingChain(cuts)},split[pv_b][pv_a];'
+            '[pv_b]${_beforeChain(start, cuts)}$cap[pv_l];'
             '[pv_a]${_enhanceChain(_finishingFilters(_workingFormat), passes)}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2$_retime[vout]'
       else
-        '[$original:v:0]${_timingChain()},${_beforeChain(start)},$_renumber$cap[pv_l];'
+        '[$original:v:0]${_timingChain(cuts)},${_beforeChain(start, cuts)},$_renumber$cap[pv_l];'
             '${_degrainedGraph(_finishingFilters(_workingFormat))}$cap[pv_r];'
             '[pv_l][pv_r]hstack=inputs=2$_retime[vout]',
       '-map',
       '[vout]',
       ..._clipEncoderArguments(disposable),
-      ..._audioArguments(values, alwaysEncode: true, input: original),
+      ..._audioArguments(
+        values,
+        alwaysEncode: true,
+        input: original,
+        cuts: cuts,
+      ),
       if (leadIn > Duration.zero) ...['-ss', _seconds(leadIn * speedFactor)],
       '-movflags',
       '+faststart',
@@ -1026,7 +1077,7 @@ class FfmpegCommandBuilder {
   /// crop, so that it sees exactly the frames the last step sees. When the
   /// plan writes [sound], passes that sample the noise and measure the
   /// loudness of the cleaned sound of that part come next. [start] is where
-  /// in the movie the [input] begins.
+  /// in the movie the [input] begins and [cuts] is what is taken out of it.
   ///
   /// With motion compensated noise removal the last step is replaced by the
   /// two steps of [degrained]: one that writes the lossless frames in front
@@ -1042,7 +1093,8 @@ class FfmpegCommandBuilder {
     required String label,
     required Duration duration,
     List<String> Function(_Passes passes, PlanValues values)? arguments,
-    ({List<String> input, Duration length})? sound,
+    Cuts cuts = Cuts.none,
+    ({List<String> input, Duration length, Cuts cuts})? sound,
     _DegrainedArguments? degrained,
     _UpscaledArguments? upscaled,
   }) {
@@ -1053,7 +1105,12 @@ class FfmpegCommandBuilder {
     final (colorSamples, colorScript) = restoresColors
         ? ('${temporary('colors')}.yuv', '${temporary('colors')}.cmd')
         : (null, null);
-    final passes = (start: start, motion: motionFile, colors: colorScript);
+    final passes = (
+      start: start,
+      cuts: cuts,
+      motion: motionFile,
+      colors: colorScript,
+    );
     final cleanup = soundCleanup;
     final vspipe = this.vspipe;
     final degrain = _degrain;
@@ -1079,7 +1136,14 @@ class FfmpegCommandBuilder {
     return FfmpegPlan(
       [
         if (colorSamples != null && colorScript != null)
-          _colorStep(start, input, analyzedLength, colorSamples, colorScript),
+          _colorStep(
+            start,
+            cuts,
+            input,
+            analyzedLength,
+            colorSamples,
+            colorScript,
+          ),
         if (motionFile != null)
           FfmpegStep(
             label: analyzingLabel,
@@ -1090,7 +1154,7 @@ class FfmpegCommandBuilder {
               ...input,
               '-an',
               '-filter_complex',
-              '[0:v:0]${[_timingChain(), ?_cropGraph(start), _motionDetectFilter(motionFile)].join(',')}',
+              '[0:v:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), _motionDetectFilter(motionFile)].join(',')}',
               '-f',
               'null',
               '-progress',
@@ -1101,7 +1165,7 @@ class FfmpegCommandBuilder {
           ),
         if (sound != null && cleanup.samplesProfile) cleanup.profileStep(),
         if (sound != null && cleanup.measuresLoudness)
-          cleanup.loudnessStep(sound.input, sound.length),
+          cleanup.loudnessStep(sound.input, sound.length, sound.cuts),
         if (degrained != null &&
             vspipe != null &&
             intermediate != null &&
@@ -1166,6 +1230,7 @@ class FfmpegCommandBuilder {
   /// and turns them into the corrections in [script].
   FfmpegStep _colorStep(
     Duration start,
+    Cuts cuts,
     List<String> input,
     Duration length,
     String samples,
@@ -1179,7 +1244,7 @@ class FfmpegCommandBuilder {
       ...input,
       '-an',
       '-filter_complex',
-      '[0:v:0]${[_timingChain(), ?_cropGraph(start), ColorRestoration.measureFilters].join(',')}',
+      '[0:v:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), ColorRestoration.measureFilters].join(',')}',
       '-f',
       'rawvideo',
       '-progress',
@@ -1348,14 +1413,16 @@ class FfmpegCommandBuilder {
     PlanValues values, {
     required bool alwaysEncode,
     int input = 0,
+    Cuts cuts = Cuts.none,
   }) {
     if (!_info.hasAudio) {
       return const ['-an'];
     }
-    final filters = soundCleanup.chain(values);
+    final filters = soundCleanup.chain(values, cuts);
     final canCopy =
         !alwaysEncode &&
         !soundCleanup.isActive &&
+        cuts.isEmpty &&
         _copyableAudioCodecs.contains(_info.audioCodec);
     return [
       '-map',
@@ -1390,6 +1457,8 @@ class FfmpegCommandBuilder {
   /// the container can not hold their codec, and text subtitles are
   /// converted to the text format of the container. Subtitles that are
   /// pictures only fit into some containers and are left out of the others.
+  /// With [cuts] the other audio tracks are cut as well and the chapters,
+  /// which would point at the wrong places, are left out.
   List<String> _keptStreams(int input, String outputPath) {
     final container = p.extension(outputPath).toLowerCase();
     final copyableAudio = switch (container) {
@@ -1416,9 +1485,10 @@ class FfmpegCommandBuilder {
       for (final (index, codec) in _info.extraAudioCodecs.indexed) {
         final track = index + 1;
         final copies =
-            copyableAudio == null ||
-            copyableAudio.contains(codec) ||
-            (container == '.mov' && codec.startsWith('pcm_'));
+            cuts.isEmpty &&
+            (copyableAudio == null ||
+                copyableAudio.contains(codec) ||
+                (container == '.mov' && codec.startsWith('pcm_')));
         arguments.addAll([
           '-map',
           '$input:a:$track',
@@ -1426,6 +1496,7 @@ class FfmpegCommandBuilder {
             '-c:a:$track',
             'copy',
           ] else ...[
+            if (!cuts.isEmpty) ...['-filter:a:$track', cuts.soundFilters],
             '-c:a:$track',
             'aac',
             '-b:a:$track',
@@ -1444,7 +1515,7 @@ class FfmpegCommandBuilder {
     if (container == '.mkv') {
       arguments.addAll(['-map', '$input:t?', '-c:t', 'copy']);
     }
-    arguments.addAll(['-map_chapters', '$input']);
+    arguments.addAll(['-map_chapters', cuts.isEmpty ? '$input' : '-1']);
     return arguments;
   }
 
@@ -1485,7 +1556,7 @@ class FfmpegCommandBuilder {
   /// that fill different parts of the frame are brought to the same size,
   /// each with its own crop while it is shown. [name] keeps the labels
   /// apart when the graph holds the crop twice. Null when nothing is cut.
-  String? _cropGraph(Duration start, {String name = 'ar'}) {
+  String? _cropGraph(Duration start, Cuts cuts, {String name = 'ar'}) {
     final crops = <CropRect, List<PictureArea>>{};
     for (final area in geometry.areas) {
       crops.putIfAbsent(area.crop, () => []).add(area);
@@ -1506,8 +1577,8 @@ class FfmpegCommandBuilder {
     for (final (index, picture) in pictures.indexed.skip(1)) {
       final times = [
         for (final area in crops[picture]!)
-          'between(t,${_seconds(area.start - start)},'
-              '${_seconds(area.end - start)})',
+          'between(t,${_seconds(cuts.shown(area.start - start))},'
+              '${_seconds(cuts.shown(area.end - start))})',
       ].join('+');
       graph.write(";[$shown][${name}_o$index]overlay=enable='$times'");
       if (index < pictures.length - 1) {
@@ -1597,16 +1668,18 @@ class FfmpegCommandBuilder {
 
   /// Brings back the cadence the movie was recorded with. Shared by the
   /// untouched and the enhanced branch of a preview so that they stay in
-  /// step.
-  String _timingChain() => [
+  /// step. The [cuts] are taken out here, so that no filter after it sees
+  /// them.
+  String _timingChain([Cuts cuts = Cuts.none]) => [
     if (geometry.deinterlace) 'bwdif=mode=send_field:parity=auto:deint=all',
     if (geometry.decimateCycle case final cycle?) 'decimate=cycle=$cycle',
+    if (!cuts.isEmpty) cuts.pictureFilters,
     ..._turnFilters,
     'format=$_workingFormat',
   ].join(',');
 
-  String _beforeChain(Duration start) => [
-    ?_cropGraph(start, name: 'br'),
+  String _beforeChain(Duration start, [Cuts cuts = Cuts.none]) => [
+    ?_cropGraph(start, cuts, name: 'br'),
     'scale=${geometry.width}:${geometry.height}:flags=bicubic',
     'setsar=1',
     'format=$_workingFormat',
@@ -1643,7 +1716,7 @@ class FfmpegCommandBuilder {
     );
     return [
       if (settings.deblock > 0) _deblockFilter(_unit(settings.deblock)),
-      ?_cropGraph(passes.start),
+      ?_cropGraph(passes.start, passes.cuts),
       if (passes.colors case final script? when restoresColors)
         ColorRestoration.filters(filterValue(script)),
       if (settings.stabilize > 0)
@@ -1657,7 +1730,7 @@ class FfmpegCommandBuilder {
 
   /// The cadence and the filters in front of the noise removal.
   String _preparedChain(_Passes passes) =>
-      [_timingChain(), ..._preparationFilters(passes)].join(',');
+      [_timingChain(passes.cuts), ..._preparationFilters(passes)].join(',');
 
   /// The filters behind the noise removal: color, scale, sharpen and grain.
   List<String> _finishingFilters(String pixelFormat) {
@@ -1982,11 +2055,17 @@ class FfmpegCommandBuilder {
       (duration.inMicroseconds / 1e6).toStringAsFixed(3);
 }
 
-/// Files that the measuring passes of a plan write for the steps after
-/// them: the camera motion and the color corrections.
-typedef _Passes = ({Duration start, String? motion, String? colors});
+/// Where the input of a plan starts, what is cut out of it, and the files
+/// that its measuring passes write for the steps after them: the camera
+/// motion and the color corrections.
+typedef _Passes = ({Duration start, Cuts cuts, String? motion, String? colors});
 
-const _Passes _noPasses = (start: .zero, motion: null, colors: null);
+const _Passes _noPasses = (
+  start: .zero,
+  cuts: Cuts.none,
+  motion: null,
+  colors: null,
+);
 
 /// How a plan with learned upscaling makes the arguments of the run that
 /// writes the cleaned frames, from the movie or, with motion compensated

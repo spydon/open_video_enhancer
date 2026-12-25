@@ -333,6 +333,20 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => '移除蓝屏';
+
+  @override
+  String get blueScreensHelp => '剪掉录像机在磁带空白处显示的蓝屏及其声音。';
+
+  @override
+  String get blueScreensNone => '未发现蓝屏';
+
+  @override
+  String blueScreensFound(int count) {
+    return '发现的蓝屏：$count';
+  }
+
+  @override
   String get rotateLabel => '旋转';
 
   @override
@@ -1370,6 +1384,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String emptySpaceFound(int width, int height) {
     return '畫面為 $width x $height';
+  }
+
+  @override
+  String get blueScreensLabel => '移除藍色畫面';
+
+  @override
+  String get blueScreensHelp => '剪掉錄影機在錄影帶空白處顯示的藍色畫面及其聲音。';
+
+  @override
+  String get blueScreensNone => '未發現藍色畫面';
+
+  @override
+  String blueScreensFound(int count) {
+    return '發現的藍色畫面：$count';
   }
 
   @override

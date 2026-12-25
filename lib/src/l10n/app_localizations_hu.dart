@@ -351,6 +351,21 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Kék képernyők eltávolítása';
+
+  @override
+  String get blueScreensHelp =>
+      'Kivágja a kék képernyőket, amelyeket a videomagnó a szalag üres részein mutat, a hangjukkal együtt.';
+
+  @override
+  String get blueScreensNone => 'Nem található kék képernyő';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Talált kék képernyők: $count';
+  }
+
+  @override
   String get rotateLabel => 'Forgatás';
 
   @override

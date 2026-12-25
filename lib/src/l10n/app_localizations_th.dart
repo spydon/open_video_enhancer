@@ -346,6 +346,21 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'ลบหน้าจอสีน้ำเงิน';
+
+  @override
+  String get blueScreensHelp =>
+      'ตัดหน้าจอสีน้ำเงินที่เครื่องเล่นวิดีโอแสดงในช่วงที่เทปว่างออกไปพร้อมเสียง';
+
+  @override
+  String get blueScreensNone => 'ไม่พบหน้าจอสีน้ำเงิน';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'หน้าจอสีน้ำเงินที่พบ: $count';
+  }
+
+  @override
   String get rotateLabel => 'หมุน';
 
   @override

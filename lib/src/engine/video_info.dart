@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 
+/// A part of a movie, from [start] up to [end].
+typedef Stretch = ({Duration start, Duration end});
+
 /// A rectangle inside a video frame, in source pixels.
 class CropRect {
   const CropRect({
@@ -258,6 +261,7 @@ class VideoAnalysis {
     required this.info,
     this.crop,
     this.areas = const [],
+    this.blueScreens = const [],
     this.interlaced = false,
     this.duplicateCycle,
     this.sound,
@@ -274,6 +278,9 @@ class VideoAnalysis {
   /// made of recordings that fill different parts of the frame, empty when
   /// all of it fills the same part.
   final List<PictureArea> areas;
+
+  /// The blue screens of a video recorder, in order.
+  final List<Stretch> blueScreens;
 
   /// The area that holds the picture at [position].
   CropRect areaAt(Duration position) =>
@@ -303,6 +310,7 @@ class VideoAnalysis {
     info: info,
     crop: crop,
     areas: areas,
+    blueScreens: blueScreens,
     interlaced: interlaced,
     duplicateCycle: duplicateCycle,
     sound: sound,
@@ -313,6 +321,18 @@ class VideoAnalysis {
     info: info,
     crop: crop,
     areas: areas,
+    blueScreens: blueScreens,
+    interlaced: interlaced,
+    duplicateCycle: duplicateCycle,
+    sound: sound,
+    tape: tape,
+  );
+
+  VideoAnalysis withBlueScreens(List<Stretch> blueScreens) => VideoAnalysis(
+    info: info,
+    crop: crop,
+    areas: areas,
+    blueScreens: blueScreens,
     interlaced: interlaced,
     duplicateCycle: duplicateCycle,
     sound: sound,

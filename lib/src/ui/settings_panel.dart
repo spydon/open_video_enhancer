@@ -33,6 +33,7 @@ class SettingsPanel extends StatelessWidget {
     final update = controller.updateSettings;
     final crop = analysis?.crop;
     final areas = {...?analysis?.areas.map((area) => area.crop)}.length;
+    final blueScreens = analysis?.blueScreens.length ?? 0;
     final cycle = analysis?.duplicateCycle;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -50,6 +51,18 @@ class SettingsPanel extends StatelessWidget {
                 : l10n.emptySpaceFound(crop.width, crop.height),
             value: settings.autoCrop,
             onChanged: (v) => update(settings.copyWith(autoCrop: v)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 6, 24, 6),
+          child: ToggleSetting(
+            label: l10n.blueScreensLabel,
+            help: l10n.blueScreensHelp,
+            detail: blueScreens == 0
+                ? l10n.blueScreensNone
+                : l10n.blueScreensFound(blueScreens),
+            value: settings.removeBlueScreens,
+            onChanged: (v) => update(settings.copyWith(removeBlueScreens: v)),
           ),
         ),
         SettingsSection(

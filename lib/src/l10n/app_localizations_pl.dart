@@ -352,6 +352,21 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Usuń niebieskie ekrany';
+
+  @override
+  String get blueScreensHelp =>
+      'Wycina niebieskie ekrany, które magnetowid pokazuje tam, gdzie taśma jest pusta, razem z ich dźwiękiem.';
+
+  @override
+  String get blueScreensNone => 'Nie znaleziono niebieskich ekranów';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Znalezione niebieskie ekrany: $count';
+  }
+
+  @override
   String get rotateLabel => 'Obróć';
 
   @override

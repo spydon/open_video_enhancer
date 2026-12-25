@@ -353,6 +353,21 @@ class AppLocalizationsEl extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Αφαίρεση μπλε οθονών';
+
+  @override
+  String get blueScreensHelp =>
+      'Αποκόπτει τις μπλε οθόνες που δείχνει ένα βίντεο όπου η κασέτα είναι κενή, μαζί με τον ήχο τους.';
+
+  @override
+  String get blueScreensNone => 'Δεν βρέθηκαν μπλε οθόνες';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Μπλε οθόνες που βρέθηκαν: $count';
+  }
+
+  @override
   String get rotateLabel => 'Περιστροφή';
 
   @override

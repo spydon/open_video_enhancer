@@ -740,6 +740,30 @@ abstract class AppLocalizations {
   /// **'Picture is {width} x {height}'**
   String emptySpaceFound(int width, int height);
 
+  /// No description provided for @blueScreensLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove blue screens'**
+  String get blueScreensLabel;
+
+  /// No description provided for @blueScreensHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuts out the blue screens that a video recorder shows where the tape is empty, together with their sound.'**
+  String get blueScreensHelp;
+
+  /// No description provided for @blueScreensNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No blue screens found'**
+  String get blueScreensNone;
+
+  /// No description provided for @blueScreensFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue screens found: {count}'**
+  String blueScreensFound(int count);
+
   /// No description provided for @rotateLabel.
   ///
   /// In en, this message translates to:

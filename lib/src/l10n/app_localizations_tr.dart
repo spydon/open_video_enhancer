@@ -350,6 +350,21 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Mavi ekranları kaldır';
+
+  @override
+  String get blueScreensHelp =>
+      'Kasetin boş olduğu yerlerde video kaydedicinin gösterdiği mavi ekranları sesleriyle birlikte keser.';
+
+  @override
+  String get blueScreensNone => 'Mavi ekran bulunamadı';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Bulunan mavi ekranlar: $count';
+  }
+
+  @override
   String get rotateLabel => 'Döndür';
 
   @override

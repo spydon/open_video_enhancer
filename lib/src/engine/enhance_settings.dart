@@ -197,6 +197,7 @@ enum EncodeSpeed {
 class EnhanceSettings {
   const EnhanceSettings({
     this.autoCrop = true,
+    this.removeBlueScreens = true,
     this.trimLeft = 0,
     this.trimTop = 0,
     this.trimRight = 0,
@@ -657,6 +658,7 @@ class EnhanceSettings {
 
     return EnhanceSettings(
       autoCrop: flag('autoCrop', defaults.autoCrop),
+      removeBlueScreens: flag('removeBlueScreens', defaults.removeBlueScreens),
       trimLeft: decimal('trimLeft', defaults.trimLeft),
       trimTop: decimal('trimTop', defaults.trimTop),
       trimRight: decimal('trimRight', defaults.trimRight),
@@ -733,6 +735,9 @@ class EnhanceSettings {
   }
 
   final bool autoCrop;
+
+  /// Whether the blue screens of a video recorder are cut out.
+  final bool removeBlueScreens;
   final double trimLeft;
   final double trimTop;
   final double trimRight;
@@ -818,6 +823,7 @@ class EnhanceSettings {
 
   EnhanceSettings copyWith({
     bool? autoCrop,
+    bool? removeBlueScreens,
     double? trimLeft,
     double? trimTop,
     double? trimRight,
@@ -867,6 +873,7 @@ class EnhanceSettings {
   }) {
     return EnhanceSettings(
       autoCrop: autoCrop ?? this.autoCrop,
+      removeBlueScreens: removeBlueScreens ?? this.removeBlueScreens,
       trimLeft: trimLeft ?? this.trimLeft,
       trimTop: trimTop ?? this.trimTop,
       trimRight: trimRight ?? this.trimRight,
@@ -919,6 +926,7 @@ class EnhanceSettings {
 
   Map<String, Object?> toJson() => {
     'autoCrop': autoCrop,
+    'removeBlueScreens': removeBlueScreens,
     'trimLeft': trimLeft,
     'trimTop': trimTop,
     'trimRight': trimRight,

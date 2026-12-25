@@ -338,6 +338,20 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => '青い画面を取り除く';
+
+  @override
+  String get blueScreensHelp => 'テープに何も録画されていない部分でビデオデッキが表示する青い画面を、音声ごと切り取ります。';
+
+  @override
+  String get blueScreensNone => '青い画面は見つかりませんでした';
+
+  @override
+  String blueScreensFound(int count) {
+    return '見つかった青い画面: $count';
+  }
+
+  @override
   String get rotateLabel => '回転';
 
   @override

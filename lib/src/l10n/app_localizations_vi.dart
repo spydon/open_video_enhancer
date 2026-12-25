@@ -348,6 +348,21 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Xóa màn hình xanh';
+
+  @override
+  String get blueScreensHelp =>
+      'Cắt bỏ các màn hình xanh mà đầu ghi video hiển thị ở chỗ băng trống, cùng với âm thanh của chúng.';
+
+  @override
+  String get blueScreensNone => 'Không tìm thấy màn hình xanh';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Số màn hình xanh tìm thấy: $count';
+  }
+
+  @override
   String get rotateLabel => 'Xoay';
 
   @override

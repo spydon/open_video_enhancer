@@ -352,6 +352,21 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Poista siniset ruudut';
+
+  @override
+  String get blueScreensHelp =>
+      'Leikkaa pois siniset ruudut, joita videonauhuri näyttää nauhan tyhjissä kohdissa, äänineen.';
+
+  @override
+  String get blueScreensNone => 'Sinisiä ruutuja ei löytynyt';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Löydetyt siniset ruudut: $count';
+  }
+
+  @override
   String get rotateLabel => 'Kierrä';
 
   @override

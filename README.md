@@ -159,6 +159,7 @@ and trims are percentages of the picture from 0 to 15:
 | `autoWhiteBalance`, `autoLevels`                     | Color › White balance, Levels              | amount                                                      |
 | `warmth`, `brightness`, `contrast`, `saturation`, `midtones` | Color › Warmth, Brightness, Contrast, Saturation, Midtones | adjustment                              |
 | `autoCrop`                                           | Remove empty space                         | `true`, `false`                                             |
+| `removeBlueScreens`                                  | Remove blue screens                        | `true`, `false`                                             |
 | `trimTop`, `trimBottom`, `trimLeft`, `trimRight`     | Frame › Trim top, bottom, left, right      | trim                                                        |
 | `deinterlace`                                        | Frame › Deinterlace                        | `auto`, `on`, `off`                                         |
 | `rotation`                                           | Frame › Rotate                             | `none`, `clockwise`, `upsideDown`, `counterclockwise`       |
@@ -220,6 +221,7 @@ for example). The settings are then applied in this order:
 | Step      | Settings                             | Done by                                         |
 | --------- | ------------------------------------ | ----------------------------------------------- |
 | Cadence   | Deinterlace, original cadence        | `bwdif`, `decimate`                             |
+| Cut       | Remove blue screens                  | `signalstats`, `select`, `aselect`              |
 | Frame     | Rotate, mirror                       | `transpose`, `hflip`, `vflip`                   |
 | Cleanup   | Compression blocks                   | `deblock`                                       |
 | Frame     | Remove empty space, trim edges       | `cropdetect`, `crop`                            |
@@ -355,6 +357,13 @@ that fill different parts of the frame, each one is cropped on its own and all
 of them are brought to the same size. A dark scene is not mistaken for a
 smaller picture, because a smaller area has to return with the same edges for
 at least 20 seconds.
+
+"Remove blue screens" cuts out the blue picture that a video recorder shows
+where a tape is empty, together with its sound, and is on unless you turn it
+off. Only a picture that is the same strong blue from edge to edge for five
+frames or more is cut, so a blue sky, a blue jacket or a title on blue stays. A
+movie with subtitles is not cut, because they would no longer fit, and chapters
+are left out of a movie that is.
 
 ## Languages
 

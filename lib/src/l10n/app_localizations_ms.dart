@@ -353,6 +353,21 @@ class AppLocalizationsMs extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Buang skrin biru';
+
+  @override
+  String get blueScreensHelp =>
+      'Memotong skrin biru yang dipaparkan perakam video apabila pita kosong, bersama bunyinya.';
+
+  @override
+  String get blueScreensNone => 'Tiada skrin biru ditemui';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Skrin biru ditemui: $count';
+  }
+
+  @override
   String get rotateLabel => 'Putar';
 
   @override

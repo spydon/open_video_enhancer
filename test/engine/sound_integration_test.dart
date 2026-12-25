@@ -282,6 +282,64 @@ void main() {
     expect(drop, inInclusiveRange(10, 21));
   }, skip: tools.speechModel == null ? 'the speech model is missing' : null);
 
+  test('cuts blue screens out of the picture and the sound', () async {
+    final path = p.join(directory.path, 'blue.mov');
+    // Four seconds of picture, two of blue with a tone and four of picture,
+    // in the corner of a larger frame.
+    final made = await Process.run(tools.ffmpeg, [
+      '-hide_banner',
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=320x240:rate=25:duration=10,'
+          "drawbox=c=0x0000fd:t=fill:enable='gte(t,4)*lt(t,6)',"
+          'pad=640:480',
+      '-f',
+      'lavfi',
+      '-i',
+      'aevalsrc=exprs=gte(t\\,4)*lt(t\\,6)*0.5*sin(2*PI*1000*t)'
+          ':s=$rate:d=10',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-g',
+      '25',
+      '-c:a',
+      'pcm_s16le',
+      path,
+    ]);
+    expect(made.exitCode, 0, reason: '${made.stderr}');
+
+    final analysis = await analyzer.analyze(path);
+    final blue = analysis.blueScreens.single;
+    expect(blue.start.inMilliseconds, closeTo(4000, 1));
+    expect(blue.end.inMilliseconds, closeTo(6000, 1));
+
+    final output = p.join(directory.path, 'cut.mp4');
+    final run = await runner.run(
+      FfmpegCommandBuilder(
+        analysis: analysis,
+        settings: const EnhanceSettings(),
+        temporaryDirectory: directory.path,
+      ).exportPlan(output),
+    );
+    await run.done;
+
+    final info = await analyzer.probe(output);
+    expect(info.duration.inMilliseconds, closeTo(7920, 60));
+    expect((await analyzer.analyze(output)).blueScreens, isEmpty);
+    final sound = await samples(output);
+    expect(sound.length / rate, closeTo(7.92, 0.06));
+    expect(
+      sound.map((sample) => sample.abs()).reduce(math.max),
+      lessThan(0.01),
+    );
+  });
+
   test('writes no sound for a silent movie', () async {
     final silent = p.join(directory.path, 'silent.mp4');
     final made = await Process.run(tools.ffmpeg, [

@@ -352,6 +352,21 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'నీలి తెరలను తొలగించు';
+
+  @override
+  String get blueScreensHelp =>
+      'టేప్ ఖాళీగా ఉన్న చోట వీడియో రికార్డర్ చూపే నీలి తెరలను వాటి శబ్దంతో సహా కత్తిరిస్తుంది.';
+
+  @override
+  String get blueScreensNone => 'నీలి తెరలు కనబడలేదు';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'కనబడిన నీలి తెరలు: $count';
+  }
+
+  @override
   String get rotateLabel => 'తిప్పు';
 
   @override

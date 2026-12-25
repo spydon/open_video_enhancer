@@ -349,6 +349,21 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'نیلی اسکرینیں ہٹائیں';
+
+  @override
+  String get blueScreensHelp =>
+      'جہاں ٹیپ خالی ہو وہاں ویڈیو ریکارڈر جو نیلی اسکرین دکھاتا ہے، اسے آواز سمیت کاٹ دیتا ہے۔';
+
+  @override
+  String get blueScreensNone => 'کوئی نیلی اسکرین نہیں ملی';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'ملنے والی نیلی اسکرینیں: $count';
+  }
+
+  @override
   String get rotateLabel => 'گھمائیں';
 
   @override

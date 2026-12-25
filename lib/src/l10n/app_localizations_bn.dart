@@ -350,6 +350,21 @@ class AppLocalizationsBn extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'নীল পর্দা সরান';
+
+  @override
+  String get blueScreensHelp =>
+      'টেপ যেখানে ফাঁকা সেখানে ভিডিও রেকর্ডার যে নীল পর্দা দেখায়, তা শব্দসহ কেটে বাদ দেয়।';
+
+  @override
+  String get blueScreensNone => 'কোনো নীল পর্দা পাওয়া যায়নি';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'পাওয়া নীল পর্দা: $count';
+  }
+
+  @override
   String get rotateLabel => 'ঘোরান';
 
   @override

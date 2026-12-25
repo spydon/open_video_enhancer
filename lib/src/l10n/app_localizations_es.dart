@@ -352,6 +352,21 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Quitar pantallas azules';
+
+  @override
+  String get blueScreensHelp =>
+      'Recorta las pantallas azules que muestra un aparato de vídeo donde la cinta está vacía, junto con su sonido.';
+
+  @override
+  String get blueScreensNone => 'No se encontraron pantallas azules';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Pantallas azules encontradas: $count';
+  }
+
+  @override
   String get rotateLabel => 'Girar';
 
   @override

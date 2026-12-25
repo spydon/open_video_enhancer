@@ -353,6 +353,21 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Supprimer les écrans bleus';
+
+  @override
+  String get blueScreensHelp =>
+      'Coupe les écrans bleus qu’un magnétoscope affiche là où la bande est vide, avec leur son.';
+
+  @override
+  String get blueScreensNone => 'Aucun écran bleu trouvé';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Écrans bleus trouvés : $count';
+  }
+
+  @override
   String get rotateLabel => 'Rotation';
 
   @override

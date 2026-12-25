@@ -352,6 +352,21 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String get blueScreensLabel => 'Fjern blå skærme';
+
+  @override
+  String get blueScreensHelp =>
+      'Klipper de blå skærme ud, som en videobåndoptager viser, hvor båndet er tomt, sammen med deres lyd.';
+
+  @override
+  String get blueScreensNone => 'Ingen blå skærme fundet';
+
+  @override
+  String blueScreensFound(int count) {
+    return 'Fundne blå skærme: $count';
+  }
+
+  @override
   String get rotateLabel => 'Rotér';
 
   @override
