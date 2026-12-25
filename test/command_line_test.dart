@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_video_enhancer/src/command_line.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
+import 'package:open_video_enhancer/src/settings_choice.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -71,7 +72,7 @@ void main() {
 
   group('template', () {
     EnhanceSettings? find(String name, {List<SavedPreset> saved = const []}) =>
-        template(
+        findTemplate(
           name,
           strength: .balanced,
           motionCompensation: false,

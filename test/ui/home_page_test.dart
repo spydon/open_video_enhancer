@@ -15,6 +15,7 @@ import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/ui/l10n.dart';
+import 'package:open_video_enhancer/src/ui/queue_view.dart';
 import 'package:open_video_enhancer/src/ui/setting_controls.dart';
 import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/split_compare.dart';
@@ -106,6 +107,32 @@ void main() {
   });
 
   tearDown(() => directory.deleteSync(recursive: true));
+
+  testWidgets('shows movies that another program queues', (tester) async {
+    await pumpApp(tester);
+    runner.completesRuns = false;
+    await tester.runAsync(
+      () =>
+          controller.queueMovies(['/movies/a.mov'], directory: directory.path),
+    );
+    await tester.pump();
+    expect(find.byType(QueueView), findsOneWidget);
+    expect(find.text('a_enhanced.mp4'), findsOneWidget);
+  });
+
+  testWidgets('keeps showing an open movie when another program queues', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    await tester.runAsync(
+      () =>
+          controller.queueMovies(['/movies/a.mov'], directory: directory.path),
+    );
+    await tester.pump();
+    expect(find.byType(QueueView), findsNothing);
+    expect(find.byType(NavigationRail), findsOneWidget);
+  });
 
   testWidgets('undoes and redoes with the buttons and the keyboard', (
     tester,

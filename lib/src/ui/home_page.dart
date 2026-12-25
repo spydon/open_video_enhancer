@@ -65,6 +65,26 @@ class _HomePageState extends State<HomePage> {
   /// Whether the queue is shown instead of the open movie.
   var _showsQueue = false;
 
+  @override
+  void initState() {
+    super.initState();
+    controller.onMoviesQueued = _showQueuedMovies;
+  }
+
+  @override
+  void dispose() {
+    controller.onMoviesQueued = null;
+    super.dispose();
+  }
+
+  /// Shows the movies that another program added, unless that would take
+  /// away a movie that someone is working on.
+  void _showQueuedMovies() {
+    if (controller.sourcePath == null) {
+      setState(() => _showsQueue = true);
+    }
+  }
+
   Future<void> _about(BuildContext context) async {
     final version = await widget.version();
     if (context.mounted) {

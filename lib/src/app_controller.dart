@@ -20,6 +20,7 @@ import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/engine/wake_lock.dart';
 import 'package:open_video_enhancer/src/export_queue.dart';
 import 'package:open_video_enhancer/src/file_dialogs.dart';
+import 'package:open_video_enhancer/src/settings_choice.dart';
 import 'package:path/path.dart' as p;
 
 /// The same frame of a movie, untouched and enhanced.
@@ -1024,28 +1025,148 @@ class AppController extends ChangeNotifier {
       for (final movie in movies) _lengthOf(analyzer, movie),
     ]);
     for (final (index, movie) in movies.indexed) {
-      queue.add(
-        sourcePath: movie,
-        outputPath: exportPath(
-          movie,
-          directory: directory,
-          suffix: suffix,
-          extension: settings.codec.fileExtension,
-          isTaken: (path) =>
-              FileSystemEntity.typeSync(path) !=
-                  FileSystemEntityType.notFound ||
-              queue.writesTo(path),
-        ),
+      _addMovie(
+        movie,
+        outputPath: _freePath(movie, directory, suffix, settings.codec),
         total: lengths[index],
-        waitingLabel: movieMeasurementLabel,
-        plan: (writtenPath) async => (await _measuredBuilder(
-          analyzer,
-          tools,
-          movie,
-          settings,
-        )).exportPlan(writtenPath),
+        settings: (_) => settings,
       );
     }
+  }
+
+  /// Adds exports of [movies] to the queue for someone outside the window,
+  /// without touching the open movie or its settings. They are written to
+  /// [output] when there is one movie, otherwise to [directory], or next to
+  /// each movie, with [suffix] added to their names.
+  ///
+  /// Throws a [FormatException] and adds nothing when one of them can not be
+  /// exported like that.
+  Future<List<QueuedExport>> queueMovies(
+    List<String> movies, {
+    SettingsChoice choice = const SettingsChoice(),
+    TimeRange range = const TimeRange(),
+    String? output,
+    String? directory,
+    String suffix = defaultSuffix,
+  }) async {
+    final analyzer = _analyzer;
+    final tools = _runner?.tools;
+    if (analyzer == null || tools == null) {
+      throw const FormatException(
+        'ffmpeg was not found. Choose where it is in the window first.',
+      );
+    }
+    if (output != null && (movies.length != 1 || directory != null)) {
+      throw const FormatException(
+        'output is for a single movie, use directory for several.',
+      );
+    }
+    final settings = choice.resolve(
+      saved: _savedPresets,
+      motionCompensation: await tools.motionCompensation,
+    );
+    final codec = choice.codec(_savedPresets);
+    final lengths = await Future.wait([
+      for (final movie in movies) _exportLength(analyzer, movie, range),
+    ]);
+    for (final folder in {
+      if (output != null)
+        p.dirname(output)
+      else if (directory != null)
+        directory
+      else
+        for (final movie in movies) p.dirname(movie),
+    }) {
+      if (!Directory(folder).existsSync()) {
+        throw FormatException('The folder $folder does not exist.');
+      }
+    }
+    final path = output == null
+        ? null
+        : movieFileName(output, codec.fileExtension);
+    if (path != null && _isTaken(path)) {
+      throw FormatException('$path exists already, choose another name.');
+    }
+    final exports = [
+      for (final (index, movie) in movies.indexed)
+        _addMovie(
+          movie,
+          outputPath:
+              path ??
+              _freePath(movie, directory ?? p.dirname(movie), suffix, codec),
+          total: lengths[index],
+          settings: settings,
+          range: range,
+        ),
+    ];
+    onMoviesQueued?.call();
+    return exports;
+  }
+
+  /// Called when [queueMovies] added movies.
+  VoidCallback? onMoviesQueued;
+
+  bool _isTaken(String path) =>
+      FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound ||
+      queue.writesTo(path);
+
+  String _freePath(
+    String movie,
+    String directory,
+    String suffix,
+    VideoCodec codec,
+  ) => exportPath(
+    movie,
+    directory: directory,
+    suffix: suffix,
+    extension: codec.fileExtension,
+    isTaken: _isTaken,
+  );
+
+  /// Adds an export of [movie], which is measured once it is its turn.
+  QueuedExport _addMovie(
+    String movie, {
+    required String outputPath,
+    required Duration total,
+    required EnhanceSettings Function(VideoAnalysis analysis) settings,
+    TimeRange range = const TimeRange(),
+  }) => queue.add(
+    sourcePath: movie,
+    outputPath: outputPath,
+    total: total,
+    waitingLabel: movieMeasurementLabel,
+    plan: (writtenPath) async => (await _measuredBuilder(
+      movie,
+      settings,
+      range,
+    )).exportPlan(writtenPath),
+  );
+
+  /// How much of the movie at [path] is inside [range].
+  ///
+  /// Throws a [FormatException] when that is nothing.
+  static Future<Duration> _exportLength(
+    VideoAnalyzer analyzer,
+    String path,
+    TimeRange range,
+  ) async {
+    final Duration duration;
+    try {
+      duration = (await analyzer.probe(path)).duration;
+    } on Object catch (error) {
+      throw FormatException('Could not open $path. $error');
+    }
+    if (duration > Duration.zero && range.startOr(Duration.zero) >= duration) {
+      throw FormatException(
+        'start is past the end of $path, which is ${duration.inSeconds} '
+        'seconds long.',
+      );
+    }
+    final end = range.end;
+    return TimeRange(
+      start: range.start,
+      end: end == null || end > duration ? null : end,
+    ).lengthWithin(duration);
   }
 
   /// The length of the movie at [path], zero when it can not be read, which
@@ -1059,21 +1180,25 @@ class AppController extends ChangeNotifier {
   }
 
   /// Measures the movie at [path] and returns the command builder that
-  /// enhances it with [settings].
+  /// enhances its [range] with the settings that [chooseSettings] picks.
   Future<FfmpegCommandBuilder> _measuredBuilder(
-    VideoAnalyzer analyzer,
-    FfmpegTools tools,
     String path,
-    EnhanceSettings settings,
+    EnhanceSettings Function(VideoAnalysis analysis) chooseSettings,
+    TimeRange range,
   ) async {
+    final analyzer = _analyzer!;
+    final tools = _runner!.tools;
     final info = await analyzer.probe(path);
-    final pictures = await analyzer.analyzePictures(info);
+    final pictures = await analyzer.analyzePictures(info, range: range);
     final sound = info.hasAudio
         ? await _soundOf(analyzer, info, Future.value(pictures.blueScreens))
         : null;
+    final analysis = pictures.withSound(sound);
+    final settings = chooseSettings(analysis);
     return FfmpegCommandBuilder(
-      analysis: pictures.withSound(sound),
+      analysis: analysis,
       settings: settings,
+      range: range,
       stabilizer: Stabilizer.available(tools.filters),
       convertsHdr: _convertsHdr(tools),
       vspipe: await tools.motionCompensation ? tools.vspipe : null,

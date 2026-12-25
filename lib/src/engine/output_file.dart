@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+/// What is added to the name of an enhanced movie when nothing else is asked
+/// for.
+const defaultSuffix = '_enhanced';
+
 /// Whether [a] and [b] are the same file, also when they are spelled
 /// differently or lead to it through links.
 bool isSameFile(String a, String b) {

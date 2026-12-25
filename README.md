@@ -27,6 +27,10 @@ Open or drop several movies at once to export them all with the same settings.
 The first one is shown to choose the settings with, and the export asks for one
 folder and for the text to add to every name.
 
+AI assistants can use the application too: they queue up movies in the window,
+where you follow the queue and its progress, see
+[Letting an AI assistant use it](#letting-an-ai-assistant-use-it).
+
 HDR movies, which many phones record, are exported in the ordinary range of
 brightness with their colors kept.
 
@@ -219,6 +223,61 @@ program, the progress is left out. The exit code is 0 when the movie was
 written, 1 when enhancing failed, 64 for a wrong option, 65 for a movie or
 settings file that can not be read, 66 for a file that does not exist, 69 when
 FFmpeg is missing and 130 when it was stopped with Ctrl+C.
+
+### Letting an AI assistant use it
+
+An AI assistant can queue up movies in the window, so that you see the queue
+and its progress and can pause, reorder and remove exports as always. The
+window opens when it is not open yet. The original movies are never changed and
+existing files are never replaced.
+
+The application is a [Model Context Protocol](https://modelcontextprotocol.io)
+server when it is started with `--mcp`. In Claude Code, add it with:
+
+```sh
+claude mcp add open-video-enhancer -- open-video-enhancer --mcp
+```
+
+Other assistants usually take it in their settings file:
+
+```json
+{
+  "mcpServers": {
+    "open-video-enhancer": {
+      "command": "open-video-enhancer",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+On macOS without the command, use
+`/Applications/Open Video Enhancer.app/Contents/MacOS/open_video_enhancer`
+instead. Then ask for something like "Enhance all the tapes in my Movies folder
+and make the colors a bit warmer". The assistant gets these tools:
+
+| Tool                             | What it does                                                             |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `queue_movies`                   | Adds movies, with a template, settings, folder and part of your choosing |
+| `queue_status`                   | Tells the status, progress and remaining time of every export            |
+| `pause_export`, `resume_export`  | Pauses and resumes the running export, not on Windows                    |
+| `remove_export`                  | Removes an export from the queue, which stops it if it runs              |
+| `list_templates`                 | Lists the templates, your saved presets and every setting                |
+
+Assistants and scripts that use a terminal can do the same with the command
+line, which answers with the queue as JSON:
+
+```sh
+open-video-enhancer --queue *.mov                       # the best template for each movie
+open-video-enhancer --queue -t vhs --set warmth=10 --directory enhanced --suffix " restored" *.mov
+open-video-enhancer --status
+open-video-enhancer --pause                             # or --resume
+open-video-enhancer --remove 2                          # the id that --status shows
+```
+
+`--queue` returns at once, and takes the options above except `--compare` and
+`--print-command`. Requests are passed on through files in the settings folder
+of the application, not over the network.
 
 ## What it does
 

@@ -9,7 +9,8 @@ Enhances a short test movie, made with <ffmpeg>, with the command line of the
 built application, such as build/linux/x64/release/bundle/open_video_enhancer,
 and checks that it leaves progress out of a file, says what it wrote, keeps the
 computer awake meanwhile, exits with 0 and leaves a movie behind. Also checks --help and the exit code of a
-wrong option. On macOS the movie is enhanced 20 more times, because the
+wrong option, and that --queue opens the window and exports a movie in its queue,
+which needs a screen and no open window. On macOS the movie is enhanced 20 more times, because the
 application can quit too early in only some of the runs.
 USAGE
 }
@@ -85,6 +86,38 @@ grep -q '^Wrote ' "$work/run.txt" || fail "no line about the written movie"
 [[ -s "$work/clean.mp4" ]] || fail "no movie was written"
 [[ $kept_awake == true ]] || fail "the computer could have fallen asleep while enhancing"
 ! keeps_awake || fail "the computer is still kept awake after enhancing"
+
+status_of_queue() { timeout 60 "$@" --status; }
+echo "== $* --queue tape.mov"
+status_of_queue "$@" | grep -q '"windowOpen": false' || fail "a window is open already, close it first"
+timeout 300 "$@" --queue -t vhs --suffix _queued "$movie" > "$work/queue.txt" 2>&1 || fail "--queue failed: $(cat "$work/queue.txt")"
+window="$(sed -n 's/.*"processId": \([0-9]*\).*/\1/p' "$work/queue.txt")"
+[[ -n $window ]] || fail "--queue does not tell the process of the window: $(cat "$work/queue.txt")"
+close_window() {
+  case "$(uname)" in
+    Darwin | Linux) kill "$window" 2>/dev/null || true ;;
+    *) MSYS_NO_PATHCONV=1 taskkill /F /PID "$window" >/dev/null || true ;;
+  esac
+}
+trap 'close_window; rm -rf "$work"' EXIT
+for _ in $(seq 120); do
+  status_of_queue "$@" > "$work/status.txt"
+  if grep -qE '"status": "(done|failed)"' "$work/status.txt"; then break; fi
+  sleep 1
+done
+cat "$work/status.txt"
+grep -q '"status": "done"' "$work/status.txt" || fail "the window did not export the queued movie"
+[[ -s "$work/tape_queued.mp4" ]] || fail "the queued movie was not written"
+
+echo "== $* --mcp"
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"smoke test","version":"1"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"queue_status","arguments":{}}}' |
+  timeout 60 "$@" --mcp > "$work/mcp.txt" || fail "--mcp exited with an error"
+[[ $(grep -c '^{"jsonrpc":"2.0"' "$work/mcp.txt") == 2 ]] || fail "--mcp did not answer: $(cat "$work/mcp.txt")"
+grep -q 'tape_queued.mp4' "$work/mcp.txt" || fail "--mcp does not show the queue: $(cat "$work/mcp.txt")"
+close_window
+trap 'rm -rf "$work"' EXIT
 
 if [[ "$(uname)" == Darwin ]]; then
   echo "== 20 more runs, 4 at a time"

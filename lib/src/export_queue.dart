@@ -26,12 +26,16 @@ enum ExportStatus {
 /// One movie that the [ExportQueue] writes.
 class QueuedExport {
   QueuedExport._({
+    required this.id,
     required this.sourcePath,
     required this.outputPath,
     required this._plan,
     required Duration total,
     this._waitingLabel,
   }) : _progress = EnhanceProgress(position: Duration.zero, total: total);
+
+  /// Tells the exports of this session apart.
+  final int id;
 
   /// The movie that is enhanced.
   final String sourcePath;
@@ -98,6 +102,7 @@ class ExportQueue extends ChangeNotifier {
 
   final _items = <QueuedExport>[];
   QueuedExport? _lastFinished;
+  var _lastId = 0;
   final _writing = <Future<void>>{};
   var _disposed = false;
 
@@ -135,6 +140,7 @@ class ExportQueue extends ChangeNotifier {
     String? waitingLabel,
   }) {
     final export = QueuedExport._(
+      id: ++_lastId,
       sourcePath: sourcePath,
       outputPath: outputPath,
       plan: plan,

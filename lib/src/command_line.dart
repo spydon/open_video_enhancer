@@ -18,6 +18,9 @@ import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/engine/wake_lock.dart';
+import 'package:open_video_enhancer/src/mcp_server.dart';
+import 'package:open_video_enhancer/src/settings_choice.dart';
+import 'package:open_video_enhancer/src/window_mailbox.dart';
 import 'package:path/path.dart' as p;
 
 /// Enhances a movie from the command line with the same pipeline as the
@@ -29,6 +32,8 @@ import 'package:path/path.dart' as p;
 Future<int> runCommandLine(
   List<String> arguments, {
   AppPreferences? preferences,
+  WindowClient? window,
+  Future<String> Function()? version,
 }) async {
   final parser = commandLineParser();
   final ArgResults options;
@@ -43,6 +48,23 @@ Future<int> runCommandLine(
   if (options.flag('help')) {
     stdout.writeln(usage(parser));
     return 0;
+  }
+  if (_talksToWindow(options)) {
+    stdout.encoding = utf8;
+    final client = window ?? WindowClient.standard();
+    if (options.flag('mcp')) {
+      await McpServer(
+        window: client,
+        presets: () => (preferences ?? AppPreferences.standard()).presets,
+        version: await version?.call() ?? 'development',
+      ).serve(stdin, stdout);
+      return 0;
+    }
+    return _askWindow(options, client);
+  }
+  if (options.wasParsed('directory') || options.wasParsed('suffix')) {
+    stderr.writeln('--directory and --suffix only go with --queue.');
+    return 64;
   }
   if (options.rest.length != 1) {
     stderr.writeln(usage(parser));
@@ -75,7 +97,7 @@ Future<int> runCommandLine(
   try {
     chosen = switch ((settingsFile, templateName)) {
       (final String path, _) => settingsFromFile(path),
-      (_, final String name) => template(
+      (_, final String name) => findTemplate(
         name,
         strength: strength,
         motionCompensation: motionCompensation,
@@ -177,7 +199,7 @@ Future<int> runCommandLine(
     );
   }
   try {
-    settings = _withOverrides(settings, options.multiOption('set'));
+    settings = withChanges(settings, changesFrom(options.multiOption('set')));
   } on FormatException catch (error) {
     stderr.writeln(error.message);
     return 64;
@@ -296,6 +318,96 @@ Future<int> runCommandLine(
   }
 }
 
+const _windowFlags = ['queue', 'status', 'pause', 'resume', 'mcp'];
+
+/// Whether [options] are about the queue of the window.
+bool _talksToWindow(ArgResults options) =>
+    _windowFlags.any(options.flag) || options.option('remove') != null;
+
+/// Passes what [options] ask for on to the window and prints the queue it
+/// answers with as JSON.
+Future<int> _askWindow(ArgResults options, WindowClient window) async {
+  final asked = [
+    for (final flag in _windowFlags)
+      if (options.flag(flag)) flag,
+    if (options.option('remove') != null) 'remove',
+  ];
+  if (asked.length > 1) {
+    stderr.writeln('Give only one of ${asked.map((a) => '--$a').join(', ')}.');
+    return 64;
+  }
+  final command = asked.single;
+  final adds = command == 'queue';
+  if (adds == options.rest.isEmpty) {
+    stderr.writeln(
+      adds
+          ? '--queue needs one or more movies.'
+          : '--$command does not take a movie.',
+    );
+    return 64;
+  }
+  final Map<String, Object?> request;
+  try {
+    request = adds
+        ? _queueRequest(options)
+        : {
+            'command': command,
+            if (command == 'remove') 'id': int.parse(options.option('remove')!),
+          };
+  } on FormatException catch (error) {
+    stderr.writeln(error.message);
+    return 64;
+  } on FileSystemException catch (error) {
+    stderr.writeln('Could not read ${error.path}: ${error.message}');
+    return 66;
+  }
+  try {
+    stdout.writeln(
+      const JsonEncoder.withIndent('  ').convert(await window.send(request)),
+    );
+    return 0;
+  } on WindowException catch (error) {
+    stderr.writeln(error.message);
+    return 1;
+  }
+}
+
+Map<String, Object?> _queueRequest(ArgResults options) {
+  for (final flag in ['compare', 'print-command']) {
+    if (options.flag(flag)) {
+      throw FormatException('--$flag does not go with --queue.');
+    }
+  }
+  final settingsFile = options.option('settings');
+  final lut = options.option('lut');
+  final filter = options.option('filter');
+  final filterStrength = options.option('filter-strength');
+  double? seconds(String name) => switch (options.option(name)) {
+    final text? => double.parse(text),
+    null => null,
+  };
+  return {
+    'command': 'queue',
+    'movies': options.rest,
+    'output': ?options.option('output'),
+    'directory': ?options.option('directory'),
+    'suffix': ?options.option('suffix'),
+    'start': ?seconds('start'),
+    'end': ?seconds('end'),
+    ...SettingsChoice(
+      settings: settingsFile == null ? null : settingsFromFile(settingsFile),
+      template: options.option('template'),
+      strength: Strength.values.byName(options.option('strength')!),
+      changes: {
+        ...changesFrom(options.multiOption('set')),
+        if (lut != null) ...{'look': Look.custom.name, 'customLut': lut},
+        'look': ?filter,
+        if (filterStrength != null) 'lookStrength': int.parse(filterStrength),
+      },
+    ).toJson(),
+  };
+}
+
 /// Writes the progress of an export to [sink], a terminal, on one line that
 /// is rewritten in place.
 class ProgressPrinter {
@@ -394,11 +506,53 @@ ArgParser commandLineParser() => ArgParser()
     negatable: false,
     help: 'Prints the ffmpeg command without running it.',
   )
+  ..addSeparator('The queue of the window, which people and programs share:')
+  ..addFlag(
+    'queue',
+    negatable: false,
+    help:
+        'Adds one or more movies to the queue of the window, which is opened '
+        'when it is not, and returns at once. Takes the options above and '
+        'never replaces a file.',
+  )
+  ..addOption(
+    'directory',
+    help: 'The folder --queue writes to. Defaults to that of each movie.',
+    valueHelp: 'folder',
+  )
+  ..addOption(
+    'suffix',
+    help:
+        'What --queue adds to the names of the movies. Defaults to '
+        '$defaultSuffix.',
+    valueHelp: 'text',
+  )
+  ..addFlag(
+    'status',
+    negatable: false,
+    help: 'Prints the queue and its progress as JSON.',
+  )
+  ..addFlag('pause', negatable: false, help: 'Pauses the running export.')
+  ..addFlag('resume', negatable: false, help: 'Resumes the paused export.')
+  ..addOption(
+    'remove',
+    help: 'Removes an export from the queue, which stops it if it runs.',
+    valueHelp: 'id',
+  )
+  ..addFlag(
+    'mcp',
+    negatable: false,
+    help:
+        'Lets an AI assistant use the queue, as a Model Context Protocol '
+        'server on standard input and output.',
+  )
+  ..addSeparator('')
   ..addFlag('help', abbr: 'h', negatable: false, help: 'Shows this help.');
 
 /// How to call the command line, followed by its options.
 String usage(ArgParser parser) =>
-    'Usage: open-video-enhancer [options] <movie>\n\n${parser.usage}';
+    'Usage: open-video-enhancer [options] <movie>\n'
+    '       open-video-enhancer --queue [options] <movies>\n\n${parser.usage}';
 
 /// Where the enhanced version of [input] is written when no output is
 /// given: next to it, with `_enhanced` before its extension.
@@ -413,7 +567,7 @@ String defaultOutputPath(String input, {required VideoCodec? codec}) {
     _ when _containersFor(codec).contains(original) => p.extension(input),
     _ => '.${codec.fileExtension}',
   };
-  return '${p.withoutExtension(input)}_enhanced$extension';
+  return '${p.withoutExtension(input)}$defaultSuffix$extension';
 }
 
 /// The file extensions of the containers that can hold [codec] and the AAC
@@ -459,72 +613,6 @@ EnhanceSettings settingsFromJson(String json, {String source = 'The JSON'}) {
     }
   }
   return EnhanceSettings.fromJson(settings);
-}
-
-/// The settings of the template called [name]: a built-in one, by the name
-/// of its medium or its label, or one of the [saved] presets. Null when
-/// there is none by that name.
-EnhanceSettings? template(
-  String name, {
-  required Strength strength,
-  required bool motionCompensation,
-  List<SavedPreset> saved = const [],
-}) {
-  bool same(String a) => a.trim().toLowerCase() == name.trim().toLowerCase();
-  for (final medium in Medium.values) {
-    if (same(medium.name) || same(medium.label)) {
-      return EnhanceSettings.preset(
-        medium,
-        strength,
-        motionCompensation: motionCompensation,
-      );
-    }
-  }
-  for (final preset in saved) {
-    if (same(preset.name)) {
-      return preset.settings;
-    }
-  }
-  return null;
-}
-
-/// A sentence that lists the templates that can be given.
-String templateNames(List<SavedPreset> saved) => [
-  'Built-in templates: ${Medium.values.map((m) => m.name).join(', ')}.',
-  if (saved.isNotEmpty)
-    'Saved presets: ${saved.map((s) => '"${s.name}"').join(', ')}.',
-].join(' ');
-
-/// Changes [settings] by [overrides] such as `denoise=50`.
-///
-/// Throws a [FormatException] for one that names no setting or gives a value
-/// that the setting can not have.
-EnhanceSettings _withOverrides(
-  EnhanceSettings settings,
-  List<String> overrides,
-) {
-  final before = settings.toJson();
-  final changes = <String, Object?>{};
-  for (final entry in overrides) {
-    final split = entry.indexOf('=');
-    if (split < 0) {
-      throw FormatException('--set takes name=value, not "$entry".');
-    }
-    final name = entry.substring(0, split);
-    if (!before.containsKey(name)) {
-      throw FormatException('There is no setting called "$name".');
-    }
-    final text = entry.substring(split + 1);
-    changes[name] = before[name] is String ? text : _value(text);
-  }
-  final changed = EnhanceSettings.fromJson({...before, ...changes});
-  final after = changed.toJson();
-  for (final MapEntry(key: name, :value) in changes.entries) {
-    if (after[name] != value) {
-      throw FormatException('"$value" is not a value for $name.');
-    }
-  }
-  return changed;
 }
 
 void _describe(
@@ -713,14 +801,6 @@ int? _strengthPercent(String? text) {
 
 String _secondsOf(Duration duration) =>
     (duration.inMilliseconds / 1000).toStringAsFixed(2);
-
-Object? _value(String text) {
-  try {
-    return jsonDecode(text);
-  } on FormatException {
-    return text;
-  }
-}
 
 Duration? _duration(String? seconds) => seconds == null
     ? null
