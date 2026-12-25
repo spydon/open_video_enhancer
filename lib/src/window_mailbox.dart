@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/engine/output_file.dart';
+import 'package:open_video_enhancer/src/windows_process.dart';
 import 'package:path/path.dart' as p;
 
 /// The folder through which other processes of this user ask the window for
@@ -272,6 +273,9 @@ class WindowClient {
       // This process counts as the application too, so without -n macOS
       // would not start another one.
       await Process.run('open', ['-n', bundle]);
+      return;
+    }
+    if (Platform.isWindows && startOutsideJob(executable)) {
       return;
     }
     // What runs inside an AppImage goes away when this process ends.

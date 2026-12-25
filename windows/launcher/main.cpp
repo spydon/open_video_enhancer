@@ -130,12 +130,13 @@ int wmain() {
   startup.hStdError = ::GetStdHandle(STD_ERROR_HANDLE);
 
   // The application ends with the launcher, also when the terminal is closed
-  // or the launcher is stopped from the task manager.
+  // or the launcher is stopped from the task manager. Only the window that
+  // --queue and --mcp open asks to be left out, see windows_process.dart.
   HANDLE job = ::CreateJobObjectW(nullptr, nullptr);
   if (job != nullptr) {
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {};
     limits.BasicLimitInformation.LimitFlags =
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK;
     ::SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits,
                               sizeof(limits));
   }

@@ -17,6 +17,10 @@ USAGE
 
 fail() {
   echo "error: $*" >&2
+  if [[ -n ${GITHUB_ACTIONS:-} ]]; then
+    local message="$*"
+    echo "::error::${message//$'\n'/%0A}"
+  fi
   exit 1
 }
 
@@ -90,22 +94,28 @@ grep -q '^Wrote ' "$work/run.txt" || fail "no line about the written movie"
 status_of_queue() { timeout 60 "$@" --status; }
 echo "== $* --queue tape.mov"
 status_of_queue "$@" | grep -q '"windowOpen": false' || fail "a window is open already, close it first"
-timeout 300 "$@" --queue -t vhs --suffix _queued "$movie" > "$work/queue.txt" 2>&1 || fail "--queue failed: $(cat "$work/queue.txt")"
-window="$(sed -n 's/.*"processId": \([0-9]*\).*/\1/p' "$work/queue.txt")"
-[[ -n $window ]] || fail "--queue does not tell the process of the window: $(cat "$work/queue.txt")"
 close_window() {
+  local window
+  window="$(status_of_queue "$@" 2>/dev/null | sed -n 's/.*"processId": \([0-9]*\).*/\1/p' || true)"
+  [[ -n $window ]] || return 0
   case "$(uname)" in
     Darwin | Linux) kill "$window" 2>/dev/null || true ;;
     *) MSYS_NO_PATHCONV=1 taskkill /F /PID "$window" >/dev/null || true ;;
   esac
 }
-trap 'close_window; rm -rf "$work"' EXIT
+trap 'close_window "$@"; rm -rf "$work"' EXIT
+status=0
+timeout 300 "$@" --queue -t vhs --suffix _queued "$movie" > "$work/queue.txt" 2>&1 || status=$?
+cat "$work/queue.txt"
+[[ $status == 0 ]] || fail "--queue exited with $status: $(cat "$work/queue.txt")"
+grep -q '"processId": [0-9]' "$work/queue.txt" || fail "--queue does not tell the process of the window"
 for _ in $(seq 120); do
   status_of_queue "$@" > "$work/status.txt"
-  if grep -qE '"status": "(done|failed)"' "$work/status.txt"; then break; fi
+  if grep -qE '"status": "(done|failed)"|"windowOpen": false' "$work/status.txt"; then break; fi
   sleep 1
 done
 cat "$work/status.txt"
+grep -q '"windowOpen": true' "$work/status.txt" || fail "the window did not stay open"
 grep -q '"status": "done"' "$work/status.txt" || fail "the window did not export the queued movie"
 [[ -s "$work/tape_queued.mp4" ]] || fail "the queued movie was not written"
 
@@ -116,7 +126,7 @@ printf '%s\n' \
   timeout 60 "$@" --mcp > "$work/mcp.txt" || fail "--mcp exited with an error"
 [[ $(grep -c '^{"jsonrpc":"2.0"' "$work/mcp.txt") == 2 ]] || fail "--mcp did not answer: $(cat "$work/mcp.txt")"
 grep -q 'tape_queued.mp4' "$work/mcp.txt" || fail "--mcp does not show the queue: $(cat "$work/mcp.txt")"
-close_window
+close_window "$@"
 trap 'rm -rf "$work"' EXIT
 
 if [[ "$(uname)" == Darwin ]]; then

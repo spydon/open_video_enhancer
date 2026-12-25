@@ -83,6 +83,7 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           du -sh "$APP" "$APP/Contents/Helpers" "$APP/Contents/Resources"
       - name: Run the command line
+        timeout-minutes: 10
         run: tool/smoke_test_cli.sh "$APP/Contents/Helpers/ffmpeg" "$APP/Contents/MacOS/open_video_enhancer"
       - name: Archive the application bundle
         run: ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/macos-app.zip"
