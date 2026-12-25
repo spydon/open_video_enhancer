@@ -1,9 +1,12 @@
+import 'dart:ui' show AppExitResponse;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:open_video_enhancer/src/app_controller.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
 import 'package:open_video_enhancer/src/file_dialogs.dart';
 import 'package:open_video_enhancer/src/ui/home_page.dart';
 import 'package:open_video_enhancer/src/ui/l10n.dart';
+import 'package:open_video_enhancer/src/ui/quit_dialog.dart';
 import 'package:open_video_enhancer/src/update_check.dart';
 
 class OpenVideoEnhancerApp extends StatefulWidget {
@@ -33,6 +36,45 @@ class _OpenVideoEnhancerAppState extends State<OpenVideoEnhancerApp> {
     _ => null,
   };
 
+  final _navigator = GlobalKey<NavigatorState>();
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onExitRequested: _exit);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  var _asksToQuit = false;
+
+  /// Asks before exports that are not finished are given up, and cleans up
+  /// before the application quits.
+  Future<AppExitResponse> _exit() async {
+    if (_asksToQuit) {
+      return AppExitResponse.cancel;
+    }
+    final context = _navigator.currentContext;
+    if (widget.controller.queue.isBusy && context != null) {
+      _asksToQuit = true;
+      final quits = await showDialog<bool>(
+        context: context,
+        builder: (context) => const QuitDialog(),
+      );
+      _asksToQuit = false;
+      if (quits != true) {
+        return AppExitResponse.cancel;
+      }
+    }
+    await widget.controller.shutDown();
+    return AppExitResponse.exit;
+  }
+
   void _setLanguage(String? language) {
     widget.preferences.language = language;
     setState(() => _language = language);
@@ -42,6 +84,7 @@ class _OpenVideoEnhancerAppState extends State<OpenVideoEnhancerApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Open Video Enhancer',
+      navigatorKey: _navigator,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: .fromSeed(

@@ -29,6 +29,7 @@
   "toolsPlainFormula": "De gewone ffmpeg-formule werkt ook, met een eenvoudigere stabilisatie.",
   "toolsCheckAgain": "Opnieuw controleren",
   "toolsChooseFolder": "Kies de map met ffmpeg",
+  "toolsNotFound": "Daar is geen werkende ffmpeg gevonden",
 
   "navEnhance": "Verbeteren",
   "navQueue": "Wachtrij",
@@ -41,7 +42,6 @@
   "sectionFrame": "Beeldrand",
   "sectionSound": "Geluid",
   "sectionExportFormat": "Exportformaat",
-  "sectionFilter": "Filter",
 
   "noiseLabel": "Ruis",
   "noiseHelp": "Verwijdert ruis die van beeld tot beeld verandert.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Camerabeweging analyseren",
   "progressMeasuringColors": "Kleuren meten",
+  "progressMeasuringSound": "Geluid meten",
   "progressPreparing": "Beelden voorbereiden",
   "progressEnhancing": "Verbeteren",
   "progressPreview": "Voorvertoning renderen",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} gepauzeerd",
   "pausedFileBackground": "{file} op de achtergrond gepauzeerd",
   "openAnotherMeanwhile": "Je kunt intussen een andere video openen",
+  "quitTitle": "Stoppen tijdens het exporteren?",
+  "quitMessage": "Exports die niet klaar zijn, gaan verloren.",
+  "quit": "Stoppen",
+  "keepExporting": "Doorgaan met exporteren",
   "framesPerSecond": "{rate} beelden per seconde",
   "moreInQueue": "{count, plural, one{Nog 1 in de wachtrij} other{Nog {count} in de wachtrij}}",
   "savedFile": "{path} opgeslagen",

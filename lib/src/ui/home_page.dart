@@ -97,26 +97,31 @@ class _HomePageState extends State<HomePage> {
           '.$extension',
       directory: p.dirname(source),
     );
-    if (path != null) {
-      await controller.exportTo(
-        p.extension(path).isEmpty ? '$path.$extension' : path,
-      );
+    if (path == null || !mounted) {
+      return;
     }
+    if (controller.queue.items.isEmpty) {
+      _showsQueue = false;
+    }
+    await controller.exportTo(movieFileName(path, extension));
   }
 
   void _locateTools({String? directory}) {
     final tools = FfmpegTools.locate(preferredDirectory: directory);
-    if (tools != null) {
-      if (directory != null) {
-        preferences.ffmpegDirectory = directory;
-      }
-      controller.useTools(tools);
+    if (tools == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.toolsNotFound)));
+      return;
     }
+    if (directory != null) {
+      preferences.ffmpegDirectory = directory;
+    }
+    controller.useTools(tools);
   }
 
   Future<void> _chooseToolsDirectory() async {
     final directory = await dialogs.pickDirectory();
-    if (directory != null) {
+    if (directory != null && mounted) {
       _locateTools(directory: directory);
     }
   }
@@ -218,7 +223,14 @@ class _HomePageState extends State<HomePage> {
                                     queue: queue,
                                     onReveal: dialogs.reveal,
                                   )
-                                : _editor(),
+                                : _Editor(
+                                    controller: controller,
+                                    dialogs: dialogs,
+                                    onOpen: _open,
+                                    onLocateTools: _locateTools,
+                                    onChooseToolsDirectory:
+                                        _chooseToolsDirectory,
+                                  ),
                           ),
                         ],
                       ),
@@ -246,16 +258,34 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
+}
 
-  Widget _editor() {
+/// The open movie, or what to do while there is none.
+class _Editor extends StatelessWidget {
+  const _Editor({
+    required this.controller,
+    required this.dialogs,
+    required this.onOpen,
+    required this.onLocateTools,
+    required this.onChooseToolsDirectory,
+  });
+
+  final AppController controller;
+  final FileDialogs dialogs;
+  final VoidCallback onOpen;
+  final VoidCallback onLocateTools;
+  final VoidCallback onChooseToolsDirectory;
+
+  @override
+  Widget build(BuildContext context) {
     return !controller.hasTools
         ? MissingToolsView(
-            onRetry: _locateTools,
-            onChooseDirectory: _chooseToolsDirectory,
+            onRetry: onLocateTools,
+            onChooseDirectory: onChooseToolsDirectory,
             bundledFailed: FfmpegTools.hasBundledFfmpeg(),
           )
         : controller.sourcePath == null
-        ? WelcomeView(onOpen: _open)
+        ? WelcomeView(onOpen: onOpen)
         : _Workspace(
             controller: controller,
             onPickLut: () => dialogs.pickLut(label: context.l10n.fileTypeLuts),
@@ -287,7 +317,22 @@ class _Workspace extends StatelessWidget {
         const VerticalDivider(width: 1),
         SizedBox(
           width: _settingsWidth,
-          child: SettingsPanel(controller: controller, onPickLut: onPickLut),
+          // What is measured decides about the settings, so they can only be
+          // changed afterwards.
+          child: ExcludeFocus(
+            excluding: controller.isAnalyzing,
+            child: IgnorePointer(
+              ignoring: controller.isAnalyzing,
+              child: AnimatedOpacity(
+                opacity: controller.isAnalyzing ? 0.5 : 1,
+                duration: const Duration(milliseconds: 200),
+                child: SettingsPanel(
+                  controller: controller,
+                  onPickLut: onPickLut,
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );

@@ -99,6 +99,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get toolsChooseFolder => 'ffmpeg klasörünü seç';
 
   @override
+  String get toolsNotFound => 'Orada çalışan bir ffmpeg bulunamadı';
+
+  @override
   String get navEnhance => 'İyileştir';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Dışa aktarma biçimi';
-
-  @override
-  String get sectionFilter => 'Filtre';
 
   @override
   String get noiseLabel => 'Gürültü';
@@ -815,6 +815,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get progressMeasuringColors => 'Renkler ölçülüyor';
 
   @override
+  String get progressMeasuringSound => 'Ses ölçülüyor';
+
+  @override
   String get progressPreparing => 'Kareler hazırlanıyor';
 
   @override
@@ -946,6 +949,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Bu sırada başka bir video açabilirsiniz';
+
+  @override
+  String get quitTitle => 'Dışa aktarma sürerken çıkılsın mı?';
+
+  @override
+  String get quitMessage => 'Tamamlanmamış dışa aktarmalar kaybolacak.';
+
+  @override
+  String get quit => 'Çık';
+
+  @override
+  String get keepExporting => 'Dışa aktarmaya devam et';
 
   @override
   String framesPerSecond(String rate) {

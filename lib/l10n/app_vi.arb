@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Formula ffmpeg thông thường cũng dùng được, nhưng với cách chống rung đơn giản hơn.",
   "toolsCheckAgain": "Kiểm tra lại",
   "toolsChooseFolder": "Chọn thư mục chứa ffmpeg",
+  "toolsNotFound": "Không tìm thấy ffmpeg hoạt động được ở đó",
 
   "navEnhance": "Cải thiện",
   "navQueue": "Hàng đợi",
@@ -41,7 +42,6 @@
   "sectionFrame": "Khuôn hình",
   "sectionSound": "Âm thanh",
   "sectionExportFormat": "Định dạng xuất",
-  "sectionFilter": "Bộ lọc",
 
   "noiseLabel": "Nhiễu",
   "noiseHelp": "Loại bỏ nhiễu thay đổi theo từng khung hình.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Đang phân tích chuyển động máy quay",
   "progressMeasuringColors": "Đang đo màu sắc",
+  "progressMeasuringSound": "Đang đo âm thanh",
   "progressPreparing": "Đang chuẩn bị khung hình",
   "progressEnhancing": "Đang cải thiện",
   "progressPreview": "Đang tạo bản xem trước",
@@ -310,6 +311,10 @@
   "pausedFile": "Đã tạm dừng {file}",
   "pausedFileBackground": "Đã tạm dừng {file} trong nền",
   "openAnotherMeanwhile": "Trong lúc chờ, bạn có thể mở video khác",
+  "quitTitle": "Thoát khi đang xuất?",
+  "quitMessage": "Các bản xuất chưa hoàn tất sẽ bị mất.",
+  "quit": "Thoát",
+  "keepExporting": "Tiếp tục xuất",
   "framesPerSecond": "{rate} khung hình/giây",
   "moreInQueue": "{count, plural, other{Còn {count} mục nữa trong hàng đợi}}",
   "savedFile": "Đã lưu {path}",

@@ -99,6 +99,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get toolsChooseFolder => 'Alege folderul cu ffmpeg';
 
   @override
+  String get toolsNotFound => 'Nu s-a găsit acolo niciun ffmpeg funcțional';
+
+  @override
   String get navEnhance => 'Îmbunătățire';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Format export';
-
-  @override
-  String get sectionFilter => 'Filtru';
 
   @override
   String get noiseLabel => 'Zgomot';
@@ -818,6 +818,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get progressMeasuringColors => 'Se măsoară culorile';
 
   @override
+  String get progressMeasuringSound => 'Se măsoară sunetul';
+
+  @override
   String get progressPreparing => 'Se pregătesc cadrele';
 
   @override
@@ -949,6 +952,18 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Între timp puteți deschide alt videoclip';
+
+  @override
+  String get quitTitle => 'Ieși în timpul exportului?';
+
+  @override
+  String get quitMessage => 'Exporturile neterminate se vor pierde.';
+
+  @override
+  String get quit => 'Ieși';
+
+  @override
+  String get keepExporting => 'Continuă exportul';
 
   @override
   String framesPerSecond(String rate) {

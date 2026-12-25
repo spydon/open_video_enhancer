@@ -87,4 +87,25 @@ void main() {
       ]);
     });
   });
+
+  test('a damaged file counts as no preferences', () {
+    final directory = Directory.systemTemp.createTempSync('preferences');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File(p.join(directory.path, 'preferences.json'));
+    final preferences = AppPreferences(file);
+    for (final bytes in [
+      '[]'.codeUnits,
+      '{"language":3,"ffmpegDirectory":[],"presets":4}'.codeUnits,
+      '{"presets":[{"name":"a","settings":3},5]}'.codeUnits,
+      const [0xff, 0xfe, 0x00],
+    ]) {
+      file.writeAsBytesSync(bytes);
+      expect(preferences.language, isNull);
+      expect(preferences.ffmpegDirectory, isNull);
+      expect(preferences.presets, isEmpty);
+    }
+    preferences.language = 'sv';
+    expect(preferences.language, 'sv');
+    expect(directory.listSync(), hasLength(1));
+  });
 }

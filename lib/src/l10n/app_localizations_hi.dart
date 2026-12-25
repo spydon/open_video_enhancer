@@ -99,6 +99,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get toolsChooseFolder => 'ffmpeg वाला फ़ोल्डर चुनें';
 
   @override
+  String get toolsNotFound => 'वहाँ कोई काम करने वाला ffmpeg नहीं मिला';
+
+  @override
   String get navEnhance => 'बेहतर करें';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'निर्यात फ़ॉर्मैट';
-
-  @override
-  String get sectionFilter => 'फ़िल्टर';
 
   @override
   String get noiseLabel => 'नॉइज़';
@@ -814,6 +814,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get progressMeasuringColors => 'रंग मापे जा रहे हैं';
 
   @override
+  String get progressMeasuringSound => 'आवाज़ मापी जा रही है';
+
+  @override
   String get progressPreparing => 'फ़्रेम तैयार किए जा रहे हैं';
 
   @override
@@ -945,6 +948,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'इस बीच आप दूसरा वीडियो खोल सकते हैं';
+
+  @override
+  String get quitTitle => 'एक्सपोर्ट के दौरान बंद करें?';
+
+  @override
+  String get quitMessage => 'जो एक्सपोर्ट पूरे नहीं हुए हैं वे खो जाएँगे।';
+
+  @override
+  String get quit => 'बंद करें';
+
+  @override
+  String get keepExporting => 'एक्सपोर्ट जारी रखें';
 
   @override
   String framesPerSecond(String rate) {

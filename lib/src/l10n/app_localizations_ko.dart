@@ -98,6 +98,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get toolsChooseFolder => 'ffmpeg 폴더 선택';
 
   @override
+  String get toolsNotFound => '해당 위치에서 작동하는 ffmpeg를 찾지 못했습니다';
+
+  @override
   String get navEnhance => '보정';
 
   @override
@@ -126,9 +129,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sectionExportFormat => '내보내기 형식';
-
-  @override
-  String get sectionFilter => '필터';
 
   @override
   String get noiseLabel => '노이즈';
@@ -795,6 +795,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get progressMeasuringColors => '색상 측정 중';
 
   @override
+  String get progressMeasuringSound => '오디오 측정 중';
+
+  @override
   String get progressPreparing => '프레임 준비 중';
 
   @override
@@ -925,6 +928,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => '그동안 다른 동영상을 열 수 있습니다';
+
+  @override
+  String get quitTitle => '내보내는 중에 종료할까요?';
+
+  @override
+  String get quitMessage => '완료되지 않은 내보내기는 사라집니다.';
+
+  @override
+  String get quit => '종료';
+
+  @override
+  String get keepExporting => '계속 내보내기';
 
   @override
   String framesPerSecond(String rate) {

@@ -97,6 +97,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get toolsChooseFolder => 'ffmpeg のフォルダを選択';
 
   @override
+  String get toolsNotFound => 'そこに動作する ffmpeg は見つかりませんでした';
+
+  @override
   String get navEnhance => '補正';
 
   @override
@@ -125,9 +128,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sectionExportFormat => '書き出し形式';
-
-  @override
-  String get sectionFilter => 'フィルター';
 
   @override
   String get noiseLabel => 'ノイズ';
@@ -791,6 +791,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get progressMeasuringColors => '色を測定中';
 
   @override
+  String get progressMeasuringSound => '音声を測定中';
+
+  @override
   String get progressPreparing => 'フレームを準備中';
 
   @override
@@ -921,6 +924,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'その間に別の動画を開けます';
+
+  @override
+  String get quitTitle => '書き出し中に終了しますか？';
+
+  @override
+  String get quitMessage => '完了していない書き出しは失われます。';
+
+  @override
+  String get quit => '終了';
+
+  @override
+  String get keepExporting => '書き出しを続ける';
 
   @override
   String framesPerSecond(String rate) {

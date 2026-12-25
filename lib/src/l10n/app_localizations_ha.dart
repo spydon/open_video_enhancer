@@ -99,6 +99,9 @@ class AppLocalizationsHa extends AppLocalizations {
   String get toolsChooseFolder => 'Zaɓi foldar da ke da ffmpeg';
 
   @override
+  String get toolsNotFound => 'Ba a sami ffmpeg mai aiki a wurin ba';
+
+  @override
   String get navEnhance => 'Inganta';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsHa extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Tsarin fitarwa';
-
-  @override
-  String get sectionFilter => 'Filta';
 
   @override
   String get noiseLabel => 'Hayaniya';
@@ -818,6 +818,9 @@ class AppLocalizationsHa extends AppLocalizations {
   String get progressMeasuringColors => 'Ana auna launuka';
 
   @override
+  String get progressMeasuringSound => 'Ana auna sauti';
+
+  @override
   String get progressPreparing => 'Ana shirya firam';
 
   @override
@@ -949,6 +952,18 @@ class AppLocalizationsHa extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Za a iya buɗe wani bidiyo a halin yanzu';
+
+  @override
+  String get quitTitle => 'A rufe yayin fitarwa?';
+
+  @override
+  String get quitMessage => 'Fitarwar da ba a gama ba za ta ɓace.';
+
+  @override
+  String get quit => 'Rufe';
+
+  @override
+  String get keepExporting => 'Ci gaba da fitarwa';
 
   @override
   String framesPerSecond(String rate) {

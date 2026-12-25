@@ -165,7 +165,9 @@ class SettingsPanel extends StatelessWidget {
             ToggleSetting(
               label: l10n.cadenceLabel,
               help: l10n.cadenceHelp,
-              detail: cycle == null
+              detail: controller.isAnalyzing
+                  ? l10n.measuringMovie
+                  : cycle == null
                   ? l10n.cadenceNone
                   : l10n.cadenceFound(cycle),
               value: settings.removeDuplicateFrames,
@@ -308,7 +310,7 @@ class SettingsPanel extends StatelessWidget {
             ),
             AmountSetting(
               label: l10n.trimTopLabel,
-              max: 15,
+              max: EnhanceSettings.mostTrimmed,
               divisions: 30,
               fractionDigits: 1,
               unit: ' %',
@@ -318,7 +320,7 @@ class SettingsPanel extends StatelessWidget {
             AmountSetting(
               label: l10n.trimBottomLabel,
               help: l10n.trimBottomHelp,
-              max: 15,
+              max: EnhanceSettings.mostTrimmed,
               divisions: 30,
               fractionDigits: 1,
               unit: ' %',
@@ -327,7 +329,7 @@ class SettingsPanel extends StatelessWidget {
             ),
             AmountSetting(
               label: l10n.trimLeftLabel,
-              max: 15,
+              max: EnhanceSettings.mostTrimmed,
               divisions: 30,
               fractionDigits: 1,
               unit: ' %',
@@ -336,7 +338,7 @@ class SettingsPanel extends StatelessWidget {
             ),
             AmountSetting(
               label: l10n.trimRightLabel,
-              max: 15,
+              max: EnhanceSettings.mostTrimmed,
               divisions: 30,
               fractionDigits: 1,
               unit: ' %',

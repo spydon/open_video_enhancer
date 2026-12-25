@@ -29,6 +29,7 @@
   "toolsPlainFormula": "기본 ffmpeg 포뮬러도 사용할 수 있지만, 흔들림 보정 방식이 더 단순해집니다.",
   "toolsCheckAgain": "다시 확인",
   "toolsChooseFolder": "ffmpeg 폴더 선택",
+  "toolsNotFound": "해당 위치에서 작동하는 ffmpeg를 찾지 못했습니다",
 
   "navEnhance": "보정",
   "navQueue": "대기열",
@@ -41,7 +42,6 @@
   "sectionFrame": "화면",
   "sectionSound": "오디오",
   "sectionExportFormat": "내보내기 형식",
-  "sectionFilter": "필터",
 
   "noiseLabel": "노이즈",
   "noiseHelp": "프레임마다 달라지는 노이즈를 제거합니다.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "카메라 움직임 분석 중",
   "progressMeasuringColors": "색상 측정 중",
+  "progressMeasuringSound": "오디오 측정 중",
   "progressPreparing": "프레임 준비 중",
   "progressEnhancing": "보정 중",
   "progressPreview": "미리 보기 렌더링 중",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} 일시 정지됨",
   "pausedFileBackground": "백그라운드의 {file} 일시 정지됨",
   "openAnotherMeanwhile": "그동안 다른 동영상을 열 수 있습니다",
+  "quitTitle": "내보내는 중에 종료할까요?",
+  "quitMessage": "완료되지 않은 내보내기는 사라집니다.",
+  "quit": "종료",
+  "keepExporting": "계속 내보내기",
   "framesPerSecond": "초당 {rate}프레임",
   "moreInQueue": "{count, plural, other{대기열에 {count}개 더 있음}}",
   "savedFile": "{path} 저장됨",

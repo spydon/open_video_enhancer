@@ -99,6 +99,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get toolsChooseFolder => 'Выбрать папку с ffmpeg';
 
   @override
+  String get toolsNotFound => 'Рабочий ffmpeg там не найден';
+
+  @override
   String get navEnhance => 'Улучшение';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Формат экспорта';
-
-  @override
-  String get sectionFilter => 'Фильтр';
 
   @override
   String get noiseLabel => 'Шум';
@@ -817,6 +817,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get progressMeasuringColors => 'Измерение цветов';
 
   @override
+  String get progressMeasuringSound => 'Измерение звука';
+
+  @override
   String get progressPreparing => 'Подготовка кадров';
 
   @override
@@ -948,6 +951,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Тем временем можно открыть другое видео';
+
+  @override
+  String get quitTitle => 'Выйти во время экспорта?';
+
+  @override
+  String get quitMessage => 'Незавершённые экспорты будут потеряны.';
+
+  @override
+  String get quit => 'Выйти';
+
+  @override
+  String get keepExporting => 'Продолжить экспорт';
 
   @override
   String framesPerSecond(String rate) {

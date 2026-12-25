@@ -29,6 +29,7 @@
   "toolsPlainFormula": "一般的 ffmpeg 套件也能使用，但防手震效果較簡單。",
   "toolsCheckAgain": "重新檢查",
   "toolsChooseFolder": "選擇 ffmpeg 所在的資料夾",
+  "toolsNotFound": "在該位置找不到可用的 ffmpeg",
 
   "navEnhance": "強化",
   "navQueue": "佇列",
@@ -41,7 +42,6 @@
   "sectionFrame": "畫面邊緣",
   "sectionSound": "聲音",
   "sectionExportFormat": "匯出格式",
-  "sectionFilter": "濾鏡",
 
   "noiseLabel": "雜訊",
   "noiseHelp": "去除每一格都在變化的雜訊。",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "正在分析攝影機移動",
   "progressMeasuringColors": "正在測量色彩",
+  "progressMeasuringSound": "正在測量聲音",
   "progressPreparing": "正在準備影格",
   "progressEnhancing": "正在強化",
   "progressPreview": "正在算繪預覽",
@@ -310,6 +311,10 @@
   "pausedFile": "已暫停 {file}",
   "pausedFileBackground": "已暫停背景匯出的 {file}",
   "openAnotherMeanwhile": "你可以同時開啟其他影片",
+  "quitTitle": "匯出過程中要結束嗎？",
+  "quitMessage": "未完成的匯出將會遺失。",
+  "quit": "結束",
+  "keepExporting": "繼續匯出",
   "framesPerSecond": "每秒 {rate} 格",
   "moreInQueue": "{count, plural, other{佇列中還有 {count} 個}}",
   "savedFile": "已儲存 {path}",

@@ -99,6 +99,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get toolsChooseFolder => 'Valitse ffmpegin kansio';
 
   @override
+  String get toolsNotFound => 'Sieltä ei löytynyt toimivaa ffmpegiä';
+
+  @override
   String get navEnhance => 'Paranna';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Vientimuoto';
-
-  @override
-  String get sectionFilter => 'Suodin';
 
   @override
   String get noiseLabel => 'Kohina';
@@ -816,6 +816,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get progressMeasuringColors => 'Mitataan värejä';
 
   @override
+  String get progressMeasuringSound => 'Mitataan ääntä';
+
+  @override
   String get progressPreparing => 'Valmistellaan kuvia';
 
   @override
@@ -947,6 +950,18 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Voit sillä välin avata toisen videon';
+
+  @override
+  String get quitTitle => 'Lopetetaanko kesken viennin?';
+
+  @override
+  String get quitMessage => 'Keskeneräiset viennit menetetään.';
+
+  @override
+  String get quit => 'Lopeta';
+
+  @override
+  String get keepExporting => 'Jatka vientiä';
 
   @override
   String framesPerSecond(String rate) {

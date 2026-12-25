@@ -13,6 +13,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/engine/hardware_encoder.dart';
 import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/looks.dart';
+import 'package:open_video_enhancer/src/engine/output_file.dart';
 import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -125,11 +126,26 @@ Future<int> runCommandLine(
     stderr.writeln('--start and --end take a number of seconds.');
     return 64;
   }
+  if (range.startOr(Duration.zero).isNegative ||
+      (range.end != null && range.end! <= range.startOr(Duration.zero))) {
+    stderr.writeln(
+      '--end has to come after --start, which can not be below 0.',
+    );
+    return 64;
+  }
   final analyzer = VideoAnalyzer(tools);
   final VideoAnalysis analysis;
   stdout.writeln('Analyzing ${p.basename(input)}...');
   try {
     final info = await analyzer.probe(input);
+    if (range.start case final start?
+        when info.duration > Duration.zero && start >= info.duration) {
+      stderr.writeln(
+        '--start is past the end of the movie, which is '
+        '${info.duration.inSeconds} seconds long.',
+      );
+      return 64;
+    }
     final analyzed = analyzer.analyzePictures(info, range: range);
     final (pictures, sound) = await (
       analyzed,
@@ -160,7 +176,13 @@ Future<int> runCommandLine(
       motionCompensation: motionCompensation,
     );
   }
-  settings = _withOverrides(settings, options.multiOption('set')).copyWith(
+  try {
+    settings = _withOverrides(settings, options.multiOption('set'));
+  } on FormatException catch (error) {
+    stderr.writeln(error.message);
+    return 64;
+  }
+  settings = settings.copyWith(
     look: lut != null
         ? Look.custom
         : lookName == null
@@ -210,20 +232,23 @@ Future<int> runCommandLine(
   final output =
       options.option('output') ??
       defaultOutputPath(input, codec: compare ? null : settings.codec);
-  if (p.equals(p.absolute(output), p.absolute(input))) {
+  if (isSameFile(output, input)) {
     stderr.writeln('The output can not be the input movie itself.');
     return 64;
   }
+  final printsCommand = options.flag('print-command');
+  final partial = PartialFile.nextTo(output);
+  final writtenPath = printsCommand ? output : partial.path;
   final plan = compare
       ? builder.previewClipPlan(
           position: range.startOr(Duration.zero),
           length: builder.sourceDuration,
-          outputPath: output,
+          outputPath: writtenPath,
           disposable: false,
         )
-      : builder.exportPlan(output);
+      : builder.exportPlan(writtenPath);
 
-  if (options.flag('print-command')) {
+  if (printsCommand) {
     _printCommands(plan, tools);
     return 0;
   }
@@ -232,7 +257,11 @@ Future<int> runCommandLine(
   final wakeLock = WakeLock.ofThisComputer();
   unawaited(wakeLock.hold());
   final run = await FfmpegRunner(tools).run(plan);
-  final interrupt = ProcessSignal.sigint.watch().listen((_) => run.cancel());
+  final interrupts = [
+    ProcessSignal.sigint,
+    // Windows has no such signal.
+    if (!Platform.isWindows) ProcessSignal.sigterm,
+  ].map((signal) => signal.watch().listen((_) => run.cancel())).toList();
   // Progress is only for a person watching a terminal. Written to a file
   // or read by another program, the output has no progress lines.
   final progress = ProgressPrinter(stdout);
@@ -241,22 +270,27 @@ Future<int> runCommandLine(
       : null;
   try {
     await run.done;
+    partial.complete();
     progress.finish();
     stdout.writeln('Wrote $output in ${stopwatch.elapsed.inSeconds} seconds');
     return 0;
   } on FfmpegCancelledException {
     progress.finish();
     stderr.writeln('Cancelled.');
-    _deletePartial(output);
+    partial.delete();
     return 130;
+  } on UnplacedMovieException catch (error) {
+    progress.finish();
+    stderr.writeln(error);
+    return 1;
   } on Exception catch (error) {
     progress.finish();
     stderr.writeln(error);
-    _deletePartial(output);
+    partial.delete();
     return 1;
   } finally {
     await printer?.cancel();
-    await interrupt.cancel();
+    await [for (final interrupt in interrupts) interrupt.cancel()].wait;
     await wakeLock.release();
   }
 }
@@ -409,11 +443,21 @@ EnhanceSettings settingsFromJson(String json, {String source = 'The JSON'}) {
     final Map<String, Object?> settings => settings,
     _ => throw FormatException('$source does not hold an object of settings.'),
   };
-  try {
-    return EnhanceSettings.fromJson(settings);
-  } on TypeError catch (error) {
-    throw FormatException('$source has a setting of the wrong type: $error');
+  for (final MapEntry(key: name, value: standard)
+      in const EnhanceSettings().toJson().entries) {
+    final fits = switch ((standard, settings[name])) {
+      (_, null) || (num(), num()) || (bool(), bool()) => true,
+      (String(), String()) => true,
+      _ => false,
+    };
+    if (!fits) {
+      throw FormatException(
+        '$source has a setting of the wrong type: $name can not be '
+        '"${settings[name]}".',
+      );
+    }
   }
+  return EnhanceSettings.fromJson(settings);
 }
 
 /// The settings of the template called [name]: a built-in one, by the name
@@ -450,18 +494,36 @@ String templateNames(List<SavedPreset> saved) => [
     'Saved presets: ${saved.map((s) => '"${s.name}"').join(', ')}.',
 ].join(' ');
 
+/// Changes [settings] by [overrides] such as `denoise=50`.
+///
+/// Throws a [FormatException] for one that names no setting or gives a value
+/// that the setting can not have.
 EnhanceSettings _withOverrides(
   EnhanceSettings settings,
   List<String> overrides,
 ) {
-  if (overrides.isEmpty) {
-    return settings;
+  final before = settings.toJson();
+  final changes = <String, Object?>{};
+  for (final entry in overrides) {
+    final split = entry.indexOf('=');
+    if (split < 0) {
+      throw FormatException('--set takes name=value, not "$entry".');
+    }
+    final name = entry.substring(0, split);
+    if (!before.containsKey(name)) {
+      throw FormatException('There is no setting called "$name".');
+    }
+    final text = entry.substring(split + 1);
+    changes[name] = before[name] is String ? text : _value(text);
   }
-  return EnhanceSettings.fromJson({
-    ...settings.toJson(),
-    for (final entry in overrides)
-      if (entry.split('=') case [final name, final value]) name: _value(value),
-  });
+  final changed = EnhanceSettings.fromJson({...before, ...changes});
+  final after = changed.toJson();
+  for (final MapEntry(key: name, :value) in changes.entries) {
+    if (after[name] != value) {
+      throw FormatException('"$value" is not a value for $name.');
+    }
+  }
+  return changed;
 }
 
 void _describe(
@@ -650,14 +712,6 @@ int? _strengthPercent(String? text) {
 
 String _secondsOf(Duration duration) =>
     (duration.inMilliseconds / 1000).toStringAsFixed(2);
-
-void _deletePartial(String path) {
-  try {
-    File(path).deleteSync();
-  } on FileSystemException {
-    // Nothing was written.
-  }
-}
 
 Object? _value(String text) {
   try {

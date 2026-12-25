@@ -99,6 +99,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get toolsChooseFolder => 'ffmpeg-এর ফোল্ডার বেছে নিন';
 
   @override
+  String get toolsNotFound => 'সেখানে কোনো কার্যকর ffmpeg পাওয়া যায়নি';
+
+  @override
   String get navEnhance => 'উন্নত করুন';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'রপ্তানি ফরম্যাট';
-
-  @override
-  String get sectionFilter => 'ফিল্টার';
 
   @override
   String get noiseLabel => 'নয়েজ';
@@ -811,6 +811,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get progressMeasuringColors => 'রং মাপা হচ্ছে';
 
   @override
+  String get progressMeasuringSound => 'শব্দ মাপা হচ্ছে';
+
+  @override
   String get progressPreparing => 'ফ্রেম প্রস্তুত হচ্ছে';
 
   @override
@@ -942,6 +945,18 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'এর মধ্যে আপনি আরেকটি ভিডিও খুলতে পারেন';
+
+  @override
+  String get quitTitle => 'এক্সপোর্ট চলার সময় বন্ধ করবেন?';
+
+  @override
+  String get quitMessage => 'যেসব এক্সপোর্ট শেষ হয়নি সেগুলো হারিয়ে যাবে।';
+
+  @override
+  String get quit => 'বন্ধ করুন';
+
+  @override
+  String get keepExporting => 'এক্সপোর্ট চালিয়ে যান';
 
   @override
   String framesPerSecond(String rate) {

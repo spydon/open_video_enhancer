@@ -29,6 +29,7 @@
   "toolsPlainFormula": "La fórmula ffmpeg normal també funciona, amb una estabilització més senzilla.",
   "toolsCheckAgain": "Torna a comprovar",
   "toolsChooseFolder": "Tria la carpeta d'ffmpeg",
+  "toolsNotFound": "No s'hi ha trobat cap ffmpeg que funcioni",
 
   "navEnhance": "Millora",
   "navQueue": "Cua",
@@ -41,7 +42,6 @@
   "sectionFrame": "Enquadrament",
   "sectionSound": "So",
   "sectionExportFormat": "Format d'exportació",
-  "sectionFilter": "Filtre",
 
   "noiseLabel": "Soroll",
   "noiseHelp": "Elimina el soroll que canvia d'un fotograma a l'altre.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "S'està analitzant el moviment de la càmera",
   "progressMeasuringColors": "S'estan mesurant els colors",
+  "progressMeasuringSound": "S'està mesurant el so",
   "progressPreparing": "S'estan preparant els fotogrames",
   "progressEnhancing": "S'està millorant",
   "progressPreview": "S'està generant la previsualització",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} en pausa",
   "pausedFileBackground": "{file} en pausa en segon pla",
   "openAnotherMeanwhile": "Mentrestant, podeu obrir un altre vídeo",
+  "quitTitle": "Vols sortir mentre s'exporta?",
+  "quitMessage": "Les exportacions que no hagin acabat es perdran.",
+  "quit": "Surt",
+  "keepExporting": "Continua exportant",
   "framesPerSecond": "{rate} fotogrames per segon",
   "moreInQueue": "{count, plural, one{1 més a la cua} other{{count} més a la cua}}",
   "savedFile": "S'ha desat {path}",

@@ -37,8 +37,8 @@ void main() {
       sourcePath: '/movies/tape.mov',
       outputPath: outputPath,
       total: total,
-      plan: () async => FfmpegPlan.single(
-        FfmpegStep(label: 'Export', arguments: [outputPath], duration: total),
+      plan: (path) async => FfmpegPlan.single(
+        FfmpegStep(label: 'Export', arguments: [path], duration: total),
       ),
     );
   }

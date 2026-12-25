@@ -62,6 +62,9 @@ class FakeAnalyzer implements VideoAnalyzer {
 
   VideoAnalysis analysis;
   Exception? failure;
+
+  /// When set, [analyzePictures] throws it.
+  Error? picturesError;
   final ranges = <TimeRange>[];
 
   /// When set, [analyzePictures] waits for it before it returns.
@@ -91,6 +94,9 @@ class FakeAnalyzer implements VideoAnalyzer {
     List<Stretch>? blueScreens,
   }) async {
     ranges.add(range);
+    if (picturesError case final error?) {
+      throw error;
+    }
     if (picturesGate case final gate?) {
       await gate.future;
     }

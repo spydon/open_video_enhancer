@@ -1,6 +1,22 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:path/path.dart' as p;
+
+/// [path] with the [extension] of a movie, unless it has the one of a movie
+/// already. The dialog did not ask about replacing a file whose name only
+/// comes about here, so such a name is numbered instead.
+String movieFileName(String path, String extension) {
+  const containers = {'.mp4', '.m4v', '.mov', '.mkv'};
+  if (containers.contains(p.extension(path).toLowerCase())) {
+    return path;
+  }
+  var name = '$path.$extension';
+  for (var number = 2; File(name).existsSync(); number++) {
+    name = '$path $number.$extension';
+  }
+  return name;
+}
 
 /// The native dialogs the application opens.
 class FileDialogs {

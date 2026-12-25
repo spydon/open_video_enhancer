@@ -62,7 +62,12 @@ class AmountSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sign = min < 0 && value > 0 ? '+' : '';
+    final l10n = context.l10n;
+    String describe(double value) {
+      final sign = min < 0 && value > 0 ? '+' : '';
+      return '$sign${formatFixed(l10n, value, fractionDigits)}$unit';
+    }
+
     return _SettingRow(
       label: label,
       help: help,
@@ -75,15 +80,18 @@ class AmountSetting extends StatelessWidget {
               max: max,
               divisions: divisions ?? (max - min).round(),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              semanticFormatterCallback: describe,
               onChanged: enabled ? onChanged : null,
             ),
           ),
           SizedBox(
             width: 44,
-            child: Text(
-              '$sign${formatFixed(context.l10n, value, fractionDigits)}$unit',
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.bodySmall,
+            child: ExcludeSemantics(
+              child: Text(
+                describe(value),
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           ),
         ],
@@ -231,20 +239,25 @@ class _SettingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 40),
-      child: Row(
-        children: [
-          SizedBox(
-            width: _labelWidth,
-            child: Tooltip(
-              message: help ?? '',
-              waitDuration: const Duration(milliseconds: 400),
-              child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+    return MergeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Row(
+          children: [
+            SizedBox(
+              width: _labelWidth,
+              child: Tooltip(
+                message: help ?? '',
+                waitDuration: const Duration(milliseconds: 400),
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
             ),
-          ),
-          Expanded(child: child),
-        ],
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }

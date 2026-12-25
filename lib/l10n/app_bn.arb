@@ -29,6 +29,7 @@
   "toolsPlainFormula": "সাধারণ ffmpeg ফর্মুলাও কাজ করে, তবে সহজতর স্থিরীকরণ সহ।",
   "toolsCheckAgain": "আবার দেখুন",
   "toolsChooseFolder": "ffmpeg-এর ফোল্ডার বেছে নিন",
+  "toolsNotFound": "সেখানে কোনো কার্যকর ffmpeg পাওয়া যায়নি",
 
   "navEnhance": "উন্নত করুন",
   "navQueue": "সারি",
@@ -41,7 +42,6 @@
   "sectionFrame": "প্রান্ত",
   "sectionSound": "শব্দ",
   "sectionExportFormat": "রপ্তানি ফরম্যাট",
-  "sectionFilter": "ফিল্টার",
 
   "noiseLabel": "নয়েজ",
   "noiseHelp": "যে নয়েজ প্রতি ফ্রেমে বদলায় তা সরিয়ে দেয়।",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "ক্যামেরার নড়াচড়া বিশ্লেষণ",
   "progressMeasuringColors": "রং মাপা হচ্ছে",
+  "progressMeasuringSound": "শব্দ মাপা হচ্ছে",
   "progressPreparing": "ফ্রেম প্রস্তুত হচ্ছে",
   "progressEnhancing": "উন্নত করা হচ্ছে",
   "progressPreview": "প্রিভিউ রেন্ডার হচ্ছে",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} বিরতিতে",
   "pausedFileBackground": "{file} ব্যাকগ্রাউন্ডে বিরতিতে",
   "openAnotherMeanwhile": "এর মধ্যে আপনি আরেকটি ভিডিও খুলতে পারেন",
+  "quitTitle": "এক্সপোর্ট চলার সময় বন্ধ করবেন?",
+  "quitMessage": "যেসব এক্সপোর্ট শেষ হয়নি সেগুলো হারিয়ে যাবে।",
+  "quit": "বন্ধ করুন",
+  "keepExporting": "এক্সপোর্ট চালিয়ে যান",
   "framesPerSecond": "প্রতি সেকেন্ডে {rate} ফ্রেম",
   "moreInQueue": "{count, plural, one{সারিতে আরও {count}টি} other{সারিতে আরও {count}টি}}",
   "savedFile": "{path} সংরক্ষিত হয়েছে",

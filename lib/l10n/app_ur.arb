@@ -29,6 +29,7 @@
   "toolsPlainFormula": "سادہ ffmpeg فارمولا بھی کام کرتا ہے، لیکن اس میں استحکام سادہ ہوتا ہے۔",
   "toolsCheckAgain": "دوبارہ چیک کریں",
   "toolsChooseFolder": "ffmpeg والا فولڈر منتخب کریں",
+  "toolsNotFound": "وہاں کوئی کام کرنے والا ffmpeg نہیں ملا",
 
   "navEnhance": "بہتر کریں",
   "navQueue": "قطار",
@@ -41,7 +42,6 @@
   "sectionFrame": "کنارے",
   "sectionSound": "آواز",
   "sectionExportFormat": "برآمد کا فارمیٹ",
-  "sectionFilter": "فلٹر",
 
   "noiseLabel": "نوائز",
   "noiseHelp": "ہر فریم میں بدلنے والا نوائز ہٹاتا ہے۔",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "کیمرے کی حرکت کا تجزیہ",
   "progressMeasuringColors": "رنگ ناپے جا رہے ہیں",
+  "progressMeasuringSound": "آواز ناپی جا رہی ہے",
   "progressPreparing": "فریمز تیار ہو رہے ہیں",
   "progressEnhancing": "بہتر کیا جا رہا ہے",
   "progressPreview": "پیش منظر رینڈر ہو رہا ہے",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} رکی ہوئی ہے",
   "pausedFileBackground": "{file} پس منظر میں رکی ہوئی ہے",
   "openAnotherMeanwhile": "اس دوران آپ دوسری ویڈیو کھول سکتے ہیں",
+  "quitTitle": "ایکسپورٹ کے دوران بند کریں؟",
+  "quitMessage": "جو ایکسپورٹ مکمل نہیں ہوئے وہ ضائع ہو جائیں گے۔",
+  "quit": "بند کریں",
+  "keepExporting": "ایکسپورٹ جاری رکھیں",
   "framesPerSecond": "{rate} فریم فی سیکنڈ",
   "moreInQueue": "{count, plural, one{قطار میں 1 اور} other{قطار میں {count} اور}}",
   "savedFile": "{path} محفوظ ہو گئی",

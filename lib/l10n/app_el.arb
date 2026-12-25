@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Λειτουργεί και η απλή formula ffmpeg, με απλούστερη σταθεροποίηση.",
   "toolsCheckAgain": "Νέος έλεγχος",
   "toolsChooseFolder": "Επιλογή φακέλου του ffmpeg",
+  "toolsNotFound": "Δεν βρέθηκε εκεί ffmpeg που να λειτουργεί",
 
   "navEnhance": "Βελτίωση",
   "navQueue": "Ουρά",
@@ -41,7 +42,6 @@
   "sectionFrame": "Κάδρο",
   "sectionSound": "Ήχος",
   "sectionExportFormat": "Μορφή εξαγωγής",
-  "sectionFilter": "Φίλτρο",
 
   "noiseLabel": "Θόρυβος",
   "noiseHelp": "Αφαιρεί τον θόρυβο που αλλάζει από καρέ σε καρέ.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Ανάλυση της κίνησης της κάμερας",
   "progressMeasuringColors": "Μέτρηση των χρωμάτων",
+  "progressMeasuringSound": "Μέτρηση του ήχου",
   "progressPreparing": "Προετοιμασία των καρέ",
   "progressEnhancing": "Βελτίωση",
   "progressPreview": "Απόδοση της προεπισκόπησης",
@@ -310,6 +311,10 @@
   "pausedFile": "Σε παύση: {file}",
   "pausedFileBackground": "Σε παύση στο παρασκήνιο: {file}",
   "openAnotherMeanwhile": "Στο μεταξύ μπορείτε να ανοίξετε άλλο βίντεο",
+  "quitTitle": "Έξοδος κατά την εξαγωγή;",
+  "quitMessage": "Οι εξαγωγές που δεν έχουν ολοκληρωθεί θα χαθούν.",
+  "quit": "Έξοδος",
+  "keepExporting": "Συνέχεια εξαγωγής",
   "framesPerSecond": "{rate} καρέ ανά δευτερόλεπτο",
   "moreInQueue": "{count, plural, one{1 ακόμη στην ουρά} other{{count} ακόμη στην ουρά}}",
   "savedFile": "Αποθηκεύτηκε: {path}",

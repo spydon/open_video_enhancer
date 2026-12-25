@@ -99,6 +99,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get toolsChooseFolder => 'בחירת התיקייה של ffmpeg';
 
   @override
+  String get toolsNotFound => 'לא נמצא שם ffmpeg תקין';
+
+  @override
   String get navEnhance => 'שיפור';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'פורמט ייצוא';
-
-  @override
-  String get sectionFilter => 'פילטר';
 
   @override
   String get noiseLabel => 'רעש';
@@ -810,6 +810,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get progressMeasuringColors => 'מדידת הצבעים';
 
   @override
+  String get progressMeasuringSound => 'מדידת השמע';
+
+  @override
   String get progressPreparing => 'הכנת הפריימים';
 
   @override
@@ -941,6 +944,18 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'בינתיים אפשר לפתוח סרטון נוסף';
+
+  @override
+  String get quitTitle => 'לצאת במהלך הייצוא?';
+
+  @override
+  String get quitMessage => 'ייצואים שלא הסתיימו יאבדו.';
+
+  @override
+  String get quit => 'יציאה';
+
+  @override
+  String get keepExporting => 'המשך הייצוא';
 
   @override
   String framesPerSecond(String rate) {

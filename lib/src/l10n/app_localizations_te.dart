@@ -99,6 +99,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get toolsChooseFolder => 'ffmpeg ఉన్న ఫోల్డర్‌ను ఎంచుకోండి';
 
   @override
+  String get toolsNotFound => 'అక్కడ పనిచేసే ffmpeg కనబడలేదు';
+
+  @override
   String get navEnhance => 'మెరుగుపరచు';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'ఎగుమతి ఫార్మాట్';
-
-  @override
-  String get sectionFilter => 'ఫిల్టర్';
 
   @override
   String get noiseLabel => 'నాయిస్';
@@ -816,6 +816,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get progressMeasuringColors => 'రంగులను కొలుస్తోంది';
 
   @override
+  String get progressMeasuringSound => 'ధ్వనిని కొలుస్తోంది';
+
+  @override
   String get progressPreparing => 'ఫ్రేమ్‌లను సిద్ధం చేస్తోంది';
 
   @override
@@ -947,6 +950,18 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'ఈలోగా మీరు మరో వీడియోను తెరవవచ్చు';
+
+  @override
+  String get quitTitle => 'ఎగుమతి జరుగుతుండగా మూసివేయాలా?';
+
+  @override
+  String get quitMessage => 'పూర్తికాని ఎగుమతులు పోతాయి.';
+
+  @override
+  String get quit => 'మూసివేయి';
+
+  @override
+  String get keepExporting => 'ఎగుమతి కొనసాగించు';
 
   @override
   String framesPerSecond(String rate) {

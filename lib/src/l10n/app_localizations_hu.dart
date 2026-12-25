@@ -99,6 +99,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get toolsChooseFolder => 'Az ffmpeg mappájának kiválasztása';
 
   @override
+  String get toolsNotFound => 'Ott nem található működő ffmpeg';
+
+  @override
   String get navEnhance => 'Javítás';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Exportformátum';
-
-  @override
-  String get sectionFilter => 'Szűrő';
 
   @override
   String get noiseLabel => 'Zaj';
@@ -815,6 +815,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get progressMeasuringColors => 'Színek mérése';
 
   @override
+  String get progressMeasuringSound => 'Hang mérése';
+
+  @override
   String get progressPreparing => 'Képkockák előkészítése';
 
   @override
@@ -946,6 +949,18 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Közben megnyithat egy másik videót';
+
+  @override
+  String get quitTitle => 'Kilép exportálás közben?';
+
+  @override
+  String get quitMessage => 'A be nem fejezett exportálások elvesznek.';
+
+  @override
+  String get quit => 'Kilépés';
+
+  @override
+  String get keepExporting => 'Exportálás folytatása';
 
   @override
   String framesPerSecond(String rate) {

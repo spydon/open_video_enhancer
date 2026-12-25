@@ -33,6 +33,8 @@ class TimelineBar extends StatelessWidget {
                 child: Slider(
                   value: position.inMilliseconds.toDouble().clamp(0, last),
                   max: math.max(last, 1),
+                  semanticFormatterCallback: (value) =>
+                      formatDuration(Duration(milliseconds: value.round())),
                   onChanged: (value) =>
                       controller.seek(Duration(milliseconds: value.round())),
                 ),
@@ -40,76 +42,84 @@ class TimelineBar extends StatelessWidget {
               Text(formatDuration(duration)),
             ],
           ),
-          Row(
-            spacing: 8,
-            children: [
-              _Limited(
-                maxWidth: 220,
-                child: controller.clip == null
-                    ? FilledButton.tonalIcon(
-                        onPressed: isRenderingClip
-                            ? null
-                            : controller.renderClip,
-                        icon: const Icon(Icons.play_arrow),
-                        label: _Label(
-                          l10n.playPreview(
-                            controller.previewClipLength.inSeconds,
+          LayoutBuilder(
+            builder: (context, constraints) => Row(
+              spacing: 8,
+              children: [
+                _Limited(
+                  maxWidth: math.min(220, constraints.maxWidth * 0.33),
+                  child: controller.clip == null
+                      ? FilledButton.tonalIcon(
+                          onPressed:
+                              isRenderingClip || controller.isMeasuringRange
+                              ? null
+                              : controller.renderClip,
+                          icon: const Icon(Icons.play_arrow),
+                          label: _Label(
+                            l10n.playPreview(
+                              controller.previewClipLength.inSeconds,
+                            ),
                           ),
+                        )
+                      : FilledButton.tonalIcon(
+                          onPressed: controller.closeClip,
+                          icon: const Icon(Icons.image_outlined),
+                          label: _Label(l10n.backToStillFrame),
                         ),
-                      )
-                    : FilledButton.tonalIcon(
-                        onPressed: controller.closeClip,
-                        icon: const Icon(Icons.image_outlined),
-                        label: _Label(l10n.backToStillFrame),
+                ),
+                Expanded(
+                  child: Text(
+                    range.isEmpty
+                        ? l10n.exportingWholeMovie
+                        : l10n.exportingRange(
+                            formatDuration(range.startOr(Duration.zero)),
+                            formatDuration(range.end ?? duration),
+                          ),
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                _Limited(
+                  maxWidth: math.min(150, constraints.maxWidth * 0.22),
+                  child: OutlinedButton(
+                    onPressed: () => controller.setRange(
+                      TimeRange(
+                        start: position,
+                        end: range.end != null && range.end! > position
+                            ? range.end
+                            : null,
                       ),
-              ),
-              Expanded(
-                child: Text(
-                  range.isEmpty
-                      ? l10n.exportingWholeMovie
-                      : l10n.exportingRange(
-                          formatDuration(range.startOr(Duration.zero)),
-                          formatDuration(range.end ?? duration),
-                        ),
-                  textAlign: TextAlign.end,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              _Limited(
-                child: OutlinedButton(
-                  onPressed: () => controller.setRange(
-                    TimeRange(
-                      start: position,
-                      end: range.end != null && range.end! > position
-                          ? range.end
-                          : null,
                     ),
+                    child: _Label(l10n.startHere),
                   ),
-                  child: _Label(l10n.startHere),
                 ),
-              ),
-              _Limited(
-                child: OutlinedButton(
-                  onPressed: () => controller.setRange(
-                    TimeRange(
-                      start: range.start != null && range.start! < position
-                          ? range.start
-                          : null,
-                      end: position,
-                    ),
+                _Limited(
+                  maxWidth: math.min(150, constraints.maxWidth * 0.22),
+                  child: OutlinedButton(
+                    onPressed: position == Duration.zero
+                        ? null
+                        : () => controller.setRange(
+                            TimeRange(
+                              start:
+                                  range.start != null && range.start! < position
+                                  ? range.start
+                                  : null,
+                              end: position,
+                            ),
+                          ),
+                    child: _Label(l10n.endHere),
                   ),
-                  child: _Label(l10n.endHere),
                 ),
-              ),
-              IconButton(
-                tooltip: l10n.exportWholeMovie,
-                onPressed: range.isEmpty
-                    ? null
-                    : () => controller.setRange(const TimeRange()),
-                icon: const Icon(Icons.clear),
-              ),
-            ],
+                IconButton(
+                  tooltip: l10n.exportWholeMovie,
+                  onPressed: range.isEmpty
+                      ? null
+                      : () => controller.setRange(const TimeRange()),
+                  icon: const Icon(Icons.clear),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -120,7 +130,7 @@ class TimelineBar extends StatelessWidget {
 /// Keeps a button from taking more than [maxWidth], so that long
 /// translations shorten its label instead of overflowing the row.
 class _Limited extends StatelessWidget {
-  const _Limited({required this.child, this.maxWidth = 150});
+  const _Limited({required this.maxWidth, required this.child});
 
   final double maxWidth;
   final Widget child;

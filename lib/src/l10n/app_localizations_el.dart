@@ -99,6 +99,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get toolsChooseFolder => 'Επιλογή φακέλου του ffmpeg';
 
   @override
+  String get toolsNotFound => 'Δεν βρέθηκε εκεί ffmpeg που να λειτουργεί';
+
+  @override
   String get navEnhance => 'Βελτίωση';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Μορφή εξαγωγής';
-
-  @override
-  String get sectionFilter => 'Φίλτρο';
 
   @override
   String get noiseLabel => 'Θόρυβος';
@@ -818,6 +818,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get progressMeasuringColors => 'Μέτρηση των χρωμάτων';
 
   @override
+  String get progressMeasuringSound => 'Μέτρηση του ήχου';
+
+  @override
   String get progressPreparing => 'Προετοιμασία των καρέ';
 
   @override
@@ -950,6 +953,18 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get openAnotherMeanwhile =>
       'Στο μεταξύ μπορείτε να ανοίξετε άλλο βίντεο';
+
+  @override
+  String get quitTitle => 'Έξοδος κατά την εξαγωγή;';
+
+  @override
+  String get quitMessage => 'Οι εξαγωγές που δεν έχουν ολοκληρωθεί θα χαθούν.';
+
+  @override
+  String get quit => 'Έξοδος';
+
+  @override
+  String get keepExporting => 'Συνέχεια εξαγωγής';
 
   @override
   String framesPerSecond(String rate) {

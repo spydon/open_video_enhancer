@@ -29,6 +29,7 @@
   "toolsPlainFormula": "สูตร ffmpeg แบบธรรมดาก็ใช้ได้ แต่การกันสั่นจะเรียบง่ายกว่า",
   "toolsCheckAgain": "ตรวจสอบอีกครั้ง",
   "toolsChooseFolder": "เลือกโฟลเดอร์ที่มี ffmpeg",
+  "toolsNotFound": "ไม่พบ ffmpeg ที่ใช้งานได้ที่นั่น",
 
   "navEnhance": "ปรับปรุง",
   "navQueue": "คิว",
@@ -41,7 +42,6 @@
   "sectionFrame": "ขอบภาพ",
   "sectionSound": "เสียง",
   "sectionExportFormat": "รูปแบบส่งออก",
-  "sectionFilter": "ฟิลเตอร์",
 
   "noiseLabel": "นอยส์",
   "noiseHelp": "ลบนอยส์ที่เปลี่ยนไปในแต่ละเฟรม",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "กำลังวิเคราะห์การเคลื่อนไหวของกล้อง",
   "progressMeasuringColors": "กำลังวัดสี",
+  "progressMeasuringSound": "กำลังวัดเสียง",
   "progressPreparing": "กำลังเตรียมเฟรม",
   "progressEnhancing": "กำลังปรับปรุง",
   "progressPreview": "กำลังเรนเดอร์ตัวอย่าง",
@@ -310,6 +311,10 @@
   "pausedFile": "หยุด {file} ชั่วคราว",
   "pausedFileBackground": "หยุด {file} ในเบื้องหลังชั่วคราว",
   "openAnotherMeanwhile": "ระหว่างนี้คุณสามารถเปิดวิดีโออื่นได้",
+  "quitTitle": "ออกขณะกำลังส่งออกหรือไม่",
+  "quitMessage": "การส่งออกที่ยังไม่เสร็จจะสูญหาย",
+  "quit": "ออก",
+  "keepExporting": "ส่งออกต่อ",
   "framesPerSecond": "{rate} เฟรมต่อวินาที",
   "moreInQueue": "{count, plural, other{อีก {count} รายการในคิว}}",
   "savedFile": "บันทึก {path} แล้ว",

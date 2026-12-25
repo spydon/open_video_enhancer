@@ -99,6 +99,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get toolsChooseFolder => 'Vybrat složku s ffmpeg';
 
   @override
+  String get toolsNotFound => 'Nebyl tam nalezen žádný funkční ffmpeg';
+
+  @override
   String get navEnhance => 'Vylepšit';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Formát exportu';
-
-  @override
-  String get sectionFilter => 'Filtr';
 
   @override
   String get noiseLabel => 'Šum';
@@ -811,6 +811,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get progressMeasuringColors => 'Měření barev';
 
   @override
+  String get progressMeasuringSound => 'Měření zvuku';
+
+  @override
   String get progressPreparing => 'Příprava snímků';
 
   @override
@@ -942,6 +945,18 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Mezitím můžete otevřít další video';
+
+  @override
+  String get quitTitle => 'Ukončit během exportu?';
+
+  @override
+  String get quitMessage => 'Nedokončené exporty budou ztraceny.';
+
+  @override
+  String get quit => 'Ukončit';
+
+  @override
+  String get keepExporting => 'Pokračovat v exportu';
 
   @override
   String framesPerSecond(String rate) {

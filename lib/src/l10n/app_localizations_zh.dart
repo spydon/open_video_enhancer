@@ -97,6 +97,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolsChooseFolder => '选择 ffmpeg 所在文件夹';
 
   @override
+  String get toolsNotFound => '在该位置未找到可用的 ffmpeg';
+
+  @override
   String get navEnhance => '增强';
 
   @override
@@ -125,9 +128,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sectionExportFormat => '导出格式';
-
-  @override
-  String get sectionFilter => '滤镜';
 
   @override
   String get noiseLabel => '噪点';
@@ -781,6 +781,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get progressMeasuringColors => '正在测量色彩';
 
   @override
+  String get progressMeasuringSound => '正在测量声音';
+
+  @override
   String get progressPreparing => '正在准备帧';
 
   @override
@@ -911,6 +914,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => '你可以同时打开另一个视频';
+
+  @override
+  String get quitTitle => '导出过程中要退出吗？';
+
+  @override
+  String get quitMessage => '未完成的导出将会丢失。';
+
+  @override
+  String get quit => '退出';
+
+  @override
+  String get keepExporting => '继续导出';
 
   @override
   String framesPerSecond(String rate) {
@@ -1151,6 +1166,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get toolsChooseFolder => '選擇 ffmpeg 所在的資料夾';
 
   @override
+  String get toolsNotFound => '在該位置找不到可用的 ffmpeg';
+
+  @override
   String get navEnhance => '強化';
 
   @override
@@ -1179,9 +1197,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sectionExportFormat => '匯出格式';
-
-  @override
-  String get sectionFilter => '濾鏡';
 
   @override
   String get noiseLabel => '雜訊';
@@ -1836,6 +1851,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get progressMeasuringColors => '正在測量色彩';
 
   @override
+  String get progressMeasuringSound => '正在測量聲音';
+
+  @override
   String get progressPreparing => '正在準備影格';
 
   @override
@@ -1966,6 +1984,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get openAnotherMeanwhile => '你可以同時開啟其他影片';
+
+  @override
+  String get quitTitle => '匯出過程中要結束嗎？';
+
+  @override
+  String get quitMessage => '未完成的匯出將會遺失。';
+
+  @override
+  String get quit => '結束';
+
+  @override
+  String get keepExporting => '繼續匯出';
 
   @override
   String framesPerSecond(String rate) {

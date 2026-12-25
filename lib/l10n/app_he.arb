@@ -29,6 +29,7 @@
   "toolsPlainFormula": "גם ה-formula הרגילה של ffmpeg עובדת, עם ייצוב פשוט יותר.",
   "toolsCheckAgain": "בדיקה חוזרת",
   "toolsChooseFolder": "בחירת התיקייה של ffmpeg",
+  "toolsNotFound": "לא נמצא שם ffmpeg תקין",
 
   "navEnhance": "שיפור",
   "navQueue": "תור",
@@ -41,7 +42,6 @@
   "sectionFrame": "מסגרת",
   "sectionSound": "שמע",
   "sectionExportFormat": "פורמט ייצוא",
-  "sectionFilter": "פילטר",
 
   "noiseLabel": "רעש",
   "noiseHelp": "מסיר רעש שמשתנה מפריים לפריים.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "ניתוח תנועת המצלמה",
   "progressMeasuringColors": "מדידת הצבעים",
+  "progressMeasuringSound": "מדידת השמע",
   "progressPreparing": "הכנת הפריימים",
   "progressEnhancing": "משפר",
   "progressPreview": "עיבוד התצוגה המקדימה",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} הושהה",
   "pausedFileBackground": "{file} הושהה ברקע",
   "openAnotherMeanwhile": "בינתיים אפשר לפתוח סרטון נוסף",
+  "quitTitle": "לצאת במהלך הייצוא?",
+  "quitMessage": "ייצואים שלא הסתיימו יאבדו.",
+  "quit": "יציאה",
+  "keepExporting": "המשך הייצוא",
   "framesPerSecond": "{rate} פריימים לשנייה",
   "moreInQueue": "{count, plural, one{עוד אחד בתור} two{עוד שניים בתור} other{עוד {count} בתור}}",
   "savedFile": "נשמר: {path}",

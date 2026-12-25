@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Az egyszerű ffmpeg csomag is működik, egyszerűbb stabilizálással.",
   "toolsCheckAgain": "Újraellenőrzés",
   "toolsChooseFolder": "Az ffmpeg mappájának kiválasztása",
+  "toolsNotFound": "Ott nem található működő ffmpeg",
 
   "navEnhance": "Javítás",
   "navQueue": "Sor",
@@ -41,7 +42,6 @@
   "sectionFrame": "Keret",
   "sectionSound": "Hang",
   "sectionExportFormat": "Exportformátum",
-  "sectionFilter": "Szűrő",
 
   "noiseLabel": "Zaj",
   "noiseHelp": "Eltávolítja a képkockáról képkockára változó zajt.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Kameramozgás elemzése",
   "progressMeasuringColors": "Színek mérése",
+  "progressMeasuringSound": "Hang mérése",
   "progressPreparing": "Képkockák előkészítése",
   "progressEnhancing": "Javítás",
   "progressPreview": "Előnézet renderelése",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} szüneteltetve",
   "pausedFileBackground": "{file} szüneteltetve a háttérben",
   "openAnotherMeanwhile": "Közben megnyithat egy másik videót",
+  "quitTitle": "Kilép exportálás közben?",
+  "quitMessage": "A be nem fejezett exportálások elvesznek.",
+  "quit": "Kilépés",
+  "keepExporting": "Exportálás folytatása",
   "framesPerSecond": "{rate} képkocka másodpercenként",
   "moreInQueue": "{count, plural, one{Még 1 a sorban} other{Még {count} a sorban}}",
   "savedFile": "Mentve: {path}",

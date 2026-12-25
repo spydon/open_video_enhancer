@@ -29,6 +29,7 @@
   "toolsPlainFormula": "فرمول ساده‌ی ffmpeg هم کار می‌کند، با لرزش‌گیری ساده‌تر.",
   "toolsCheckAgain": "بررسی دوباره",
   "toolsChooseFolder": "انتخاب پوشه‌ی ffmpeg",
+  "toolsNotFound": "هیچ ffmpeg سالمی آنجا پیدا نشد",
 
   "navEnhance": "بهبود",
   "navQueue": "صف",
@@ -41,7 +42,6 @@
   "sectionFrame": "کادر",
   "sectionSound": "صدا",
   "sectionExportFormat": "قالب خروجی",
-  "sectionFilter": "فیلتر",
 
   "noiseLabel": "نویز",
   "noiseHelp": "نویزی را که از فریمی به فریم دیگر تغییر می‌کند حذف می‌کند.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "تحلیل حرکت دوربین",
   "progressMeasuringColors": "اندازه‌گیری رنگ‌ها",
+  "progressMeasuringSound": "اندازه‌گیری صدا",
   "progressPreparing": "آماده‌سازی فریم‌ها",
   "progressEnhancing": "در حال بهبود",
   "progressPreview": "رندر پیش‌نمایش",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} متوقف شد",
   "pausedFileBackground": "{file} در پس‌زمینه متوقف شد",
   "openAnotherMeanwhile": "در این فاصله می‌توانید ویدیوی دیگری باز کنید",
+  "quitTitle": "هنگام خروجی گرفتن بسته شود؟",
+  "quitMessage": "خروجی‌هایی که تمام نشده‌اند از دست می‌روند.",
+  "quit": "بستن",
+  "keepExporting": "ادامه‌ی خروجی گرفتن",
   "framesPerSecond": "{rate} فریم در ثانیه",
   "moreInQueue": "{count, plural, one{1 مورد دیگر در صف} other{{count} مورد دیگر در صف}}",
   "savedFile": "{path} ذخیره شد",

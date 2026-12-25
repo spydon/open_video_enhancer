@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +19,7 @@ import 'package:open_video_enhancer/src/ui/setting_controls.dart';
 import 'package:open_video_enhancer/src/ui/settings_panel.dart';
 import 'package:open_video_enhancer/src/ui/split_compare.dart';
 import 'package:open_video_enhancer/src/ui/start_views.dart';
+import 'package:open_video_enhancer/src/ui/status_bars.dart';
 import 'package:open_video_enhancer/src/update_check.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
@@ -64,9 +66,10 @@ void main() {
   }
 
   /// Opens the tape through the file dialog and waits for the first preview.
-  Future<void> openTape(WidgetTester tester) async {
+  Future<void> openTape(WidgetTester tester, {String language = 'en'}) async {
     dialogs.movie = '/movies/tape.mov';
-    await tester.tap(find.text('Open movie').first);
+    final l10n = lookupAppLocalizations(appLocale(language));
+    await tester.tap(find.text(l10n.openMovie).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
     await tester.pump();
@@ -915,7 +918,85 @@ void main() {
     expect(preferences.language, isNull);
   });
 
+  testWidgets('reads a setting with its name and its value', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpApp(tester);
+    await openTape(tester);
+    await scrollTo(tester, find.text('Remove blue screens'));
+    expect(
+      find.bySemanticsLabel(RegExp('Remove blue screens')),
+      findsOneWidget,
+    );
+    await scrollTo(tester, find.text('Steadiness'));
+    final data = tester
+        .getSemantics(find.widgetWithText(AmountSetting, 'Steadiness'))
+        .getSemanticsData();
+    expect(data.label, contains('Steadiness'));
+    expect(data.value, '${controller.settings.stabilize}');
+    semantics.dispose();
+  });
+
+  testWidgets('asks before it quits during an export', (tester) async {
+    await pumpApp(tester);
+    await openTape(tester);
+    runner.completesRuns = false;
+    unawaited(controller.exportTo(p.join(directory.path, 'film.mp4')));
+    await tester.pump();
+    await tester.pump();
+
+    /// Closes the window, presses [button] and lets the exports stop, which
+    /// takes real time.
+    Future<AppExitResponse?> close(String button) async {
+      AppExitResponse? response;
+      unawaited(
+        tester.binding.handleRequestAppExit().then((value) => response = value),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 1)),
+        );
+        await tester.pump();
+      }
+      return response;
+    }
+
+    expect(await close('Keep exporting'), AppExitResponse.cancel);
+    expect(controller.queue.isBusy, isTrue);
+    expect(await close('Quit'), AppExitResponse.exit);
+    expect(runner.runs.last.isCancelled, isTrue);
+    expect(directory.existsSync(), isFalse);
+    directory.createSync();
+  });
+
   for (final language in appLanguages.keys) {
+    testWidgets('keeps the export bar inside the window in $language', (
+      tester,
+    ) async {
+      await pumpApp(tester, language: language);
+      tester.view.physicalSize = const Size(1100, 700);
+      await tester.pump();
+      await openTape(tester, language: language);
+      runner.completesRuns = false;
+      unawaited(
+        controller.exportTo(p.join(directory.path, '${'long name ' * 8}.mp4')),
+      );
+      unawaited(controller.exportTo(p.join(directory.path, 'second.mp4')));
+      await tester.pump();
+      await tester.pump();
+      runner.runs.last.report(0.1);
+      await tester.pump();
+      await tester.pump();
+
+      final cancel = find.descendant(
+        of: find.byType(ExportBar),
+        matching: find.text(lookupAppLocalizations(appLocale(language)).cancel),
+      );
+      expect(cancel.hitTestable(), findsOneWidget);
+    });
+
     testWidgets('lays out an open movie in $language', (tester) async {
       await pumpApp(tester, language: language);
       // The narrowest window the application supports.

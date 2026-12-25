@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
+import 'package:open_video_enhancer/src/engine/output_file.dart';
 import 'package:open_video_enhancer/src/engine/wake_lock.dart';
 
 /// Where an export in the [ExportQueue] is.
@@ -39,9 +39,9 @@ class QueuedExport {
   /// Where the enhanced movie is written.
   final String outputPath;
 
-  /// Makes the plan once the export is next, which may first wait for the
-  /// sound of the movie to be measured.
-  final Future<FfmpegPlan> Function() _plan;
+  /// Makes the plan that writes to a path once the export is next, which may
+  /// first wait for the sound of the movie to be measured.
+  final Future<FfmpegPlan> Function(String outputPath) _plan;
 
   /// What the export waits for before its plan is ready, if anything.
   final String? _waitingLabel;
@@ -98,6 +98,7 @@ class ExportQueue extends ChangeNotifier {
 
   final _items = <QueuedExport>[];
   QueuedExport? _lastFinished;
+  final _writing = <Future<void>>{};
   var _disposed = false;
 
   /// Every export, waiting, active or finished, in the order they run in.
@@ -122,14 +123,15 @@ class ExportQueue extends ChangeNotifier {
   /// Whether an export can be paused on this computer.
   bool get canPause => _runner()?.canPause ?? false;
 
-  /// Adds an export that writes the plan made by [plan] to [outputPath].
+  /// Adds an export to [outputPath]. The plan made by [plan] writes to the
+  /// path it is given, which is moved to [outputPath] once it is complete.
   /// [waitingLabel] says what [plan] waits for, if anything. The returned
   /// export starts as soon as the exports before it are done.
   QueuedExport add({
     required String sourcePath,
     required String outputPath,
     required Duration total,
-    required Future<FfmpegPlan> Function() plan,
+    required Future<FfmpegPlan> Function(String outputPath) plan,
     String? waitingLabel,
   }) {
     final export = QueuedExport._(
@@ -145,9 +147,14 @@ class ExportQueue extends ChangeNotifier {
     return export;
   }
 
-  /// Whether an export that has not failed or been removed writes to [path].
+  /// Whether an export that has not ended writes to [path].
   bool writesTo(String path) => _items.any(
-    (item) => item.status != ExportStatus.failed && item.outputPath == path,
+    (item) => !item.status.isFinished && isSameFile(item.outputPath, path),
+  );
+
+  /// Whether an export that has not ended reads the movie at [path].
+  bool reads(String path) => _items.any(
+    (item) => !item.status.isFinished && isSameFile(item.sourcePath, path),
   );
 
   /// Moves the export at [from] so that it ends up at [to].
@@ -160,15 +167,14 @@ class ExportQueue extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes [export] from the queue, which stops it and deletes what was
-  /// written of it when it is active.
+  /// Removes [export] from the queue, which stops it when it is active.
+  /// What was written of it is deleted once it has stopped.
   void remove(QueuedExport export) {
     if (!_items.remove(export)) {
       return;
     }
     if (export.status.isActive) {
       export._run?.cancel();
-      _delete(export.outputPath);
     }
     if (_lastFinished == export) {
       _lastFinished = null;
@@ -229,7 +235,24 @@ class ExportQueue extends ChangeNotifier {
     if (export == null || runner == null) {
       return;
     }
-    unawaited(_write(export, runner));
+    late final Future<void> writing;
+    writing = _write(export, runner).whenComplete(() {
+      _writing.remove(writing);
+    });
+    _writing.add(writing);
+  }
+
+  /// Stops every export and completes once nothing is written anymore.
+  Future<void> stop() async {
+    for (final item in [..._items]) {
+      if (!item.status.isFinished) {
+        _items.remove(item);
+        item._run?.cancel();
+        _end(item);
+      }
+    }
+    notifyListeners();
+    await Future.wait([..._writing]);
   }
 
   Future<void> _write(QueuedExport export, FfmpegRunner runner) async {
@@ -243,17 +266,16 @@ class ExportQueue extends ChangeNotifier {
       .._active.start();
     notifyListeners();
     bool removed() => !_items.contains(export) || _disposed;
+    final partial = PartialFile.nextTo(export.outputPath);
     try {
-      final plan = await export._plan();
+      final plan = await export._plan(partial.path);
       if (removed()) {
         return;
       }
       final run = export._run = await runner.run(plan);
       if (removed()) {
         run.cancel();
-        return;
-      }
-      if (export.status == ExportStatus.paused) {
+      } else if (export.status == ExportStatus.paused) {
         run.pause();
       }
       final updates = run.progress.listen((progress) {
@@ -266,8 +288,10 @@ class ExportQueue extends ChangeNotifier {
         await updates.cancel();
       }
       if (removed()) {
+        partial.delete();
         return;
       }
+      partial.complete();
       export
         .._status = ExportStatus.done
         .._progress = EnhanceProgress(
@@ -276,13 +300,16 @@ class ExportQueue extends ChangeNotifier {
         );
       _lastFinished = export;
     } on FfmpegCancelledException {
-      _delete(export.outputPath);
+      partial.delete();
       if (removed()) {
         return;
       }
       _items.remove(export);
     } on Exception catch (error) {
-      _delete(export.outputPath);
+      // A complete movie that could not be moved is kept.
+      if (error is! UnplacedMovieException) {
+        partial.delete();
+      }
       if (removed()) {
         return;
       }
@@ -337,12 +364,5 @@ class ExportQueue extends ChangeNotifier {
     }
     _updateWakeLock();
     super.dispose();
-  }
-
-  static void _delete(String path) {
-    final file = File(path);
-    if (file.existsSync()) {
-      file.deleteSync();
-    }
   }
 }

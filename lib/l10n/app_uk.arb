@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Звичайна формула ffmpeg теж підійде, але стабілізація буде простішою.",
   "toolsCheckAgain": "Перевірити знову",
   "toolsChooseFolder": "Вибрати папку з ffmpeg",
+  "toolsNotFound": "Робочий ffmpeg там не знайдено",
 
   "navEnhance": "Покращення",
   "navQueue": "Черга",
@@ -41,7 +42,6 @@
   "sectionFrame": "Кадр",
   "sectionSound": "Звук",
   "sectionExportFormat": "Формат експорту",
-  "sectionFilter": "Фільтр",
 
   "noiseLabel": "Шум",
   "noiseHelp": "Прибирає шум, що змінюється від кадру до кадру.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Аналіз руху камери",
   "progressMeasuringColors": "Вимірювання кольорів",
+  "progressMeasuringSound": "Вимірювання звуку",
   "progressPreparing": "Підготовка кадрів",
   "progressEnhancing": "Покращення",
   "progressPreview": "Рендеринг попереднього перегляду",
@@ -310,6 +311,10 @@
   "pausedFile": "Призупинено: {file}",
   "pausedFileBackground": "Призупинено у фоні: {file}",
   "openAnotherMeanwhile": "Тим часом можна відкрити інше відео",
+  "quitTitle": "Вийти під час експорту?",
+  "quitMessage": "Незавершені експорти буде втрачено.",
+  "quit": "Вийти",
+  "keepExporting": "Продовжити експорт",
   "framesPerSecond": "{rate} кадр/с",
   "moreInQueue": "{count, plural, one{Ще {count} у черзі} few{Ще {count} у черзі} many{Ще {count} у черзі} other{Ще {count} у черзі}}",
   "savedFile": "Збережено: {path}",

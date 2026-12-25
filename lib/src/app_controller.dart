@@ -12,6 +12,7 @@ import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/engine/hardware_encoder.dart';
 import 'package:open_video_enhancer/src/engine/looks.dart';
+import 'package:open_video_enhancer/src/engine/output_file.dart';
 import 'package:open_video_enhancer/src/engine/preset_suggestion.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
@@ -451,6 +452,10 @@ class AppController extends ChangeNotifier {
     _isMeasuringSound = false;
     _soundMeasurement = null;
     _measuredSound = Future.value();
+    if (_frame case final frame?) {
+      deleteQuietly(File(frame.beforePath));
+      deleteQuietly(File(frame.afterPath));
+    }
     _frame = null;
     _range = const TimeRange();
     _error = null;
@@ -495,7 +500,7 @@ class AppController extends ChangeNotifier {
       _isAnalyzing = false;
       notifyListeners();
       _schedulePreview(immediately: true);
-    } on Exception catch (error) {
+    } on Object catch (error) {
       if (_sourcePath != path) {
         return;
       }
@@ -768,7 +773,7 @@ class AppController extends ChangeNotifier {
       _isMeasuringRange = false;
       notifyListeners();
       _schedulePreview(immediately: true);
-    } on Exception catch (error) {
+    } on Object catch (error) {
       if (_sourcePath != path || _range != range) {
         return;
       }
@@ -837,7 +842,7 @@ class AppController extends ChangeNotifier {
         await updates.cancel();
       }
       if (generation != _clipGeneration) {
-        _deleteDirectory(framesDirectory);
+        deleteQuietly(Directory(framesDirectory));
         return;
       }
       final geometry = builder.geometry;
@@ -847,10 +852,10 @@ class AppController extends ChangeNotifier {
         frames: playsClipsAsFrames ? _framesIn(framesDirectory) : const [],
       );
     } on FfmpegCancelledException {
-      _deleteDirectory(framesDirectory);
+      deleteQuietly(Directory(framesDirectory));
       return;
     } on Exception catch (error) {
-      _deleteDirectory(framesDirectory);
+      deleteQuietly(Directory(framesDirectory));
       if (generation == _clipGeneration) {
         _error = AppError(AppErrorKind.previewClip, detail: '$error');
       }
@@ -866,18 +871,11 @@ class AppController extends ChangeNotifier {
     _clipGeneration++;
     _clipRun?.cancel();
     _clipRun = null;
-    final clip = _clip;
-    if (clip == null && _clipProgress == null) {
+    if (_clip == null && _clipProgress == null) {
       return;
     }
-    _clip = null;
+    _deleteClip();
     _clipProgress = null;
-    if (clip != null) {
-      _delete(clip.path);
-      if (clip.frames.firstOrNull case final frame?) {
-        _deleteDirectory(p.dirname(frame));
-      }
-    }
     notifyListeners();
   }
 
@@ -886,7 +884,7 @@ class AppController extends ChangeNotifier {
     String directory,
     Duration length,
   ) => FfmpegStep(
-    label: 'Preparing the clip',
+    label: preparingClipLabel,
     duration: length,
     weight: 0.1,
     arguments: [
@@ -926,7 +924,8 @@ class AppController extends ChangeNotifier {
     if (current == null || source == null || tools == null) {
       return;
     }
-    if (p.equals(outputPath, current.analysis.info.path)) {
+    if (isSameFile(outputPath, current.analysis.info.path) ||
+        queue.reads(outputPath)) {
       _error = const AppError(AppErrorKind.overwriteOriginal);
       notifyListeners();
       return;
@@ -946,7 +945,7 @@ class AppController extends ChangeNotifier {
       outputPath: outputPath,
       total: current.outputDuration,
       waitingLabel: _isMeasuringSound ? soundMeasurementLabel : null,
-      plan: () async {
+      plan: (writtenPath) async {
         final analysis = current.analysis.withSound(await sound);
         return FfmpegCommandBuilder(
           analysis: analysis,
@@ -962,11 +961,14 @@ class AppController extends ChangeNotifier {
               ? await tools.hardwareEncoders
               : current.hardwareEncoders,
           temporaryDirectory: current.temporaryDirectory,
-        ).exportPlan(outputPath);
+        ).exportPlan(writtenPath);
       },
     );
     await export.done;
   }
+
+  /// The step that turns a clip into pictures.
+  static const preparingClipLabel = 'Preparing the clip';
 
   /// What a clip or an export waits for while the sound is measured.
   static const soundMeasurementLabel = 'Measuring the sound';
@@ -989,6 +991,17 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stops everything that runs and deletes the previews, before the
+  /// application quits.
+  Future<void> shutDown() async {
+    _stopPreviews();
+    await queue.stop().timeout(_longestStop, onTimeout: () {});
+    deleteQuietly(workDirectory);
+  }
+
+  /// How long quitting waits for the programs of an export to stop.
+  static const _longestStop = Duration(seconds: 5);
+
   @override
   void dispose() {
     _stopPreviews();
@@ -1007,8 +1020,18 @@ class AppController extends ChangeNotifier {
     _clipGeneration++;
     _clipRun?.cancel();
     _clipRun = null;
-    _clip = null;
+    _deleteClip();
     _clipProgress = null;
+  }
+
+  void _deleteClip() {
+    if (_clip case final clip?) {
+      deleteQuietly(File(clip.path));
+      if (clip.frames.firstOrNull case final frame?) {
+        deleteQuietly(Directory(p.dirname(frame)));
+      }
+    }
+    _clip = null;
   }
 
   void _schedulePreview({bool immediately = false}) {
@@ -1057,12 +1080,12 @@ class AppController extends ChangeNotifier {
       final previous = _frame;
       _frame = next;
       if (previous != null) {
-        _delete(previous.beforePath);
-        _delete(previous.afterPath);
+        deleteQuietly(File(previous.beforePath));
+        deleteQuietly(File(previous.afterPath));
       }
     } on FfmpegCancelledException {
-      _delete(next.beforePath);
-      _delete(next.afterPath);
+      deleteQuietly(File(next.beforePath));
+      deleteQuietly(File(next.afterPath));
       return;
     } on Exception catch (error) {
       if (generation == _frameGeneration) {
@@ -1155,20 +1178,6 @@ class AppController extends ChangeNotifier {
       quality: current.quality,
       speed: current.speed,
     );
-  }
-
-  static void _deleteDirectory(String path) {
-    final directory = Directory(path);
-    if (directory.existsSync()) {
-      directory.deleteSync(recursive: true);
-    }
-  }
-
-  static void _delete(String path) {
-    final file = File(path);
-    if (file.existsSync()) {
-      file.deleteSync();
-    }
   }
 }
 

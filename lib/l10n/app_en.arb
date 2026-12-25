@@ -52,6 +52,7 @@
   "@toolsPlainFormula": {"description": "A formula is a package of the Homebrew package manager."},
   "toolsCheckAgain": "Check again",
   "toolsChooseFolder": "Choose the folder with ffmpeg",
+  "toolsNotFound": "No working ffmpeg was found there",
 
   "navEnhance": "Enhance",
   "@navEnhance": {"description": "The navigation entry that shows the open movie and its settings."},
@@ -68,8 +69,6 @@
   "@sectionFrame": {"description": "The settings about the borders and edges of the picture: cropping, trimming and deinterlacing."},
   "sectionSound": "Sound",
   "sectionExportFormat": "Export format",
-  "sectionFilter": "Filter",
-  "@sectionFilter": {"description": "A filter that gives the picture a look, such as sepia or a film stock, as in photo apps."},
 
   "noiseLabel": "Noise",
   "noiseHelp": "Removes noise that changes from frame to frame.",
@@ -345,6 +344,7 @@
 
   "progressAnalyzing": "Analyzing camera motion",
   "progressMeasuringColors": "Measuring the colors",
+  "progressMeasuringSound": "Measuring the sound",
   "progressPreparing": "Preparing the frames",
   "progressEnhancing": "Enhancing",
   "progressPreview": "Rendering the preview",
@@ -404,6 +404,10 @@
   "pausedFileBackground": "Paused {file} in the background",
   "@pausedFileBackground": {"placeholders": {"file": {"type": "String"}}},
   "openAnotherMeanwhile": "You can open another movie meanwhile",
+  "quitTitle": "Quit while exporting?",
+  "quitMessage": "Exports that are not finished will be lost.",
+  "quit": "Quit",
+  "keepExporting": "Keep exporting",
   "framesPerSecond": "{rate} frames per second",
   "@framesPerSecond": {"placeholders": {"rate": {"type": "String", "example": "24"}}},
   "moreInQueue": "{count, plural, one{1 more in the queue} other{{count} more in the queue}}",

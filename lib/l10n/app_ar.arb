@@ -29,6 +29,7 @@
   "toolsPlainFormula": "تعمل صيغة ffmpeg العادية أيضًا، لكن بتثبيت صورة أبسط.",
   "toolsCheckAgain": "التحقق مجددًا",
   "toolsChooseFolder": "اختيار مجلد ffmpeg",
+  "toolsNotFound": "لم يُعثر على نسخة صالحة من ffmpeg هناك",
 
   "navEnhance": "التحسين",
   "navQueue": "قائمة الانتظار",
@@ -41,7 +42,6 @@
   "sectionFrame": "الإطار",
   "sectionSound": "الصوت",
   "sectionExportFormat": "صيغة التصدير",
-  "sectionFilter": "الفلتر",
 
   "noiseLabel": "التشويش",
   "noiseHelp": "يزيل التشويش الذي يتغير من إطار إلى آخر.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "جارٍ تحليل حركة الكاميرا",
   "progressMeasuringColors": "جارٍ قياس الألوان",
+  "progressMeasuringSound": "جارٍ قياس الصوت",
   "progressPreparing": "جارٍ تجهيز الإطارات",
   "progressEnhancing": "جارٍ التحسين",
   "progressPreview": "جارٍ عرض المعاينة",
@@ -310,6 +311,10 @@
   "pausedFile": "أُوقف {file} مؤقتًا",
   "pausedFileBackground": "أُوقف {file} مؤقتًا في الخلفية",
   "openAnotherMeanwhile": "يمكنك فتح فيديو آخر في هذه الأثناء",
+  "quitTitle": "هل تريد الإنهاء أثناء التصدير؟",
+  "quitMessage": "ستُفقد عمليات التصدير التي لم تكتمل.",
+  "quit": "إنهاء",
+  "keepExporting": "متابعة التصدير",
   "framesPerSecond": "{rate} إطار في الثانية",
   "moreInQueue": "{count, plural, zero{لا عمليات أخرى في القائمة} one{عملية تصدير أخرى في القائمة} two{عمليتا تصدير أخريان في القائمة} few{{count} عمليات تصدير أخرى في القائمة} many{{count} عملية تصدير أخرى في القائمة} other{{count} عملية تصدير أخرى في القائمة}}",
   "savedFile": "تم حفظ {path}",

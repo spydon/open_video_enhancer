@@ -46,30 +46,41 @@ class ExportBar extends StatelessWidget {
             child: Row(
               spacing: 16,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(switch ((isPaused, inBackground)) {
-                      (false, false) => l10n.exportingFile(
-                        p.basename(outputPath),
-                      ),
-                      (false, true) => l10n.exportingFileBackground(
-                        p.basename(outputPath),
-                      ),
-                      (true, false) => l10n.pausedFile(p.basename(outputPath)),
-                      (true, true) => l10n.pausedFileBackground(
-                        p.basename(outputPath),
-                      ),
-                    }),
-                    if (!inBackground)
+                Flexible(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        l10n.openAnotherMeanwhile,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        switch ((isPaused, inBackground)) {
+                          (false, false) => l10n.exportingFile(
+                            p.basename(outputPath),
+                          ),
+                          (false, true) => l10n.exportingFileBackground(
+                            p.basename(outputPath),
+                          ),
+                          (true, false) => l10n.pausedFile(
+                            p.basename(outputPath),
+                          ),
+                          (true, true) => l10n.pausedFileBackground(
+                            p.basename(outputPath),
+                          ),
+                        },
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                  ],
+                      if (!inBackground)
+                        Text(
+                          l10n.openAnotherMeanwhile,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 Expanded(
                   child: LinearProgressIndicator(
@@ -78,18 +89,23 @@ class ExportBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-                Text(
-                  [
-                    ?progressLabel(l10n, progress.label),
-                    formatPercent(l10n, progress.fraction),
-                    if (progress.framesPerSecond > 0 && !isPaused)
-                      l10n.framesPerSecond(
-                        formatNumber(l10n, progress.framesPerSecond.round()),
-                      ),
-                    if (remaining != null)
-                      l10n.timeLeft(formatDuration(remaining)),
-                    if (waiting > 0) l10n.moreInQueue(waiting),
-                  ].join(', '),
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    [
+                      ?progressLabel(l10n, progress.label),
+                      formatPercent(l10n, progress.fraction),
+                      if (progress.framesPerSecond > 0 && !isPaused)
+                        l10n.framesPerSecond(
+                          formatNumber(l10n, progress.framesPerSecond.round()),
+                        ),
+                      if (remaining != null)
+                        l10n.timeLeft(formatDuration(remaining)),
+                      if (waiting > 0) l10n.moreInQueue(waiting),
+                    ].join(', '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 if (isPaused)
                   TextButton(onPressed: onResume, child: Text(l10n.resume))

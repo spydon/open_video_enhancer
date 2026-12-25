@@ -314,6 +314,12 @@ abstract class AppLocalizations {
   /// **'Choose the folder with ffmpeg'**
   String get toolsChooseFolder;
 
+  /// No description provided for @toolsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No working ffmpeg was found there'**
+  String get toolsNotFound;
+
   /// The navigation entry that shows the open movie and its settings.
   ///
   /// In en, this message translates to:
@@ -373,12 +379,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export format'**
   String get sectionExportFormat;
-
-  /// A filter that gives the picture a look, such as sepia or a film stock, as in photo apps.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter'**
-  String get sectionFilter;
 
   /// No description provided for @noiseLabel.
   ///
@@ -1598,6 +1598,12 @@ abstract class AppLocalizations {
   /// **'Measuring the colors'**
   String get progressMeasuringColors;
 
+  /// No description provided for @progressMeasuringSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring the sound'**
+  String get progressMeasuringSound;
+
   /// No description provided for @progressPreparing.
   ///
   /// In en, this message translates to:
@@ -1825,6 +1831,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can open another movie meanwhile'**
   String get openAnotherMeanwhile;
+
+  /// No description provided for @quitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit while exporting?'**
+  String get quitTitle;
+
+  /// No description provided for @quitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Exports that are not finished will be lost.'**
+  String get quitMessage;
+
+  /// No description provided for @quit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get quit;
+
+  /// No description provided for @keepExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep exporting'**
+  String get keepExporting;
 
   /// No description provided for @framesPerSecond.
   ///

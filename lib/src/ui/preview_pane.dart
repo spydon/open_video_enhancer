@@ -67,6 +67,7 @@ class ClipPreview extends StatefulWidget {
 
 class _ClipPreviewState extends State<ClipPreview> {
   late final VideoPlayerController _player;
+  var _failed = false;
 
   @override
   void initState() {
@@ -76,12 +77,18 @@ class _ClipPreviewState extends State<ClipPreview> {
   }
 
   Future<void> _start() async {
-    await _player.initialize();
-    if (!mounted) {
-      return;
+    try {
+      await _player.initialize();
+      if (!mounted) {
+        return;
+      }
+      await _player.setLooping(true);
+      await _player.play();
+    } on Exception {
+      if (mounted) {
+        setState(() => _failed = true);
+      }
     }
-    await _player.setLooping(true);
-    await _player.play();
   }
 
   @override
@@ -95,6 +102,14 @@ class _ClipPreviewState extends State<ClipPreview> {
     return ValueListenableBuilder(
       valueListenable: _player,
       builder: (context, value, _) {
+        if (_failed || value.hasError) {
+          return Center(
+            child: Text(
+              context.l10n.errorPreviewClip,
+              style: const TextStyle(color: Colors.white70),
+            ),
+          );
+        }
         if (!value.isInitialized) {
           return _BusyMessage(context.l10n.loadingClip);
         }

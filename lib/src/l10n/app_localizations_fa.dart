@@ -99,6 +99,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get toolsChooseFolder => 'انتخاب پوشه‌ی ffmpeg';
 
   @override
+  String get toolsNotFound => 'هیچ ffmpeg سالمی آنجا پیدا نشد';
+
+  @override
   String get navEnhance => 'بهبود';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'قالب خروجی';
-
-  @override
-  String get sectionFilter => 'فیلتر';
 
   @override
   String get noiseLabel => 'نویز';
@@ -816,6 +816,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get progressMeasuringColors => 'اندازه‌گیری رنگ‌ها';
 
   @override
+  String get progressMeasuringSound => 'اندازه‌گیری صدا';
+
+  @override
   String get progressPreparing => 'آماده‌سازی فریم‌ها';
 
   @override
@@ -948,6 +951,18 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get openAnotherMeanwhile =>
       'در این فاصله می‌توانید ویدیوی دیگری باز کنید';
+
+  @override
+  String get quitTitle => 'هنگام خروجی گرفتن بسته شود؟';
+
+  @override
+  String get quitMessage => 'خروجی‌هایی که تمام نشده‌اند از دست می‌روند.';
+
+  @override
+  String get quit => 'بستن';
+
+  @override
+  String get keepExporting => 'ادامه‌ی خروجی گرفتن';
 
   @override
   String framesPerSecond(String rate) {

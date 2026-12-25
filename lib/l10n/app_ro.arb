@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Funcționează și pachetul ffmpeg simplu, cu o stabilizare mai simplă.",
   "toolsCheckAgain": "Verifică din nou",
   "toolsChooseFolder": "Alege folderul cu ffmpeg",
+  "toolsNotFound": "Nu s-a găsit acolo niciun ffmpeg funcțional",
 
   "navEnhance": "Îmbunătățire",
   "navQueue": "Coadă",
@@ -41,7 +42,6 @@
   "sectionFrame": "Cadru",
   "sectionSound": "Sunet",
   "sectionExportFormat": "Format export",
-  "sectionFilter": "Filtru",
 
   "noiseLabel": "Zgomot",
   "noiseHelp": "Elimină zgomotul care se schimbă de la un cadru la altul.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Se analizează mișcarea camerei",
   "progressMeasuringColors": "Se măsoară culorile",
+  "progressMeasuringSound": "Se măsoară sunetul",
   "progressPreparing": "Se pregătesc cadrele",
   "progressEnhancing": "Se îmbunătățește",
   "progressPreview": "Se randează previzualizarea",
@@ -310,6 +311,10 @@
   "pausedFile": "Întrerupt: {file}",
   "pausedFileBackground": "Întrerupt în fundal: {file}",
   "openAnotherMeanwhile": "Între timp puteți deschide alt videoclip",
+  "quitTitle": "Ieși în timpul exportului?",
+  "quitMessage": "Exporturile neterminate se vor pierde.",
+  "quit": "Ieși",
+  "keepExporting": "Continuă exportul",
   "framesPerSecond": "{rate} cadre/s",
   "moreInQueue": "{count, plural, one{Încă 1 în coadă} other{Încă {count} în coadă}}",
   "savedFile": "Salvat: {path}",

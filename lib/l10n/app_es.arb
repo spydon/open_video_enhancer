@@ -29,6 +29,7 @@
   "toolsPlainFormula": "La fórmula ffmpeg normal también funciona, con una estabilización más sencilla.",
   "toolsCheckAgain": "Comprobar de nuevo",
   "toolsChooseFolder": "Elegir la carpeta de ffmpeg",
+  "toolsNotFound": "No se encontró ningún ffmpeg que funcione ahí",
 
   "navEnhance": "Mejorar",
   "navQueue": "Cola",
@@ -41,7 +42,6 @@
   "sectionFrame": "Encuadre",
   "sectionSound": "Sonido",
   "sectionExportFormat": "Formato de exportación",
-  "sectionFilter": "Filtro",
 
   "noiseLabel": "Ruido",
   "noiseHelp": "Elimina el ruido que cambia de un fotograma a otro.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Analizando el movimiento de la cámara",
   "progressMeasuringColors": "Midiendo los colores",
+  "progressMeasuringSound": "Midiendo el sonido",
   "progressPreparing": "Preparando los fotogramas",
   "progressEnhancing": "Mejorando",
   "progressPreview": "Generando la vista previa",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} en pausa",
   "pausedFileBackground": "{file} en pausa en segundo plano",
   "openAnotherMeanwhile": "Mientras tanto, puedes abrir otro video",
+  "quitTitle": "¿Salir durante la exportación?",
+  "quitMessage": "Se perderán las exportaciones que no hayan terminado.",
+  "quit": "Salir",
+  "keepExporting": "Seguir exportando",
   "framesPerSecond": "{rate} fotogramas por segundo",
   "moreInQueue": "{count, plural, one{1 más en la cola} other{{count} más en la cola}}",
   "savedFile": "Guardado: {path}",

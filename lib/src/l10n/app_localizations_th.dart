@@ -99,6 +99,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get toolsChooseFolder => 'เลือกโฟลเดอร์ที่มี ffmpeg';
 
   @override
+  String get toolsNotFound => 'ไม่พบ ffmpeg ที่ใช้งานได้ที่นั่น';
+
+  @override
   String get navEnhance => 'ปรับปรุง';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'รูปแบบส่งออก';
-
-  @override
-  String get sectionFilter => 'ฟิลเตอร์';
 
   @override
   String get noiseLabel => 'นอยส์';
@@ -805,6 +805,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get progressMeasuringColors => 'กำลังวัดสี';
 
   @override
+  String get progressMeasuringSound => 'กำลังวัดเสียง';
+
+  @override
   String get progressPreparing => 'กำลังเตรียมเฟรม';
 
   @override
@@ -936,6 +939,18 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'ระหว่างนี้คุณสามารถเปิดวิดีโออื่นได้';
+
+  @override
+  String get quitTitle => 'ออกขณะกำลังส่งออกหรือไม่';
+
+  @override
+  String get quitMessage => 'การส่งออกที่ยังไม่เสร็จจะสูญหาย';
+
+  @override
+  String get quit => 'ออก';
+
+  @override
+  String get keepExporting => 'ส่งออกต่อ';
 
   @override
   String framesPerSecond(String rate) {

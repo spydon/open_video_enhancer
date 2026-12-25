@@ -501,6 +501,13 @@ void main() {
     });
   });
 
+  test('recovers when measuring fails with an error', () async {
+    analyzer.picturesError = StateError('broken');
+    await controller.openVideo('/movies/tape.mov');
+    expect(controller.isAnalyzing, isFalse);
+    expect(controller.errorMessage, contains('Could not open'));
+  });
+
   group('selecting a part', () {
     test('measures the picture again inside it', () async {
       await controller.openVideo('/movies/tape.mov');
@@ -709,7 +716,7 @@ void main() {
       final running = controller.export as ExportRunning;
       expect(running.outputPath, output);
       expect(running.progress.fraction, 0.25);
-      expect(run.arguments.last, output);
+      expect(run.arguments.last, endsWith('tape enhanced.partial.mp4'));
 
       run.complete();
       await exporting;
@@ -722,13 +729,92 @@ void main() {
     test('removes the partial file when cancelled', () async {
       final exporting = controller.exportTo(output);
       await settle();
-      File(output).writeAsStringSync('partial');
+      final partial = File(runner.runs.single.arguments.last)
+        ..writeAsStringSync('partial');
+      File(output).writeAsStringSync('an earlier export');
       controller.cancelExport();
       await exporting;
+      await settle();
 
       expect(controller.export, isA<ExportIdle>());
       expect(controller.errorMessage, isNull);
-      expect(File(output).existsSync(), isFalse);
+      expect(partial.existsSync(), isFalse);
+      expect(File(output).readAsStringSync(), 'an earlier export');
+    });
+
+    test('keeps an earlier export when a new one fails', () async {
+      File(output).writeAsStringSync('an earlier export');
+      final exporting = controller.exportTo(output);
+      await settle();
+      final partial = File(runner.runs.single.arguments.last)
+        ..writeAsStringSync('partial');
+      runner.runs.single.fail('Disk full');
+      await exporting;
+
+      expect(partial.existsSync(), isFalse);
+      expect(File(output).readAsStringSync(), 'an earlier export');
+    });
+
+    test('never overwrites the original under another name', () async {
+      final original = File(p.join(directory.path, 'Tape.MP4'))
+        ..writeAsStringSync('the original');
+      final link = Link(p.join(directory.path, 'link.mp4'))
+        ..createSync(original.path);
+      analyzer.analysis = VideoAnalysis(
+        info: VideoInfo(
+          path: original.path,
+          duration: const Duration(minutes: 10),
+          width: 852,
+          height: 480,
+          frameRateNumerator: 30,
+          frameRateDenominator: 1,
+        ),
+      );
+      await controller.openVideo(original.path);
+      await settle();
+      runner.runs.clear();
+
+      for (final path in [
+        link.path,
+        if (Platform.isMacOS) p.join(directory.path, 'tape.mp4'),
+      ]) {
+        await controller.exportTo(path);
+        expect(runner.runs, isEmpty, reason: path);
+        expect(controller.errorMessage, contains('never overwritten'));
+      }
+    }, skip: Platform.isWindows);
+
+    test('never overwrites the original of another export', () async {
+      unawaited(controller.exportTo(output));
+      await settle();
+      analyzer.analysis = filmAnalysis;
+      await controller.openVideo('/movies/film.mp4');
+      await controller.exportTo('/movies/tape.mov');
+
+      expect(controller.queue.items, hasLength(1));
+      expect(controller.errorMessage, contains('never overwritten'));
+    });
+
+    test('exports to a finished file again', () async {
+      final first = controller.exportTo(output);
+      await settle();
+      runner.runs.single.complete();
+      await first;
+      unawaited(controller.exportTo(output));
+      await settle();
+      expect(runner.runs, hasLength(2));
+    });
+
+    test('stops and cleans up before the application quits', () async {
+      unawaited(controller.exportTo(output));
+      unawaited(controller.exportTo(p.join(directory.path, 'second.mp4')));
+      await settle();
+      await controller.shutDown();
+
+      expect(runner.runs.single.isCancelled, isTrue);
+      expect(controller.queue.isBusy, isFalse);
+      expect(directory.existsSync(), isFalse);
+      directory.createSync();
     });
 
     test('reports a failure with the ffmpeg log', () async {
@@ -766,7 +852,7 @@ void main() {
       await first;
       await settle();
       expect(runner.runs, hasLength(2));
-      expect(runner.runs.last.arguments.last, endsWith('second.mp4'));
+      expect(runner.runs.last.arguments.last, endsWith('second.partial.mp4'));
 
       runner.runs.last.complete();
       await second;
@@ -789,7 +875,7 @@ void main() {
 
       runner.runs.single.complete();
       await settle();
-      expect(runner.runs.last.arguments.last, endsWith('third.mp4'));
+      expect(runner.runs.last.arguments.last, endsWith('third.partial.mp4'));
     });
 
     test('keeps the settings an export was queued with', () async {
@@ -822,7 +908,7 @@ void main() {
       await settle();
 
       expect(runner.runs.first.isCancelled, isTrue);
-      expect(runner.runs.last.arguments.last, endsWith('third.mp4'));
+      expect(runner.runs.last.arguments.last, endsWith('third.partial.mp4'));
       expect(controller.queue.items, hasLength(1));
       runner.runs.last.complete();
       await third;

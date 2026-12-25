@@ -29,6 +29,7 @@
   "toolsPlainFormula": "通常の ffmpeg フォーミュラでも動作しますが、手ぶれ補正は簡易版になります。",
   "toolsCheckAgain": "再確認",
   "toolsChooseFolder": "ffmpeg のフォルダを選択",
+  "toolsNotFound": "そこに動作する ffmpeg は見つかりませんでした",
 
   "navEnhance": "補正",
   "navQueue": "キュー",
@@ -41,7 +42,6 @@
   "sectionFrame": "画面",
   "sectionSound": "音声",
   "sectionExportFormat": "書き出し形式",
-  "sectionFilter": "フィルター",
 
   "noiseLabel": "ノイズ",
   "noiseHelp": "フレームごとに変化するノイズを除去します。",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "カメラの動きを解析中",
   "progressMeasuringColors": "色を測定中",
+  "progressMeasuringSound": "音声を測定中",
   "progressPreparing": "フレームを準備中",
   "progressEnhancing": "補正中",
   "progressPreview": "プレビューを生成中",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} を一時停止中",
   "pausedFileBackground": "バックグラウンドの {file} を一時停止中",
   "openAnotherMeanwhile": "その間に別の動画を開けます",
+  "quitTitle": "書き出し中に終了しますか？",
+  "quitMessage": "完了していない書き出しは失われます。",
+  "quit": "終了",
+  "keepExporting": "書き出しを続ける",
   "framesPerSecond": "毎秒 {rate} フレーム",
   "moreInQueue": "{count, plural, other{キューにあと {count} 件}}",
   "savedFile": "{path} を保存しました",

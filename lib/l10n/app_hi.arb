@@ -29,6 +29,7 @@
   "toolsPlainFormula": "सामान्य ffmpeg फ़ॉर्मूला भी काम करता है, पर उसमें स्थिरीकरण सरल होता है।",
   "toolsCheckAgain": "फिर से जाँचें",
   "toolsChooseFolder": "ffmpeg वाला फ़ोल्डर चुनें",
+  "toolsNotFound": "वहाँ कोई काम करने वाला ffmpeg नहीं मिला",
 
   "navEnhance": "बेहतर करें",
   "navQueue": "कतार",
@@ -41,7 +42,6 @@
   "sectionFrame": "किनारे",
   "sectionSound": "आवाज़",
   "sectionExportFormat": "निर्यात फ़ॉर्मैट",
-  "sectionFilter": "फ़िल्टर",
 
   "noiseLabel": "नॉइज़",
   "noiseHelp": "हर फ़्रेम में बदलने वाले नॉइज़ को हटाता है।",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "कैमरे की गति का विश्लेषण",
   "progressMeasuringColors": "रंग मापे जा रहे हैं",
+  "progressMeasuringSound": "आवाज़ मापी जा रही है",
   "progressPreparing": "फ़्रेम तैयार किए जा रहे हैं",
   "progressEnhancing": "बेहतर किया जा रहा है",
   "progressPreview": "प्रीव्यू रेंडर हो रहा है",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} रुका हुआ है",
   "pausedFileBackground": "{file} बैकग्राउंड में रुका हुआ है",
   "openAnotherMeanwhile": "इस बीच आप दूसरा वीडियो खोल सकते हैं",
+  "quitTitle": "एक्सपोर्ट के दौरान बंद करें?",
+  "quitMessage": "जो एक्सपोर्ट पूरे नहीं हुए हैं वे खो जाएँगे।",
+  "quit": "बंद करें",
+  "keepExporting": "एक्सपोर्ट जारी रखें",
   "framesPerSecond": "{rate} फ़्रेम प्रति सेकंड",
   "moreInQueue": "{count, plural, one{कतार में {count} और} other{कतार में {count} और}}",
   "savedFile": "{path} सहेजा गया",

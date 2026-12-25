@@ -99,6 +99,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get toolsChooseFolder => 'Pilih folder ffmpeg';
 
   @override
+  String get toolsNotFound => 'Tidak ada ffmpeg yang berfungsi di sana';
+
+  @override
   String get navEnhance => 'Sempurnakan';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Format ekspor';
-
-  @override
-  String get sectionFilter => 'Filter';
 
   @override
   String get noiseLabel => 'Noise';
@@ -816,6 +816,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get progressMeasuringColors => 'Mengukur warna';
 
   @override
+  String get progressMeasuringSound => 'Mengukur suara';
+
+  @override
   String get progressPreparing => 'Menyiapkan frame';
 
   @override
@@ -948,6 +951,18 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get openAnotherMeanwhile =>
       'Sementara itu, Anda dapat membuka video lain';
+
+  @override
+  String get quitTitle => 'Keluar saat mengekspor?';
+
+  @override
+  String get quitMessage => 'Ekspor yang belum selesai akan hilang.';
+
+  @override
+  String get quit => 'Keluar';
+
+  @override
+  String get keepExporting => 'Lanjutkan ekspor';
 
   @override
   String framesPerSecond(String rate) {

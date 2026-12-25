@@ -99,6 +99,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get toolsChooseFolder => 'Tria la carpeta d\'ffmpeg';
 
   @override
+  String get toolsNotFound => 'No s\'hi ha trobat cap ffmpeg que funcioni';
+
+  @override
   String get navEnhance => 'Millora';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Format d\'exportació';
-
-  @override
-  String get sectionFilter => 'Filtre';
 
   @override
   String get noiseLabel => 'Soroll';
@@ -818,6 +818,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get progressMeasuringColors => 'S\'estan mesurant els colors';
 
   @override
+  String get progressMeasuringSound => 'S\'està mesurant el so';
+
+  @override
   String get progressPreparing => 'S\'estan preparant els fotogrames';
 
   @override
@@ -951,6 +954,18 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Mentrestant, podeu obrir un altre vídeo';
+
+  @override
+  String get quitTitle => 'Vols sortir mentre s\'exporta?';
+
+  @override
+  String get quitMessage => 'Les exportacions que no hagin acabat es perdran.';
+
+  @override
+  String get quit => 'Surt';
+
+  @override
+  String get keepExporting => 'Continua exportant';
 
   @override
   String framesPerSecond(String rate) {

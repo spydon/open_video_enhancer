@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Funguje i základní balíček ffmpeg, s jednodušší stabilizací.",
   "toolsCheckAgain": "Zkontrolovat znovu",
   "toolsChooseFolder": "Vybrat složku s ffmpeg",
+  "toolsNotFound": "Nebyl tam nalezen žádný funkční ffmpeg",
 
   "navEnhance": "Vylepšit",
   "navQueue": "Fronta",
@@ -41,7 +42,6 @@
   "sectionFrame": "Snímek",
   "sectionSound": "Zvuk",
   "sectionExportFormat": "Formát exportu",
-  "sectionFilter": "Filtr",
 
   "noiseLabel": "Šum",
   "noiseHelp": "Odstraňuje šum, který se mění snímek od snímku.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Analýza pohybu kamery",
   "progressMeasuringColors": "Měření barev",
+  "progressMeasuringSound": "Měření zvuku",
   "progressPreparing": "Příprava snímků",
   "progressEnhancing": "Vylepšování",
   "progressPreview": "Vykreslování náhledu",
@@ -310,6 +311,10 @@
   "pausedFile": "Pozastaveno: {file}",
   "pausedFileBackground": "Pozastaveno na pozadí: {file}",
   "openAnotherMeanwhile": "Mezitím můžete otevřít další video",
+  "quitTitle": "Ukončit během exportu?",
+  "quitMessage": "Nedokončené exporty budou ztraceny.",
+  "quit": "Ukončit",
+  "keepExporting": "Pokračovat v exportu",
   "framesPerSecond": "{rate} snímků za sekundu",
   "moreInQueue": "{count, plural, one{Ještě 1 ve frontě} other{Ještě {count} ve frontě}}",
   "savedFile": "Uloženo: {path}",

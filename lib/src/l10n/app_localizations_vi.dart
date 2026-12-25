@@ -99,6 +99,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get toolsChooseFolder => 'Chọn thư mục chứa ffmpeg';
 
   @override
+  String get toolsNotFound => 'Không tìm thấy ffmpeg hoạt động được ở đó';
+
+  @override
   String get navEnhance => 'Cải thiện';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Định dạng xuất';
-
-  @override
-  String get sectionFilter => 'Bộ lọc';
 
   @override
   String get noiseLabel => 'Nhiễu';
@@ -811,6 +811,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get progressMeasuringColors => 'Đang đo màu sắc';
 
   @override
+  String get progressMeasuringSound => 'Đang đo âm thanh';
+
+  @override
   String get progressPreparing => 'Đang chuẩn bị khung hình';
 
   @override
@@ -942,6 +945,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Trong lúc chờ, bạn có thể mở video khác';
+
+  @override
+  String get quitTitle => 'Thoát khi đang xuất?';
+
+  @override
+  String get quitMessage => 'Các bản xuất chưa hoàn tất sẽ bị mất.';
+
+  @override
+  String get quit => 'Thoát';
+
+  @override
+  String get keepExporting => 'Tiếp tục xuất';
 
   @override
   String framesPerSecond(String rate) {

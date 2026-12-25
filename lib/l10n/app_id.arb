@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Formula ffmpeg biasa juga bisa dipakai, dengan stabilisasi yang lebih sederhana.",
   "toolsCheckAgain": "Periksa lagi",
   "toolsChooseFolder": "Pilih folder ffmpeg",
+  "toolsNotFound": "Tidak ada ffmpeg yang berfungsi di sana",
 
   "navEnhance": "Sempurnakan",
   "navQueue": "Antrean",
@@ -41,7 +42,6 @@
   "sectionFrame": "Bingkai",
   "sectionSound": "Suara",
   "sectionExportFormat": "Format ekspor",
-  "sectionFilter": "Filter",
 
   "noiseLabel": "Noise",
   "noiseHelp": "Menghilangkan noise yang berubah dari frame ke frame.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Menganalisis gerakan kamera",
   "progressMeasuringColors": "Mengukur warna",
+  "progressMeasuringSound": "Mengukur suara",
   "progressPreparing": "Menyiapkan frame",
   "progressEnhancing": "Menyempurnakan",
   "progressPreview": "Merender pratinjau",
@@ -310,6 +311,10 @@
   "pausedFile": "{file} dijeda",
   "pausedFileBackground": "{file} dijeda di latar belakang",
   "openAnotherMeanwhile": "Sementara itu, Anda dapat membuka video lain",
+  "quitTitle": "Keluar saat mengekspor?",
+  "quitMessage": "Ekspor yang belum selesai akan hilang.",
+  "quit": "Keluar",
+  "keepExporting": "Lanjutkan ekspor",
   "framesPerSecond": "{rate} frame per detik",
   "moreInQueue": "{count, plural, other{{count} lagi dalam antrean}}",
   "savedFile": "{path} disimpan",

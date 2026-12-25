@@ -32,7 +32,7 @@ class TopBar extends StatelessWidget {
     final path = controller.sourcePath;
     final info = controller.analysis?.info;
     final geometry = controller.builder?.geometry;
-    final canExport = geometry != null;
+    final canExport = geometry != null && !controller.isMeasuringRange;
     final toQueue = controller.exportsToQueue;
     return Material(
       color: theme.colorScheme.surfaceContainer,

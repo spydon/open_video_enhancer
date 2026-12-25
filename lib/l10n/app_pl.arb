@@ -29,6 +29,7 @@
   "toolsPlainFormula": "Zwykła formuła ffmpeg też zadziała, ale z prostszą stabilizacją.",
   "toolsCheckAgain": "Sprawdź ponownie",
   "toolsChooseFolder": "Wybierz folder z ffmpeg",
+  "toolsNotFound": "Nie znaleziono tam działającego ffmpeg",
 
   "navEnhance": "Ulepszanie",
   "navQueue": "Kolejka",
@@ -41,7 +42,6 @@
   "sectionFrame": "Kadr",
   "sectionSound": "Dźwięk",
   "sectionExportFormat": "Format eksportu",
-  "sectionFilter": "Filtr",
 
   "noiseLabel": "Szum",
   "noiseHelp": "Usuwa szum, który zmienia się z klatki na klatkę.",
@@ -268,6 +268,7 @@
 
   "progressAnalyzing": "Analizowanie ruchu kamery",
   "progressMeasuringColors": "Mierzenie kolorów",
+  "progressMeasuringSound": "Mierzenie dźwięku",
   "progressPreparing": "Przygotowywanie klatek",
   "progressEnhancing": "Ulepszanie",
   "progressPreview": "Renderowanie podglądu",
@@ -310,6 +311,10 @@
   "pausedFile": "Wstrzymano {file}",
   "pausedFileBackground": "Wstrzymano {file} w tle",
   "openAnotherMeanwhile": "W międzyczasie możesz otworzyć inne wideo",
+  "quitTitle": "Zakończyć podczas eksportu?",
+  "quitMessage": "Nieukończone eksporty zostaną utracone.",
+  "quit": "Zakończ",
+  "keepExporting": "Kontynuuj eksport",
   "framesPerSecond": "{rate} kl./s",
   "moreInQueue": "{count, plural, one{Jeszcze {count} w kolejce} few{Jeszcze {count} w kolejce} many{Jeszcze {count} w kolejce} other{Jeszcze {count} w kolejce}}",
   "savedFile": "Zapisano {path}",

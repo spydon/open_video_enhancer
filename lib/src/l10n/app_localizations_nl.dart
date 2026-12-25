@@ -99,6 +99,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get toolsChooseFolder => 'Kies de map met ffmpeg';
 
   @override
+  String get toolsNotFound => 'Daar is geen werkende ffmpeg gevonden';
+
+  @override
   String get navEnhance => 'Verbeteren';
 
   @override
@@ -127,9 +130,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sectionExportFormat => 'Exportformaat';
-
-  @override
-  String get sectionFilter => 'Filter';
 
   @override
   String get noiseLabel => 'Ruis';
@@ -818,6 +818,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get progressMeasuringColors => 'Kleuren meten';
 
   @override
+  String get progressMeasuringSound => 'Geluid meten';
+
+  @override
   String get progressPreparing => 'Beelden voorbereiden';
 
   @override
@@ -949,6 +952,18 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get openAnotherMeanwhile => 'Je kunt intussen een andere video openen';
+
+  @override
+  String get quitTitle => 'Stoppen tijdens het exporteren?';
+
+  @override
+  String get quitMessage => 'Exports die niet klaar zijn, gaan verloren.';
+
+  @override
+  String get quit => 'Stoppen';
+
+  @override
+  String get keepExporting => 'Doorgaan met exporteren';
 
   @override
   String framesPerSecond(String rate) {
