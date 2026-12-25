@@ -1,3 +1,8 @@
+## 1.14.0
+
+ - **FIX**: always remove the empty space around small and disturbed recordings. ([035b5eb1](https://github.com/spydon/open_video_enhancer/commit/035b5eb1da6cfb942214971ba263a05ff788b66e))
+ - **FEAT**: export several movies at once with the same settings. ([5be6eaea](https://github.com/spydon/open_video_enhancer/commit/5be6eaeabc8f4ce8684850dd9bffc6772c35b6ee))
+
 ## 1.13.0
 
  - **FIX**: never lose an original or an earlier export, and ask before quitting. ([160b5a60](https://github.com/spydon/open_video_enhancer/commit/160b5a606a5949caba4bca0f310a11a1e6f98d24))
