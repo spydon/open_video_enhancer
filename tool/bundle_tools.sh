@@ -126,5 +126,5 @@ elif entitlements_of "$app" | grep -q get-task-allow; then
 fi
 codesign --verify --deep --strict --verbose=2 "$app"
 if [[ "$identity" != - ]]; then
-  codesign --display --verbose=2 "$app" 2>&1 | grep -q 'flags=.*runtime' || fail "$app is not signed with the hardened runtime"
+  [[ "$(codesign --display --verbose=2 "$app" 2>&1)" == *flags=*runtime* ]] || fail "$app is not signed with the hardened runtime"
 fi

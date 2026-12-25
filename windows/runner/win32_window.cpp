@@ -3,6 +3,8 @@
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
+#include <algorithm>
+
 #include "resource.h"
 
 namespace {
@@ -30,6 +32,11 @@ constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme"
 static int g_active_window_count = 0;
 
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
+
+// The smallest window that the settings and the preview fit into, as on macOS
+// and Linux.
+constexpr int kMinimumWidth = 1100;
+constexpr int kMinimumHeight = 680;
 
 // Scale helper to convert logical scaler values to physical using passed in
 // scale factor
@@ -186,6 +193,25 @@ Win32Window::MessageHandler(HWND hwnd,
         PostQuitMessage(0);
       }
       return 0;
+
+    case WM_GETMINMAXINFO: {
+      const double scale =
+          FlutterDesktopGetDpiForMonitor(
+              MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) /
+          96.0;
+      RECT screen;
+      if (!SystemParametersInfo(SPI_GETWORKAREA, 0, &screen, 0)) {
+        break;
+      }
+      auto limits = reinterpret_cast<MINMAXINFO*>(lparam);
+      limits->ptMinTrackSize.x =
+          (std::min)(static_cast<LONG>(Scale(kMinimumWidth, scale)),
+                     screen.right - screen.left);
+      limits->ptMinTrackSize.y =
+          (std::min)(static_cast<LONG>(Scale(kMinimumHeight, scale)),
+                     screen.bottom - screen.top);
+      return 0;
+    }
 
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);

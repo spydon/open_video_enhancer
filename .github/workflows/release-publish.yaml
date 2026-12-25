@@ -7,7 +7,9 @@ on:
 permissions: {}
 
 concurrency:
-  group: release-publish
+  # GitHub cancels a waiting run when a newer one of the same group arrives,
+  # so pushes that release nothing stay out of the group.
+  group: ${{ contains(github.event.head_commit.message, 'chore(release)') && 'release-publish' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -71,8 +73,10 @@ jobs:
   build:
     name: Build DMG
     needs: tag
-    runs-on: macos-latest
-    timeout-minutes: 90
+    # Sometimes GitHub has no machine with Apple silicon. Running the failed
+    # job again moves it to an Intel machine, both build for both.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-latest' || 'macos-26-intel' }}
+    timeout-minutes: 120
     permissions:
       contents: read
     env:
@@ -129,9 +133,18 @@ jobs:
           ln -s /Applications "$staging/Applications"
       - name: Verify the bundled tools
         run: tool/verify_tools.sh "$RUNNER_TEMP/dmg/Open Video Enhancer.app"
+      - name: Run the signed application from the command line
+        run: |
+          app="$RUNNER_TEMP/dmg/Open Video Enhancer.app"
+          tool/smoke_test_cli.sh "$app/Contents/Helpers/ffmpeg" "$app/Contents/MacOS/open_video_enhancer"
       - name: Create the DMG
         run: |
-          hdiutil create -volname "Open Video Enhancer" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO -ov "$DMG"
+          # The disk image is busy at times.
+          for attempt in 1 2 3; do
+            hdiutil create -volname "Open Video Enhancer" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO -ov "$DMG" && break
+            [[ $attempt -lt 3 ]] || exit 1
+            sleep 10
+          done
           hdiutil verify "$DMG"
           codesign --sign "$MACOS_SIGNING_IDENTITY" --timestamp "$DMG"
       - name: Notarize the DMG
@@ -165,7 +178,7 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$DMG"
           tool/verify_tools.sh "$mount/Open Video Enhancer.app"
           spctl --assess --type execute --verbose=2 "$mount/Open Video Enhancer.app"
-          hdiutil detach "$mount"
+          hdiutil detach "$mount" || hdiutil detach -force "$mount"
       - uses: actions/upload-artifact@v7
         with:
           name: macos-dmg
@@ -194,7 +207,7 @@ jobs:
           mkdir -p "$mount"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$DMG"
           tool/verify_tools.sh "$mount/Open Video Enhancer.app"
-          hdiutil detach "$mount"
+          hdiutil detach "$mount" || hdiutil detach -force "$mount"
 
   build-linux:
     name: Build Linux archive, Debian package and AppImage

@@ -57,13 +57,13 @@ install.
   menu and can be removed again from "Installed apps". The installer is not
   signed, so Windows may warn about it: choose "More info" and then "Run
   anyway".
-- Linux: install it from [Flathub](https://flathub.org/apps/org.openvideoenhancer.OpenVideoEnhancer)
-  with `flatpak install flathub org.openvideoenhancer.OpenVideoEnhancer`, from
+- Linux: install it from
   the [Snap Store](https://snapcraft.io/open-video-enhancer) with
   `sudo snap install open-video-enhancer`, on Arch Linux from the
   [AUR](https://aur.archlinux.org/packages/open-video-enhancer-bin) with
   `yay -S open-video-enhancer-bin`, or install the Debian package with
-  `sudo apt install ./Open-Video-Enhancer-*-linux-amd64.deb`. The AppImage and
+  `sudo apt install ./Open-Video-Enhancer-*-linux-amd64.deb` or the Flatpak
+  with `flatpak install ./Open-Video-Enhancer-*-linux-x64.flatpak`. The AppImage and
   the archive work anywhere: make the AppImage executable with
   `chmod +x Open_Video_Enhancer-*.AppImage` and start it, or extract the archive
   and start `open-video-enhancer/open_video_enhancer`. The
@@ -77,11 +77,11 @@ While a movie is exported the computer does not fall asleep on its own, unless
 the export is paused. The screen may still turn off, and closing the lid of a
 laptop can still put it to sleep.
 
-Installed from Flathub, the Snap Store or the Microsoft Store, the application
-is updated by them, installed with Homebrew, `brew upgrade` updates it, and
-installed from the AUR, your AUR helper updates it.
-Otherwise, when the application opens it asks GitHub for the latest release and shows a
-notice with a download link when a newer version exists. Nothing about you or
+Installed from the Snap Store or the Microsoft Store, the application is updated
+by them. Installed with Homebrew, `brew upgrade` updates it, and installed from
+the AUR, your AUR helper does. Except as a Snap, as a Flatpak and from the
+Microsoft Store, the application asks GitHub for the latest release when it opens
+and shows a notice with a download link when a newer version exists. Nothing about you or
 your movies is sent, and without a connection the check is skipped silently.
 
 ## Building from source

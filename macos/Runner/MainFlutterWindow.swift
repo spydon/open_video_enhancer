@@ -1,7 +1,7 @@
 import Cocoa
 import FlutterMacOS
 
-class MainFlutterWindow: NSWindow {
+class MainFlutterWindow: NSWindow, NSWindowDelegate {
   override func awakeFromNib() {
     let project = FlutterDartProject()
     let arguments = MainFlutterWindow.commandLineArguments()
@@ -16,6 +16,7 @@ class MainFlutterWindow: NSWindow {
 
     super.awakeFromNib()
     self.title = "Open Video Enhancer"
+    self.delegate = self
 
     if !arguments.isEmpty {
       // Started from a terminal with arguments: the movie is enhanced
@@ -23,6 +24,14 @@ class MainFlutterWindow: NSWindow {
       NSApp.setActivationPolicy(.prohibited)
       DispatchQueue.main.async { self.orderOut(nil) }
     }
+  }
+
+  /// Closing the only window quits the application. The window has to stay
+  /// until then, because the application asks in it before it gives up an
+  /// export.
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    NSApp.terminate(nil)
+    return false
   }
 
   /// The arguments given on the command line, without the ones macOS and

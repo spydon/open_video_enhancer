@@ -74,9 +74,19 @@ void MakeInheritable(DWORD stream) {
 }
 
 void PrintError(const wchar_t* message) {
+  HANDLE stream = ::GetStdHandle(STD_ERROR_HANDLE);
   DWORD written;
-  ::WriteConsoleW(::GetStdHandle(STD_ERROR_HANDLE), message,
-                  static_cast<DWORD>(wcslen(message)), &written, nullptr);
+  if (::WriteConsoleW(stream, message, static_cast<DWORD>(wcslen(message)),
+                      &written, nullptr)) {
+    return;
+  }
+  // The messages are plain ASCII, which a file or a pipe takes as it is.
+  std::string text;
+  for (const wchar_t* character = message; *character != L'\0'; ++character) {
+    text.push_back(static_cast<char>(*character));
+  }
+  ::WriteFile(stream, text.data(), static_cast<DWORD>(text.size()), &written,
+              nullptr);
 }
 
 }  // namespace
@@ -141,10 +151,16 @@ int wmain() {
     ::AssignProcessToJobObject(job, process.hProcess);
   }
   ::SetConsoleCtrlHandler(KeepWaiting, TRUE);
+  // The application writes UTF-8.
+  const UINT code_page = ::GetConsoleOutputCP();
+  ::SetConsoleOutputCP(CP_UTF8);
   ::ResumeThread(process.hThread);
   ::CloseHandle(process.hThread);
 
   ::WaitForSingleObject(process.hProcess, INFINITE);
+  if (code_page != 0) {
+    ::SetConsoleOutputCP(code_page);
+  }
   DWORD exit_code = 1;
   ::GetExitCodeProcess(process.hProcess, &exit_code);
   ::CloseHandle(process.hProcess);

@@ -48,8 +48,10 @@ jobs:
 
   build:
     name: Build macOS application
-    runs-on: macos-latest
-    timeout-minutes: 30
+    # Intel machines are free far more often than those with Apple silicon,
+    # which are left to the release. Running a failed job again swaps them.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-latest' }}
+    timeout-minutes: 60
     env:
       APP: build/macos/Build/Products/Release/open_video_enhancer.app
     steps:

@@ -32,7 +32,14 @@ suffixes=(-macos.dmg -windows-x64-setup.exe -linux-x64.tar.gz -linux-amd64.deb -
 urls=("$releases" "$releases" "$releases" "$releases" "$releases" "$releases")
 sizes=("" "" "" "" "" "")
 
-if release="$(gh api "repos/$repository/releases/latest" 2>/dev/null)"; then
+errors="$(mktemp)"
+trap 'rm -f "$errors"' EXIT
+if ! release="$(gh api "repos/$repository/releases/latest" 2>"$errors")"; then
+  # Only a missing release may lead to a website without downloads.
+  grep -q 'HTTP 404' "$errors" || { cat "$errors" >&2; exit 1; }
+  release=""
+fi
+if [[ -n "$release" ]]; then
   for index in "${!platforms[@]}"; do
     asset="$(jq -c --arg suffix "${suffixes[$index]}" \
       '[.assets[] | select(.name | endswith($suffix))][0] // empty' <<<"$release")"
@@ -87,7 +94,7 @@ for code in $(jq -r 'keys[]' "$website/i18n/languages.json"); do
     html="${html//=\"\/$asset\"/=\"\/$asset?v=${checksums[index + 1]}\"}"
   done
   page="$out/index.html"
-  [[ "$code" == "en" ]] || page="$out/${code,,}/index.html"
+  [[ "$code" == "en" ]] || page="$out/$(tr '[:upper:]' '[:lower:]' <<<"$code")/index.html"
   mkdir -p "$(dirname "$page")"
   printf '%s\n' "$html" >"$page"
 done
