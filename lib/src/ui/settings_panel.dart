@@ -44,7 +44,9 @@ class SettingsPanel extends StatelessWidget {
           child: ToggleSetting(
             label: l10n.emptySpaceLabel,
             help: l10n.emptySpaceHelp,
-            detail: areas > 1
+            detail: controller.isAnalyzing
+                ? l10n.measuringMovie
+                : areas > 1
                 ? l10n.emptySpaceSeveral(areas)
                 : crop == null
                 ? l10n.emptySpaceNone
@@ -58,7 +60,9 @@ class SettingsPanel extends StatelessWidget {
           child: ToggleSetting(
             label: l10n.blueScreensLabel,
             help: l10n.blueScreensHelp,
-            detail: blueScreens == 0
+            detail: controller.isAnalyzing
+                ? l10n.measuringMovie
+                : blueScreens == 0
                 ? l10n.blueScreensNone
                 : l10n.blueScreensFound(blueScreens),
             value: settings.removeBlueScreens,

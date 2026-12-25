@@ -45,7 +45,9 @@ class PreviewPane extends StatelessWidget {
               fraction: clipProgress.fraction,
               label: progressLabel(l10n, clipProgress.label),
             )
-          else if (controller.isRenderingFrame && frame != null)
+          else if ((controller.isRenderingFrame ||
+                  controller.isMeasuringRange) &&
+              frame != null)
             const Positioned(top: 12, right: 12, child: _Spinner()),
         ],
       ),

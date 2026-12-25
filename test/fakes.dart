@@ -64,6 +64,9 @@ class FakeAnalyzer implements VideoAnalyzer {
   Exception? failure;
   final ranges = <TimeRange>[];
 
+  /// When set, [analyzePictures] waits for it before it returns.
+  Completer<void>? picturesGate;
+
   /// What [measureSound] returns for a movie with sound.
   SoundAnalysis? sound = tapeSound;
 
@@ -88,6 +91,9 @@ class FakeAnalyzer implements VideoAnalyzer {
     List<Stretch>? blueScreens,
   }) async {
     ranges.add(range);
+    if (picturesGate case final gate?) {
+      await gate.future;
+    }
     return analysis;
   }
 

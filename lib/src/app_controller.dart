@@ -157,6 +157,7 @@ class AppController extends ChangeNotifier {
   String? _sourcePath;
   VideoAnalysis? _analysis;
   var _isAnalyzing = false;
+  var _isMeasuringRange = false;
   SoundAnalysis? _sound;
   var _isMeasuringSound = false;
   Future<void>? _soundMeasurement;
@@ -252,6 +253,9 @@ class AppController extends ChangeNotifier {
   VideoAnalysis? get analysis => _analysis;
 
   bool get isAnalyzing => _isAnalyzing;
+
+  /// Whether the movie is measured again because another part is exported.
+  bool get isMeasuringRange => _isMeasuringRange;
 
   /// Whether the sound of the movie is still being measured. The movie can
   /// be previewed meanwhile, and clips and exports wait for the measurement.
@@ -451,6 +455,7 @@ class AppController extends ChangeNotifier {
     _range = const TimeRange();
     _error = null;
     _isAnalyzing = true;
+    _isMeasuringRange = false;
     notifyListeners();
     try {
       final info = await analyzer.probe(path);
@@ -747,6 +752,7 @@ class AppController extends ChangeNotifier {
       return;
     }
     _range = range;
+    _isMeasuringRange = true;
     closeClip();
     notifyListeners();
     try {
@@ -759,9 +765,14 @@ class AppController extends ChangeNotifier {
         return;
       }
       _analysis = analysis.withSound(_sound);
+      _isMeasuringRange = false;
       notifyListeners();
       _schedulePreview(immediately: true);
     } on Exception catch (error) {
+      if (_sourcePath != path || _range != range) {
+        return;
+      }
+      _isMeasuringRange = false;
       _error = AppError(AppErrorKind.measure, detail: '$error');
       notifyListeners();
     }

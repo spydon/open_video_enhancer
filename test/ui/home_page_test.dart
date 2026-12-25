@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,7 @@ import '../fakes.dart';
 void main() {
   late Directory directory;
   late FakeRunner runner;
+  late FakeAnalyzer analyzer;
   late FakeDialogs dialogs;
   late AppController controller;
 
@@ -42,9 +44,10 @@ void main() {
     final preferences = AppPreferences(
       File(p.join(directory.path, 'preferences.json')),
     )..language = language;
+    analyzer = FakeAnalyzer(analysis);
     controller = AppController(
       workDirectory: directory,
-      analyzer: withTools ? FakeAnalyzer(analysis) : null,
+      analyzer: withTools ? analyzer : null,
       runner: withTools ? runner : null,
       preferences: preferences,
       previewDelay: Duration.zero,
@@ -415,6 +418,31 @@ void main() {
     );
     await tester.pump();
     expect(controller.settings.removeBlueScreens, isFalse);
+  });
+
+  testWidgets('tells that the movie is being measured', (tester) async {
+    await pumpApp(tester);
+    final opening = analyzer.picturesGate = Completer<void>();
+    await openTape(tester);
+    expect(find.text('Measuring the movie'), findsNWidgets(3));
+    expect(find.text('No blue screens found'), findsNothing);
+
+    opening.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Measuring the movie'), findsNothing);
+    expect(find.text('No blue screens found'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    final measuring = analyzer.picturesGate = Completer<void>();
+    await tester.tap(find.text('Start here'));
+    await tester.pump();
+    expect(controller.isMeasuringRange, isTrue);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    measuring.complete();
+    await tester.pumpAndSettle();
+    expect(controller.isMeasuringRange, isFalse);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('offers stabilization right after cleanup', (tester) async {
