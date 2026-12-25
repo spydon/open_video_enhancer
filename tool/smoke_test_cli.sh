@@ -8,10 +8,12 @@ Usage: tool/smoke_test_cli.sh <ffmpeg> <command> [arguments of the command...]
 Enhances a short test movie, made with <ffmpeg>, with the command line of the
 built application, such as build/linux/x64/release/bundle/open_video_enhancer,
 and checks that it leaves progress out of a file, says what it wrote, keeps the
-computer awake meanwhile, exits with 0 and leaves a movie behind. Also checks --help and the exit code of a
-wrong option, and that --queue opens the window and exports a movie in its queue,
-which needs a screen and no open window. On macOS the movie is enhanced 20 more times, because the
-application can quit too early in only some of the runs.
+computer awake meanwhile, exits with 0 and leaves a movie behind. Also checks
+--help, the exit code of a wrong option, --status and --mcp, and that --queue
+opens the window and exports a movie in its queue, which needs a screen and no
+open window. On macOS no window is opened, because that takes down the machines
+of GitHub, and the movie is enhanced 20 more times, because the application can
+quit too early in only some of the runs.
 USAGE
 }
 
@@ -92,32 +94,35 @@ grep -q '^Wrote ' "$work/run.txt" || fail "no line about the written movie"
 ! keeps_awake || fail "the computer is still kept awake after enhancing"
 
 status_of_queue() { timeout 60 "$@" --status; }
-echo "== $* --queue tape.mov"
+echo "== $* --status"
 status_of_queue "$@" | grep -q '"windowOpen": false' || fail "a window is open already, close it first"
-close_window() {
-  local window
-  window="$(status_of_queue "$@" 2>/dev/null | sed -n 's/.*"processId": \([0-9]*\).*/\1/p' || true)"
-  [[ -n $window ]] || return 0
-  case "$(uname)" in
-    Darwin | Linux) kill "$window" 2>/dev/null || true ;;
-    *) MSYS_NO_PATHCONV=1 taskkill /F /PID "$window" >/dev/null || true ;;
-  esac
-}
-trap 'close_window "$@"; rm -rf "$work"' EXIT
-status=0
-timeout 300 "$@" --queue -t vhs --suffix _queued "$movie" > "$work/queue.txt" 2>&1 || status=$?
-cat "$work/queue.txt"
-[[ $status == 0 ]] || fail "--queue exited with $status: $(cat "$work/queue.txt")"
-grep -q '"processId": [0-9]' "$work/queue.txt" || fail "--queue does not tell the process of the window"
-for _ in $(seq 120); do
-  status_of_queue "$@" > "$work/status.txt"
-  if grep -qE '"status": "(done|failed)"|"windowOpen": false' "$work/status.txt"; then break; fi
-  sleep 1
-done
-cat "$work/status.txt"
-grep -q '"windowOpen": true' "$work/status.txt" || fail "the window did not stay open"
-grep -q '"status": "done"' "$work/status.txt" || fail "the window did not export the queued movie"
-[[ -s "$work/tape_queued.mp4" ]] || fail "the queued movie was not written"
+if [[ "$(uname)" != Darwin ]]; then
+  echo "== $* --queue tape.mov"
+  close_window() {
+    local window
+    window="$(status_of_queue "$@" 2>/dev/null | sed -n 's/.*"processId": \([0-9]*\).*/\1/p' || true)"
+    [[ -n $window ]] || return 0
+    case "$(uname)" in
+      Linux) kill "$window" 2>/dev/null || true ;;
+      *) MSYS_NO_PATHCONV=1 taskkill /F /PID "$window" >/dev/null || true ;;
+    esac
+  }
+  trap 'close_window "$@"; rm -rf "$work"' EXIT
+  status=0
+  timeout 300 "$@" --queue -t vhs --suffix _queued "$movie" > "$work/queue.txt" 2>&1 || status=$?
+  cat "$work/queue.txt"
+  [[ $status == 0 ]] || fail "--queue exited with $status: $(cat "$work/queue.txt")"
+  grep -q '"processId": [0-9]' "$work/queue.txt" || fail "--queue does not tell the process of the window"
+  for _ in $(seq 120); do
+    status_of_queue "$@" > "$work/status.txt"
+    if grep -qE '"status": "(done|failed)"|"windowOpen": false' "$work/status.txt"; then break; fi
+    sleep 1
+  done
+  cat "$work/status.txt"
+  grep -q '"windowOpen": true' "$work/status.txt" || fail "the window did not stay open"
+  grep -q '"status": "done"' "$work/status.txt" || fail "the window did not export the queued movie"
+  [[ -s "$work/tape_queued.mp4" ]] || fail "the queued movie was not written"
+fi
 
 echo "== $* --mcp"
 printf '%s\n' \
@@ -125,9 +130,11 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"queue_status","arguments":{}}}' |
   timeout 60 "$@" --mcp > "$work/mcp.txt" || fail "--mcp exited with an error"
 [[ $(grep -c '^{"jsonrpc":"2.0"' "$work/mcp.txt") == 2 ]] || fail "--mcp did not answer: $(cat "$work/mcp.txt")"
-grep -q 'tape_queued.mp4' "$work/mcp.txt" || fail "--mcp does not show the queue: $(cat "$work/mcp.txt")"
-close_window "$@"
-trap 'rm -rf "$work"' EXIT
+if [[ "$(uname)" != Darwin ]]; then
+  grep -q 'tape_queued.mp4' "$work/mcp.txt" || fail "--mcp does not show the queue: $(cat "$work/mcp.txt")"
+  close_window "$@"
+  trap 'rm -rf "$work"' EXIT
+fi
 
 if [[ "$(uname)" == Darwin ]]; then
   echo "== 20 more runs, 4 at a time"
