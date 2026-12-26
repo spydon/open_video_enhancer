@@ -13,6 +13,13 @@ version when it opens. It asks GitHub for the latest release of Open Video
 Enhancer and sends nothing else. The version from the Microsoft Store makes no
 connections at all, the Store updates it.
 
+You can let an AI assistant use the application. The application itself still
+sends nothing anywhere, but it answers the assistant with the names, folders and
+progress of your movies, and with a few still pictures of a movie when the
+assistant asks for a preview. An assistant that runs online passes those on to
+the company behind it, whose privacy policy then applies. Nothing of this
+happens unless you connect an assistant yourself.
+
 This website
 ------------
 This website sets no cookies and uses no analytics, trackers, advertising or
