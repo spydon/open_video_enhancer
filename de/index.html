@@ -54,7 +54,7 @@
   <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="languages" content="ar bn ca cs da de el es fa fi fr ha he hi hu id it ja ko mr ms nb nl pl pt ro ru sv te th tr uk ur vi zh zh-hant">
-  <link rel="stylesheet" href="/style.css?v=1878973926">
+  <link rel="stylesheet" href="/style.css?v=711288257">
   <script src="/language.js?v=2510958934"></script>
   <script src="/compare.js?v=3317565998" defer></script>
 </head>
@@ -383,6 +383,18 @@
       </div>
     </section>
 
+    <section class="section" id="assistant" aria-labelledby="assistant-title">
+      <p class="kicker">00:01:42 &nbsp;Ihr KI-Assistent</p>
+      <h2 class="section__title" id="assistant-title">Lassen Sie Ihren KI-Assistenten die Videos einreihen</h2>
+      <p class="section__intro">Bitten Sie einen Assistenten wie Claude, Ihre Videos zu verbessern. Sie erscheinen in der Warteschlange der Anwendung, wo Sie den Fortschritt verfolgen und sie selbst anhalten oder entfernen können. Die Originalvideos werden nie verändert.</p>
+      <div class="assistant">
+        <h3 class="cli__heading">Zu Claude Code hinzufügen</h3>
+<pre class="terminal" aria-label="Zu Claude Code hinzufügen"><code><span class="terminal__prompt">$</span> claude mcp add open-video-enhancer -- open-video-enhancer --mcp</code></pre>
+        <p class="cli__note"><a href="#where-command">Wo Sie den Befehl finden</a></p>
+        <p class="cli__note">Andere Assistenten, die MCP unterstützen, funktionieren ebenfalls. <a href="https://github.com/spydon/open_video_enhancer#letting-an-ai-assistant-use-it">So richten Sie sie ein</a>.</p>
+      </div>
+    </section>
+
     <section class="section" id="command-line" aria-labelledby="command-line-title">
       <p class="kicker">00:01:58 &nbsp;Sind Sie eine KI oder ein Nerd?</p>
       <h2 class="section__title" id="command-line-title">Die Anwendung als Kommandozeilenwerkzeug nutzen</h2>
@@ -402,7 +414,10 @@
 <span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
 
 <span class="terminal__comment"># Jedes Band in einem Ordner</span>
-<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done
+
+<span class="terminal__comment"># Fügt das Video der Warteschlange im Fenster der Anwendung hinzu</span>
+<span class="terminal__prompt">$</span> open-video-enhancer --queue tape.mov</code></pre>
         </div>
 
         <div class="cli__options">
@@ -430,7 +445,7 @@
         </div>
       </div>
 
-      <div class="cli__where">
+      <div class="cli__where" id="where-command">
         <h3 class="cli__heading">Wo Sie den Befehl finden</h3>
         <dl class="cli__list cli__list--platforms">
           <dt>Linux, Snap oder Debian/Ubuntu</dt>

@@ -54,7 +54,7 @@
   <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="languages" content="ar bn ca cs da de el es fa fi fr ha he hi hu id it ja ko mr ms nb nl pl pt ro ru sv te th tr uk ur vi zh zh-hant">
-  <link rel="stylesheet" href="/style.css?v=1878973926">
+  <link rel="stylesheet" href="/style.css?v=711288257">
   <script src="/language.js?v=2510958934"></script>
   <script src="/compare.js?v=3317565998" defer></script>
 </head>
@@ -383,6 +383,18 @@
       </div>
     </section>
 
+    <section class="section" id="assistant" aria-labelledby="assistant-title">
+      <p class="kicker">00:01:42 &nbsp;तुमचा AI सहाय्यक</p>
+      <h2 class="section__title" id="assistant-title">तुमच्या AI सहाय्यकाला व्हिडिओ रांगेत लावू द्या</h2>
+      <p class="section__intro">Claude सारख्या सहाय्यकाला तुमचे व्हिडिओ सुधारायला सांगा. ते अॅपच्या रांगेत दिसतात, जिथे तुम्ही प्रगती पाहू शकता आणि ते स्वतः थांबवू किंवा काढू शकता. मूळ व्हिडिओ कधीही बदलले जात नाहीत.</p>
+      <div class="assistant">
+        <h3 class="cli__heading">Claude Code मध्ये जोडा</h3>
+<pre class="terminal" aria-label="Claude Code मध्ये जोडा"><code><span class="terminal__prompt">$</span> claude mcp add open-video-enhancer -- open-video-enhancer --mcp</code></pre>
+        <p class="cli__note"><a href="#where-command">कमांड कुठे मिळेल</a></p>
+        <p class="cli__note">MCP ला समर्थन देणारे इतर सहाय्यकही चालतात. <a href="https://github.com/spydon/open_video_enhancer#letting-an-ai-assistant-use-it">ते कसे सेट करायचे ते पाहा</a>.</p>
+      </div>
+    </section>
+
     <section class="section" id="command-line" aria-labelledby="command-line-title">
       <p class="kicker">00:01:58 &nbsp;तुम्ही AI आहात की टेक-वेडे?</p>
       <h2 class="section__title" id="command-line-title">अॅप कमांड-लाइन साधन म्हणून वापरा</h2>
@@ -402,7 +414,10 @@
 <span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
 
 <span class="terminal__comment"># फोल्डरमधील प्रत्येक टेप</span>
-<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done
+
+<span class="terminal__comment"># अॅपच्या विंडोमधील रांगेत व्हिडिओ जोडते</span>
+<span class="terminal__prompt">$</span> open-video-enhancer --queue tape.mov</code></pre>
         </div>
 
         <div class="cli__options">
@@ -430,7 +445,7 @@
         </div>
       </div>
 
-      <div class="cli__where">
+      <div class="cli__where" id="where-command">
         <h3 class="cli__heading">कमांड कुठे मिळेल</h3>
         <dl class="cli__list cli__list--platforms">
           <dt>Linux, Snap किंवा Debian/Ubuntu</dt>

@@ -1217,6 +1217,16 @@ h3 {
   font-size: 0.875rem;
 }
 
+.assistant {
+  max-width: 46rem;
+  margin-top: 2rem;
+}
+
+.assistant .cli__note {
+  margin: 0.875rem 0 0;
+  color: var(--muted);
+}
+
 .cli__list--platforms .cli__note code {
   display: inline;
   padding: 0;

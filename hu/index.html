@@ -54,7 +54,7 @@
   <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="languages" content="ar bn ca cs da de el es fa fi fr ha he hi hu id it ja ko mr ms nb nl pl pt ro ru sv te th tr uk ur vi zh zh-hant">
-  <link rel="stylesheet" href="/style.css?v=1878973926">
+  <link rel="stylesheet" href="/style.css?v=711288257">
   <script src="/language.js?v=2510958934"></script>
   <script src="/compare.js?v=3317565998" defer></script>
 </head>
@@ -383,6 +383,18 @@
       </div>
     </section>
 
+    <section class="section" id="assistant" aria-labelledby="assistant-title">
+      <p class="kicker">00:01:42 &nbsp;Az Ön AI-asszisztense</p>
+      <h2 class="section__title" id="assistant-title">Bízza az AI-asszisztensre a videók sorba állítását</h2>
+      <p class="section__intro">Kérjen meg egy asszisztenst, például a Claude-ot, hogy javítsa a videóit. Megjelennek az alkalmazás sorában, ahol követheti a folyamatot, és Ön is szüneteltetheti vagy eltávolíthatja őket. Az eredeti videók soha nem változnak.</p>
+      <div class="assistant">
+        <h3 class="cli__heading">Hozzáadás a Claude Code-hoz</h3>
+<pre class="terminal" aria-label="Hozzáadás a Claude Code-hoz"><code><span class="terminal__prompt">$</span> claude mcp add open-video-enhancer -- open-video-enhancer --mcp</code></pre>
+        <p class="cli__note"><a href="#where-command">Hol található a parancs</a></p>
+        <p class="cli__note">Más, MCP-t támogató asszisztensek is működnek. <a href="https://github.com/spydon/open_video_enhancer#letting-an-ai-assistant-use-it">Így állíthatja be őket</a>.</p>
+      </div>
+    </section>
+
     <section class="section" id="command-line" aria-labelledby="command-line-title">
       <p class="kicker">00:01:58 &nbsp;Ön AI vagy kocka?</p>
       <h2 class="section__title" id="command-line-title">Használja az alkalmazást parancssori eszközként</h2>
@@ -402,7 +414,10 @@
 <span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
 
 <span class="terminal__comment"># Egy mappa összes kazettája</span>
-<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done
+
+<span class="terminal__comment"># Hozzáadja a videót az alkalmazás ablakában lévő sorhoz</span>
+<span class="terminal__prompt">$</span> open-video-enhancer --queue tape.mov</code></pre>
         </div>
 
         <div class="cli__options">
@@ -430,7 +445,7 @@
         </div>
       </div>
 
-      <div class="cli__where">
+      <div class="cli__where" id="where-command">
         <h3 class="cli__heading">Hol található a parancs</h3>
         <dl class="cli__list cli__list--platforms">
           <dt>Linux, Snap vagy Debian/Ubuntu</dt>

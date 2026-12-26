@@ -54,7 +54,7 @@
   <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="languages" content="ar bn ca cs da de el es fa fi fr ha he hi hu id it ja ko mr ms nb nl pl pt ro ru sv te th tr uk ur vi zh zh-hant">
-  <link rel="stylesheet" href="/style.css?v=1878973926">
+  <link rel="stylesheet" href="/style.css?v=711288257">
   <script src="/language.js?v=2510958934"></script>
   <script src="/compare.js?v=3317565998" defer></script>
 </head>
@@ -383,6 +383,18 @@
       </div>
     </section>
 
+    <section class="section" id="assistant" aria-labelledby="assistant-title">
+      <p class="kicker">00:01:42 &nbsp;আপনার AI সহকারী</p>
+      <h2 class="section__title" id="assistant-title">আপনার AI সহকারীকে ভিডিওগুলো সারিতে যোগ করতে দিন</h2>
+      <p class="section__intro">Claude-এর মতো কোনো সহকারীকে আপনার ভিডিওগুলো উন্নত করতে বলুন। সেগুলো অ্যাপের সারিতে দেখা যায়, যেখানে আপনি অগ্রগতি দেখতে পারেন এবং নিজেই সেগুলো থামাতে বা সরাতে পারেন। মূল ভিডিও কখনও বদলানো হয় না।</p>
+      <div class="assistant">
+        <h3 class="cli__heading">Claude Code-এ যোগ করুন</h3>
+<pre class="terminal" aria-label="Claude Code-এ যোগ করুন"><code><span class="terminal__prompt">$</span> claude mcp add open-video-enhancer -- open-video-enhancer --mcp</code></pre>
+        <p class="cli__note"><a href="#where-command">কমান্ডটি কোথায় পাবেন</a></p>
+        <p class="cli__note">MCP সমর্থন করে এমন অন্য সহকারীও কাজ করে। <a href="https://github.com/spydon/open_video_enhancer#letting-an-ai-assistant-use-it">কীভাবে সেট আপ করবেন দেখুন</a>।</p>
+      </div>
+    </section>
+
     <section class="section" id="command-line" aria-labelledby="command-line-title">
       <p class="kicker">00:01:58 &nbsp;আপনি কি AI, নাকি নার্ড?</p>
       <h2 class="section__title" id="command-line-title">অ্যাপটিকে কমান্ড-লাইন টুল হিসেবে ব্যবহার করুন</h2>
@@ -402,7 +414,10 @@
 <span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
 
 <span class="terminal__comment"># একটি ফোল্ডারের প্রতিটি টেপ</span>
-<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done
+
+<span class="terminal__comment"># অ্যাপের উইন্ডোর সারিতে ভিডিওটি যোগ করে</span>
+<span class="terminal__prompt">$</span> open-video-enhancer --queue tape.mov</code></pre>
         </div>
 
         <div class="cli__options">
@@ -430,7 +445,7 @@
         </div>
       </div>
 
-      <div class="cli__where">
+      <div class="cli__where" id="where-command">
         <h3 class="cli__heading">কমান্ডটি কোথায় পাবেন</h3>
         <dl class="cli__list cli__list--platforms">
           <dt>Linux, Snap বা Debian/Ubuntu</dt>

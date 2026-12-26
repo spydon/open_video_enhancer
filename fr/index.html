@@ -54,7 +54,7 @@
   <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="languages" content="ar bn ca cs da de el es fa fi fr ha he hi hu id it ja ko mr ms nb nl pl pt ro ru sv te th tr uk ur vi zh zh-hant">
-  <link rel="stylesheet" href="/style.css?v=1878973926">
+  <link rel="stylesheet" href="/style.css?v=711288257">
   <script src="/language.js?v=2510958934"></script>
   <script src="/compare.js?v=3317565998" defer></script>
 </head>
@@ -383,6 +383,18 @@
       </div>
     </section>
 
+    <section class="section" id="assistant" aria-labelledby="assistant-title">
+      <p class="kicker">00:01:42 &nbsp;Votre assistant IA</p>
+      <h2 class="section__title" id="assistant-title">Laissez votre assistant IA mettre les vidéos en file d’attente</h2>
+      <p class="section__intro">Demandez à un assistant comme Claude d’améliorer vos vidéos. Elles apparaissent dans la file d’attente de l’application, où vous suivez la progression et pouvez les mettre en pause ou les retirer vous-même. Les vidéos d’origine ne sont jamais modifiées.</p>
+      <div class="assistant">
+        <h3 class="cli__heading">L’ajouter à Claude Code</h3>
+<pre class="terminal" aria-label="L’ajouter à Claude Code"><code><span class="terminal__prompt">$</span> claude mcp add open-video-enhancer -- open-video-enhancer --mcp</code></pre>
+        <p class="cli__note"><a href="#where-command">Où trouver la commande</a></p>
+        <p class="cli__note">Les autres assistants compatibles avec MCP fonctionnent aussi. <a href="https://github.com/spydon/open_video_enhancer#letting-an-ai-assistant-use-it">Voir comment les configurer</a>.</p>
+      </div>
+    </section>
+
     <section class="section" id="command-line" aria-labelledby="command-line-title">
       <p class="kicker">00:01:58 &nbsp;Vous êtes une IA ou un geek ?</p>
       <h2 class="section__title" id="command-line-title">Utilisez l’application en ligne de commande</h2>
@@ -402,7 +414,10 @@
 <span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
 
 <span class="terminal__comment"># Toutes les cassettes d’un dossier</span>
-<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done
+
+<span class="terminal__comment"># Ajoute la vidéo à la file d’attente dans la fenêtre de l’application</span>
+<span class="terminal__prompt">$</span> open-video-enhancer --queue tape.mov</code></pre>
         </div>
 
         <div class="cli__options">
@@ -430,7 +445,7 @@
         </div>
       </div>
 
-      <div class="cli__where">
+      <div class="cli__where" id="where-command">
         <h3 class="cli__heading">Où trouver la commande</h3>
         <dl class="cli__list cli__list--platforms">
           <dt>Linux, Snap ou Debian/Ubuntu</dt>

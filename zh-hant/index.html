@@ -54,7 +54,7 @@
   <meta property="og:image" content="https://openvideoenhancer.org/screenshot.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="languages" content="ar bn ca cs da de el es fa fi fr ha he hi hu id it ja ko mr ms nb nl pl pt ro ru sv te th tr uk ur vi zh zh-hant">
-  <link rel="stylesheet" href="/style.css?v=1878973926">
+  <link rel="stylesheet" href="/style.css?v=711288257">
   <script src="/language.js?v=2510958934"></script>
   <script src="/compare.js?v=3317565998" defer></script>
 </head>
@@ -383,6 +383,18 @@
       </div>
     </section>
 
+    <section class="section" id="assistant" aria-labelledby="assistant-title">
+      <p class="kicker">00:01:42 &nbsp;你的 AI 助理</p>
+      <h2 class="section__title" id="assistant-title">讓 AI 助理把影片加入佇列</h2>
+      <p class="section__intro">請 Claude 這類助理強化你的影片。影片會出現在應用程式的佇列裡，你可以查看進度，也可以自己暫停或移除它們。原始影片永遠不會被修改。</p>
+      <div class="assistant">
+        <h3 class="cli__heading">加入 Claude Code</h3>
+<pre class="terminal" aria-label="加入 Claude Code"><code><span class="terminal__prompt">$</span> claude mcp add open-video-enhancer -- open-video-enhancer --mcp</code></pre>
+        <p class="cli__note"><a href="#where-command">指令在哪裡</a></p>
+        <p class="cli__note">其他支援 MCP 的助理也可以使用。<a href="https://github.com/spydon/open_video_enhancer#letting-an-ai-assistant-use-it">查看設定方式</a>。</p>
+      </div>
+    </section>
+
     <section class="section" id="command-line" aria-labelledby="command-line-title">
       <p class="kicker">00:01:58 &nbsp;你是 AI 還是科技宅？</p>
       <h2 class="section__title" id="command-line-title">把應用程式當作命令列工具使用</h2>
@@ -402,7 +414,10 @@
 <span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
 
 <span class="terminal__comment"># 處理資料夾中的每一卷錄影帶</span>
-<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done
+
+<span class="terminal__comment"># 把影片加入應用程式視窗裡的佇列</span>
+<span class="terminal__prompt">$</span> open-video-enhancer --queue tape.mov</code></pre>
         </div>
 
         <div class="cli__options">
@@ -430,7 +445,7 @@
         </div>
       </div>
 
-      <div class="cli__where">
+      <div class="cli__where" id="where-command">
         <h3 class="cli__heading">指令在哪裡</h3>
         <dl class="cli__list cli__list--platforms">
           <dt>Linux，Snap 或 Debian/Ubuntu</dt>
