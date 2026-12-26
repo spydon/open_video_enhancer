@@ -1,8 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/output_file.dart';
+import 'package:open_video_enhancer/src/json_fields.dart';
+import 'package:open_video_enhancer/src/movie_previews.dart';
 import 'package:open_video_enhancer/src/settings_choice.dart';
 import 'package:open_video_enhancer/src/window_mailbox.dart';
 
@@ -13,11 +17,15 @@ class McpServer {
     required this._window,
     required this._presets,
     required this._version,
+    this._previews,
   });
 
   final WindowClient _window;
   final List<SavedPreset> Function() _presets;
   final String _version;
+
+  /// Null when ffmpeg was not found.
+  final MoviePreviews? _previews;
 
   /// The version in which every request carries the version of the protocol.
   static const _statelessVersion = '2026-07-28';
@@ -42,7 +50,8 @@ class McpServer {
       'can take longer than the movie plays, so call queue_movies once and '
       'look at queue_status now and then. Without a template, the one that '
       'fits each movie best is chosen, which is right unless the user wants '
-      'something particular.';
+      'something particular. To choose settings by eye, look at '
+      'preview_movie, change them and look again before the movie is queued.';
 
   Map<String, Object?> get _serverInfo => {
     'name': 'open-video-enhancer',
@@ -173,6 +182,9 @@ class McpServer {
       null => const <String, Object?>{},
       _ => throw const _McpError(-32602, 'arguments is not an object.'),
     };
+    if (params['name'] == 'preview_movie') {
+      return _preview(arguments);
+    }
     final command = switch (params['name']) {
       'queue_movies' => 'queue',
       'queue_status' => 'status',
@@ -191,21 +203,87 @@ class McpServer {
               'command': command,
             });
       return {
-        'content': [
-          {'type': 'text', 'text': jsonEncode(result)},
-        ],
+        'content': [_text(jsonEncode(result))],
         'structuredContent': result,
         'isError': false,
       };
     } on WindowException catch (error) {
-      return {
-        'content': [
-          {'type': 'text', 'text': error.message},
-        ],
-        'isError': true,
-      };
+      return _failure(error.message);
     }
   }
+
+  static Map<String, Object?> _failure(String message) => {
+    'content': [_text(message)],
+    'isError': true,
+  };
+
+  Future<Map<String, Object?>> _preview(Map<String, Object?> arguments) async {
+    final previews = _previews;
+    if (previews == null) {
+      return _failure(
+        'ffmpeg was not found. Choose where it is in the window first.',
+      );
+    }
+    try {
+      final movie = arguments.field<String>('movie');
+      if (movie == null) {
+        throw const FormatException('movie has to be the path of a movie.');
+      }
+      final times = arguments.field<List<Object?>>('times');
+      if (times != null && times.any((time) => time is! num)) {
+        throw const FormatException('times has to list seconds.');
+      }
+      final preview = await previews.render(
+        movie,
+        choice: SettingsChoice.fromJson({
+          'template': arguments['template'],
+          'strength': arguments['strength'],
+          'changes': arguments['settings'],
+        }),
+        times: times
+            ?.cast<num>()
+            .map((time) => Duration(microseconds: (time * 1e6).round()))
+            .toList(),
+      );
+      return {
+        'content': [
+          _text(
+            jsonEncode({
+              'movie': movie,
+              'seconds': _inSeconds(preview.info.duration),
+              'width': preview.info.width,
+              'height': preview.info.height,
+              'settings': preview.settings.toJson(),
+            }),
+          ),
+          for (final frame in preview.frames) ...[
+            _text('At ${_inSeconds(frame.time)} seconds, original:'),
+            _picture(frame.before),
+            _text('At ${_inSeconds(frame.time)} seconds, enhanced:'),
+            _picture(frame.after),
+          ],
+        ],
+        'isError': false,
+      };
+    } on FormatException catch (error) {
+      return _failure(error.message);
+    } on FfmpegException catch (error) {
+      return _failure('The preview could not be rendered. $error');
+    }
+  }
+
+  static double _inSeconds(Duration time) => time.inMilliseconds / 1000;
+
+  static Map<String, Object?> _text(String text) => {
+    'type': 'text',
+    'text': text,
+  };
+
+  static Map<String, Object?> _picture(Uint8List jpeg) => {
+    'type': 'image',
+    'data': base64Encode(jpeg),
+    'mimeType': 'image/jpeg',
+  };
 
   Map<String, Object?> _templates() => {
     'templates': [
@@ -227,7 +305,61 @@ class McpServer {
     'additionalProperties': false,
   };
 
+  static const _settingsProperties = {
+    'template': {
+      'type': 'string',
+      'description':
+          'A template or a saved preset from list_templates. Leave it '
+          'out to use the template that fits each movie best.',
+    },
+    'strength': {
+      'type': 'string',
+      'enum': ['gentle', 'balanced', 'strong'],
+      'description': 'How strongly a template is applied, balanced by default.',
+    },
+    'settings': {
+      'type': 'object',
+      'description':
+          'Single settings to change on top of the template, by the '
+          'names in list_templates, such as {"denoise": 60}. Amounts go '
+          'from 0 to 100, warmth, brightness, contrast, saturation and '
+          'midtones from -100 to 100, and trims from 0 to 15 percent.',
+    },
+  };
+
   static const _tools = [
+    {
+      'name': 'preview_movie',
+      'title': 'Preview a movie',
+      'description':
+          'Shows frames of a movie, each one untouched and as it is exported '
+          'with a template and settings, to judge the settings by eye. Also '
+          'returns every setting that was used. The first preview of a movie '
+          'takes longest, because the movie is measured. Nothing is queued '
+          'or written.',
+      'inputSchema': {
+        'type': 'object',
+        'properties': {
+          'movie': {
+            'type': 'string',
+            'description': 'The absolute path of the movie.',
+          },
+          'times': {
+            'type': 'array',
+            'items': {'type': 'number'},
+            'minItems': 1,
+            'maxItems': MoviePreviews.maximumFrames,
+            'description':
+                'Where to look in the movie, in seconds. Three spots across '
+                'the movie when left out.',
+          },
+          ..._settingsProperties,
+        },
+        'required': ['movie'],
+        'additionalProperties': false,
+      },
+      'annotations': {'readOnlyHint': true, 'openWorldHint': false},
+    },
     {
       'name': 'queue_movies',
       'title': 'Queue movies',
@@ -245,26 +377,7 @@ class McpServer {
             'minItems': 1,
             'description': 'The absolute paths of the movies.',
           },
-          'template': {
-            'type': 'string',
-            'description':
-                'A template or a saved preset from list_templates. Leave it '
-                'out to use the template that fits each movie best.',
-          },
-          'strength': {
-            'type': 'string',
-            'enum': ['gentle', 'balanced', 'strong'],
-            'description':
-                'How strongly a template is applied, balanced by default.',
-          },
-          'settings': {
-            'type': 'object',
-            'description':
-                'Single settings to change on top of the template, by the '
-                'names in list_templates, such as {"denoise": 60}. Amounts go '
-                'from 0 to 100, warmth, brightness, contrast, saturation and '
-                'midtones from -100 to 100, and trims from 0 to 15 percent.',
-          },
+          ..._settingsProperties,
           'directory': {
             'type': 'string',
             'description':

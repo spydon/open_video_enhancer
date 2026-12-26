@@ -231,6 +231,10 @@ and its progress and can pause, reorder and remove exports as always. The
 window opens when it is not open yet. The original movies are never changed and
 existing files are never replaced.
 
+It can also look at frames of a movie before and after enhancing, to choose the
+settings by eye. Those pictures then go to the assistant, and to the company
+that runs it unless it runs on your own computer.
+
 The application is a [Model Context Protocol](https://modelcontextprotocol.io)
 server when it is started with `--mcp`. In Claude Code, add it with:
 
@@ -256,13 +260,14 @@ On macOS without the command, use
 instead. Then ask for something like "Enhance all the tapes in my Movies folder
 and make the colors a bit warmer". The assistant gets these tools:
 
-| Tool                             | What it does                                                             |
-| -------------------------------- | ------------------------------------------------------------------------ |
-| `queue_movies`                   | Adds movies, with a template, settings, folder and part of your choosing |
-| `queue_status`                   | Tells the status, progress and remaining time of every export            |
-| `pause_export`, `resume_export`  | Pauses and resumes the running export, not on Windows                    |
-| `remove_export`                  | Removes an export from the queue, which stops it if it runs              |
-| `list_templates`                 | Lists the templates, your saved presets and every setting                |
+| Tool                            | What it does                                                             |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `preview_movie`                 | Shows frames before and after enhancing, with the settings you ask for   |
+| `queue_movies`                  | Adds movies, with a template, settings, folder and part of your choosing |
+| `queue_status`                  | Tells the status, progress and remaining time of every export            |
+| `pause_export`, `resume_export` | Pauses and resumes the running export, not on Windows                    |
+| `remove_export`                 | Removes an export from the queue, which stops it if it runs              |
+| `list_templates`                | Lists the templates, your saved presets and every setting                |
 
 Assistants and scripts that use a terminal can do the same with the command
 line, which answers with the queue as JSON:
@@ -597,6 +602,10 @@ the application from GitHub is subject to the
 [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
 and from the Microsoft Store to the
 [Microsoft privacy statement](https://privacy.microsoft.com/privacystatement).
+
+An AI assistant that you connect yourself gets the names, folders and progress
+of your movies, and still pictures of a movie when it asks for a preview. One
+that runs online passes those on to the company behind it.
 
 ## Credits
 

@@ -4,13 +4,13 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
+import 'package:open_video_enhancer/src/engine/command_builder_for.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_progress.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_runner.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
-import 'package:open_video_enhancer/src/engine/hardware_encoder.dart';
 import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/output_file.dart';
@@ -19,6 +19,7 @@ import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/engine/wake_lock.dart';
 import 'package:open_video_enhancer/src/mcp_server.dart';
+import 'package:open_video_enhancer/src/movie_previews.dart';
 import 'package:open_video_enhancer/src/settings_choice.dart';
 import 'package:open_video_enhancer/src/window_mailbox.dart';
 import 'package:path/path.dart' as p;
@@ -53,9 +54,16 @@ Future<int> runCommandLine(
     stdout.encoding = utf8;
     final client = window ?? WindowClient.standard();
     if (options.flag('mcp')) {
+      List<SavedPreset> presets() =>
+          (preferences ?? AppPreferences.standard()).presets;
+      final tools = FfmpegTools.locate(
+        preferredDirectory:
+            (preferences ?? AppPreferences.standard()).ffmpegDirectory,
+      );
       await McpServer(
         window: client,
-        presets: () => (preferences ?? AppPreferences.standard()).presets,
+        presets: presets,
+        previews: tools == null ? null : MoviePreviews(tools, presets: presets),
         version: await version?.call() ?? 'development',
       ).serve(stdin, stdout);
       return 0;
@@ -229,21 +237,7 @@ Future<int> runCommandLine(
     }
   }
 
-  final learnedUpscaling =
-      settings.learnedUpscale > 0 && await tools.learnedUpscaling;
-  final builder = FfmpegCommandBuilder(
-    analysis: analysis,
-    settings: settings,
-    range: range,
-    stabilizer: Stabilizer.available(tools.filters),
-    convertsHdr: tools.hasFilters(FfmpegCommandBuilder.hdrFilters),
-    vspipe: motionCompensation ? tools.vspipe : null,
-    upscaler: learnedUpscaling ? tools.upscaler : null,
-    speechModel: tools.speechModel,
-    hardwareEncoders: HardwareEncoder.encodes(settings.codec)
-        ? await tools.hardwareEncoders
-        : const {},
-  );
+  final builder = await tools.commandBuilder(analysis, settings, range: range);
   _describe(
     analysis,
     settings,

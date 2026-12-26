@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:open_video_enhancer/src/app_preferences.dart';
+import 'package:open_video_enhancer/src/engine/command_builder_for.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_plan.dart';
@@ -1194,21 +1195,10 @@ class AppController extends ChangeNotifier {
         ? await _soundOf(analyzer, info, Future.value(pictures.blueScreens))
         : null;
     final analysis = pictures.withSound(sound);
-    final settings = chooseSettings(analysis);
-    return FfmpegCommandBuilder(
-      analysis: analysis,
-      settings: settings,
+    return tools.commandBuilder(
+      analysis,
+      chooseSettings(analysis),
       range: range,
-      stabilizer: Stabilizer.available(tools.filters),
-      convertsHdr: _convertsHdr(tools),
-      vspipe: await tools.motionCompensation ? tools.vspipe : null,
-      upscaler: settings.learnedUpscale > 0 && await tools.learnedUpscaling
-          ? tools.upscaler
-          : null,
-      speechModel: tools.speechModel,
-      hardwareEncoders: HardwareEncoder.encodes(settings.codec)
-          ? await tools.hardwareEncoders
-          : const {},
       temporaryDirectory: workDirectory.path,
     );
   }

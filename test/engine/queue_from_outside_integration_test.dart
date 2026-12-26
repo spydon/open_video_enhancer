@@ -143,7 +143,6 @@ void main() {
   });
 
   test('from an AI assistant', () async {
-    await waitForWindow();
     final server = await start(['--mcp']);
     final answers = server.stdout
         .transform(utf8.decoder)
@@ -164,6 +163,23 @@ void main() {
     }
 
     await ask('initialize', {'protocolVersion': '2025-11-25'});
+    final preview = await ask('tools/call', {
+      'name': 'preview_movie',
+      'arguments': {
+        'movie': path('tåpe.mp4'),
+        'times': [0.5],
+      },
+    });
+    expect(preview['isError'], isFalse, reason: '$preview');
+    final pictures = [
+      for (final part in preview['content']! as List)
+        if (part case {'type': 'image', 'data': final String data})
+          base64Decode(data),
+    ];
+    expect(pictures, hasLength(2));
+    expect(pictures, everyElement(containsAllInOrder([0xff, 0xd8])));
+
+    await waitForWindow();
     final queued = await ask('tools/call', {
       'name': 'queue_movies',
       'arguments': {
