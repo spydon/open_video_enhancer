@@ -310,6 +310,18 @@
       </div>
     </section>
 
+    <section class="section" id="assistant" aria-labelledby="assistant-title">
+      <p class="kicker">00:01:42 &nbsp;{{t.kickerAssistant}}</p>
+      <h2 class="section__title" id="assistant-title">{{t.assistantTitle}}</h2>
+      <p class="section__intro">{{t.assistantIntro}}</p>
+      <div class="assistant">
+        <h3 class="cli__heading">{{t.assistantClaudeCode}}</h3>
+<pre class="terminal" aria-label="{{t.assistantClaudeCode}}"><code><span class="terminal__prompt">$</span> claude mcp add open-video-enhancer -- open-video-enhancer --mcp</code></pre>
+        <p class="cli__note"><a href="#where-command">{{t.whereCommand}}</a></p>
+        <p class="cli__note">{{t.assistantOthers}}</p>
+      </div>
+    </section>
+
     <section class="section" id="command-line" aria-labelledby="command-line-title">
       <p class="kicker">00:01:58 &nbsp;{{t.kickerCli}}</p>
       <h2 class="section__title" id="command-line-title">{{t.cliTitle}}</h2>
@@ -329,7 +341,10 @@
 <span class="terminal__prompt">$</span> open-video-enhancer -s settings.json -o clean.mp4 tape.mov
 
 <span class="terminal__comment"># {{t.cliComment4}}</span>
-<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done</code></pre>
+<span class="terminal__prompt">$</span> for tape in *.avi; do open-video-enhancer -t vhs "$tape"; done
+
+<span class="terminal__comment"># {{t.cliComment5}}</span>
+<span class="terminal__prompt">$</span> open-video-enhancer --queue tape.mov</code></pre>
         </div>
 
         <div class="cli__options">
@@ -357,7 +372,7 @@
         </div>
       </div>
 
-      <div class="cli__where">
+      <div class="cli__where" id="where-command">
         <h3 class="cli__heading">{{t.whereCommand}}</h3>
         <dl class="cli__list cli__list--platforms">
           <dt>{{t.whereSnapDeb}}</dt>
