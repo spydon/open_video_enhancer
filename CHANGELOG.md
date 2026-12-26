@@ -1,3 +1,8 @@
+## 1.16.0
+
+ - **FEAT**: let AI assistants look at a movie before and after enhancing. ([9bd9db18](https://github.com/spydon/open_video_enhancer/commit/9bd9db18245a48daf747820499c47cc488f3923d))
+ - **DOCS**(website): explain how AI assistants can queue movies. ([519a71db](https://github.com/spydon/open_video_enhancer/commit/519a71db7dad1695388d6f353cb9cade2d1f483f))
+
 ## 1.15.0
 
  - **FIX**: keep the window open after the Windows command that opened it ends. ([41e2a896](https://github.com/spydon/open_video_enhancer/commit/41e2a89617b8ba9aafdb4ee58401688c7bf77fcc))
