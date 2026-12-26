@@ -1,3 +1,8 @@
+## 1.15.0
+
+ - **FIX**: keep the window open after the Windows command that opened it ends. ([41e2a896](https://github.com/spydon/open_video_enhancer/commit/41e2a89617b8ba9aafdb4ee58401688c7bf77fcc))
+ - **FEAT**: let AI assistants and scripts queue movies in the window. ([a0a954ae](https://github.com/spydon/open_video_enhancer/commit/a0a954ae9ee59ddb6906edc6b6c2c9e78d6896af))
+
 ## 1.14.1
 
  - **FIX**: keep the colors of HDR movies. ([4423c065](https://github.com/spydon/open_video_enhancer/commit/4423c0658c6f39c8affddcdd9f849dd7c5e275b0))
