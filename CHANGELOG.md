@@ -1,3 +1,10 @@
+## 1.17.0
+
+ - **FIX**(ui): say clearly that the time in the queue is the length of the movie. ([dcd8cb5c](https://github.com/spydon/open_video_enhancer/commit/dcd8cb5c54813ec31a1b05ce92257ec6f901e14b))
+ - **FEAT**: undo faded levels once for the whole movie without changing its colors. ([855ba40f](https://github.com/spydon/open_video_enhancer/commit/855ba40f25ebc0f659d216b89fb91855d13a830e))
+ - **FEAT**: tell VHS from DV reliably and trim what the tape tears. ([7745611d](https://github.com/spydon/open_video_enhancer/commit/7745611d4d82bf3bf2a02b8b825aacf3628f2871))
+ - **FEAT**: find blue screens faster and remove those with words such as TAPE END. ([bf3c10b8](https://github.com/spydon/open_video_enhancer/commit/bf3c10b84b7bf1d3ae60cc0dd2b643f08480fa47))
+
 ## 1.16.0
 
  - **FEAT**: let AI assistants look at a movie before and after enhancing. ([9bd9db18](https://github.com/spydon/open_video_enhancer/commit/9bd9db18245a48daf747820499c47cc488f3923d))
