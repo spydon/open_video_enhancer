@@ -11,18 +11,20 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: release-prepare
-  cancel-in-progress: false
-
 jobs:
   prepare-release:
     name: Prepare release
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: release-prepare
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
+      statuses: write
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,4 +43,55 @@ jobs:
           run-versioning-prerelease: ${{ inputs.prerelease }}
           include-private: true
           create-pr: true
-          pr-body: Prepares the next release of Open Video Enhancer. Merging this pull request tags the release, builds the macOS, Linux and Windows downloads, publishes the GitHub release and publishes the Linux application to Flathub and the Snap Store.
+          pr-body: Prepares the next release of Open Video Enhancer. Merge it once "Release files" has passed. That tags the release, publishes the files that were built for this pull request on GitHub and publishes the Linux application to Flathub and the Snap Store.
+      # The builds belong to this run, so the pull request shows their state
+      # through a status.
+      - name: Read the commit of the pull request
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit="$(git ls-remote origin "refs/heads/release-$GITHUB_RUN_ID" | cut -f 1)"
+          if [[ -z "$commit" ]]; then
+            echo "::notice::There is nothing to release."
+            exit 0
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$commit" --silent -f state=pending -f context="Release files" \
+            -f description="The files are being built" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  build:
+    name: Build
+    needs: prepare-release
+    if: needs.prepare-release.outputs.commit != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-build.yaml
+    with:
+      commit: ${{ needs.prepare-release.outputs.commit }}
+    secrets:
+      MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+
+  report:
+    name: Report on the pull request
+    needs: [prepare-release, build]
+    if: ${{ always() && needs.prepare-release.outputs.commit != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Set the status of the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.prepare-release.outputs.commit }}
+          STATE: ${{ needs.build.result == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" --silent -f state="$STATE" -f context="Release files" \
+            -f description="Building the files: $STATE" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

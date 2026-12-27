@@ -46,8 +46,11 @@ jobs:
       - name: Test
         run: flutter test
 
+  # The applications are built for pull requests and by "Prepare release", but
+  # not for every push to main.
   build:
     name: Build macOS application
+    if: github.event_name != 'push'
     # Intel machines are free far more often than those with Apple silicon,
     # which are left to the release. Running a failed job again swaps them.
     runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-latest' }}
@@ -112,6 +115,7 @@ jobs:
 
   build-linux:
     name: Build Linux application
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -189,6 +193,7 @@ jobs:
 
   build-windows:
     name: Build Windows application
+    if: github.event_name != 'push'
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:

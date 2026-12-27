@@ -1,0 +1,480 @@
+name: Build release
+
+# Builds the files of a release from one commit. "Prepare release" does it for
+# its pull request, and "Publish release" publishes the same files once that is
+# merged.
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: The commit to build
+        required: true
+        type: string
+    secrets:
+      MACOS_CERTIFICATE_P12:
+        required: true
+      MACOS_CERTIFICATE_PASSWORD:
+        required: true
+      APPLE_API_KEY_P8:
+        required: true
+      APPLE_API_KEY_ID:
+        required: true
+      APPLE_API_ISSUER_ID:
+        required: true
+
+permissions: {}
+
+jobs:
+  tag:
+    name: Read the release version
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      dmg: ${{ steps.release.outputs.dmg }}
+      linux: ${{ steps.release.outputs.linux }}
+      deb: ${{ steps.release.outputs.deb }}
+      flatpak: ${{ steps.release.outputs.flatpak }}
+      appimage: ${{ steps.release.outputs.appimage }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+      windows: ${{ steps.release.outputs.windows }}
+      store: ${{ steps.release.outputs.store }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Read the release tag and version
+        id: release
+        run: tool/release_names.sh >> "$GITHUB_OUTPUT"
+      - name: Record the content that is built
+        run: git rev-parse 'HEAD^{tree}' > release-tree
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-tree
+          path: release-tree
+          if-no-files-found: error
+
+  build:
+    name: Build DMG
+    needs: tag
+    # Sometimes GitHub has no machine with Apple silicon. Running the failed
+    # job again moves it to an Intel machine, both build for both.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-latest' || 'macos-26-intel' }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      DMG: ${{ needs.tag.outputs.dmg }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(yq '.environment.flutter' pubspec.yaml | tr -d '>= ')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
+      - name: Build
+        run: flutter build macos --release
+      - name: Import the Developer ID certificate
+        env:
+          CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          [[ -n "$CERTIFICATE_P12" && -n "$CERTIFICATE_PASSWORD" ]] \
+            || { echo "::error::The MACOS_CERTIFICATE_P12 and MACOS_CERTIFICATE_PASSWORD secrets are needed to sign the application"; exit 1; }
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -hex 32)
+          base64 --decode <<<"$CERTIFICATE_P12" > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" | grep -o '"Developer ID Application: .*"' | head -n 1 | tr -d '"')
+          [[ -n "$identity" ]] || { echo "::error::The certificate is not a Developer ID Application certificate"; exit 1; }
+          echo "MACOS_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+      - name: Prepare the application bundle
+        run: |
+          staging="$RUNNER_TEMP/dmg"
+          app="$staging/Open Video Enhancer.app"
+          mkdir -p "$staging"
+          ditto build/macos/Build/Products/Release/open_video_enhancer.app "$app"
+          tool/bundle_tools.sh "$app"
+          codesign --display --verbose=2 "$app"
+          lipo -archs "$app/Contents/MacOS/open_video_enhancer"
+          ln -s /Applications "$staging/Applications"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$RUNNER_TEMP/dmg/Open Video Enhancer.app"
+      - name: Run the signed application from the command line
+        run: |
+          app="$RUNNER_TEMP/dmg/Open Video Enhancer.app"
+          tool/smoke_test_cli.sh "$app/Contents/Helpers/ffmpeg" "$app/Contents/MacOS/open_video_enhancer"
+      - name: Create the DMG
+        run: |
+          # The disk image is busy at times.
+          for attempt in 1 2 3; do
+            hdiutil create -volname "Open Video Enhancer" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO -ov "$DMG" && break
+            [[ $attempt -lt 3 ]] || exit 1
+            sleep 10
+          done
+          hdiutil verify "$DMG"
+          codesign --sign "$MACOS_SIGNING_IDENTITY" --timestamp "$DMG"
+      - name: Notarize the DMG
+        env:
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          [[ -n "$API_KEY_P8" && -n "$API_KEY_ID" && -n "$API_ISSUER_ID" ]] \
+            || { echo "::error::The APPLE_API_KEY_P8, APPLE_API_KEY_ID and APPLE_API_ISSUER_ID secrets are needed to notarize the application"; exit 1; }
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$API_KEY_P8" > "$key"
+          status=0
+          xcrun notarytool submit "$DMG" --key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID" \
+            --wait --timeout 1h --output-format json > "$RUNNER_TEMP/notarization.json" || status=$?
+          cat "$RUNNER_TEMP/notarization.json"
+          id=$(jq -r '.id // empty' "$RUNNER_TEMP/notarization.json")
+          if [[ -n "$id" ]]; then
+            xcrun notarytool log "$id" --key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID" || true
+          fi
+          rm "$key"
+          [[ $status -eq 0 && "$(jq -r .status "$RUNNER_TEMP/notarization.json")" == Accepted ]] \
+            || { echo "::error::Apple did not accept the DMG for notarization, see the log above"; exit 1; }
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
+      - name: Verify the bundled tools inside the DMG
+        run: |
+          mount="$RUNNER_TEMP/mount"
+          mkdir -p "$mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$DMG"
+          tool/verify_tools.sh "$mount/Open Video Enhancer.app"
+          spctl --assess --type execute --verbose=2 "$mount/Open Video Enhancer.app"
+          hdiutil detach "$mount" || hdiutil detach -force "$mount"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-dmg
+          path: ${{ env.DMG }}
+          if-no-files-found: error
+
+  verify-macos-intel:
+    name: Verify the DMG on Intel
+    needs: [tag, build]
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DMG: ${{ needs.tag.outputs.dmg }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-dmg
+      - name: Verify the bundled tools inside the DMG
+        run: |
+          mount="$RUNNER_TEMP/mount"
+          mkdir -p "$mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$DMG"
+          tool/verify_tools.sh "$mount/Open Video Enhancer.app"
+          hdiutil detach "$mount" || hdiutil detach -force "$mount"
+
+  build-linux:
+    name: Build Linux archive, Debian package and AppImage
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      ARCHIVE: ${{ needs.tag.outputs.linux }}
+      DEB: ${{ needs.tag.outputs.deb }}
+      APPIMAGE: ${{ needs.tag.outputs.appimage }}
+      VERSION: ${{ needs.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(yq '.environment.flutter' pubspec.yaml | tr -d '>= ')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - name: Install the Linux build dependencies
+        run: |
+          tool/install_apt_packages.sh clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libvulkan1 \
+            desktop-file-utils appstream
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
+      - name: Build
+        run: flutter build linux --release
+      - name: Prepare the bundle
+        run: |
+          bundle="$RUNNER_TEMP/archive/open-video-enhancer"
+          mkdir -p "$(dirname "$bundle")"
+          cp -R build/linux/x64/release/bundle "$bundle"
+          tool/bundle_tools.sh "$bundle"
+          tool/install_linux_desktop_files.sh "$bundle" "$VERSION"
+      - name: Validate the desktop files
+        run: |
+          share="$RUNNER_TEMP/archive/open-video-enhancer/share"
+          desktop-file-validate "$share"/applications/*.desktop
+          appstreamcli validate --no-net --explain "$share"/metainfo/*.metainfo.xml
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$RUNNER_TEMP/archive/open-video-enhancer"
+      - name: Create the archive
+        run: tar -czf "$ARCHIVE" -C "$RUNNER_TEMP/archive" open-video-enhancer
+      - name: Verify the bundled tools inside the archive
+        run: |
+          extracted="$RUNNER_TEMP/extracted"
+          mkdir -p "$extracted"
+          tar -xzf "$ARCHIVE" -C "$extracted"
+          tool/verify_tools.sh "$extracted/open-video-enhancer"
+      - name: Build the Debian package
+        run: tool/build_deb.sh "$RUNNER_TEMP/archive/open-video-enhancer" "$DEB" "$VERSION"
+      - name: Install the Debian package and verify the bundled tools
+        run: |
+          sudo apt-get install -y "./$DEB"
+          test -x "$(command -v open-video-enhancer)"
+          tool/verify_tools.sh /opt/open-video-enhancer
+          sudo apt-get remove -y open-video-enhancer
+      - name: Build the AppImage
+        run: tool/build_appimage.sh "$RUNNER_TEMP/archive/open-video-enhancer" "$APPIMAGE"
+      - name: Verify the bundled tools inside the AppImage
+        run: |
+          extracted="$RUNNER_TEMP/appimage"
+          mkdir -p "$extracted"
+          (cd "$extracted" && "$GITHUB_WORKSPACE/$APPIMAGE" --appimage-extract >/dev/null)
+          test -x "$extracted/squashfs-root/AppRun" || { echo "::error::AppRun is not executable"; exit 1; }
+          tool/verify_tools.sh "$extracted/squashfs-root/usr/lib/open-video-enhancer"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-archive
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-deb
+          path: ${{ env.DEB }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-appimage
+          path: ${{ env.APPIMAGE }}
+          if-no-files-found: error
+
+  build-flatpak:
+    name: Build Flatpak
+    needs: [tag, build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      ARCHIVE: ${{ needs.tag.outputs.linux }}
+      FLATPAK: ${{ needs.tag.outputs.flatpak }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-archive
+      # The flatpak-github-actions container fails whenever Flathub has a newer
+      # runtime than the image, as flatpak cannot update across its layers.
+      - name: Install flatpak and flatpak-builder
+        run: |
+          tool/install_apt_packages.sh flatpak flatpak-builder
+          # Ubuntu keeps bubblewrap from making user namespaces.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Write the manifest
+        run: tool/flatpak_manifest.sh build/flatpak "$ARCHIVE"
+      - name: Build the Flatpak
+        run: tool/build_flatpak.sh build/flatpak/org.openvideoenhancer.OpenVideoEnhancer.yml "$FLATPAK"
+      - name: Install the Flatpak and check that it starts the application
+        run: |
+          flatpak install --user -y --noninteractive "./$FLATPAK"
+          flatpak run --command=sh org.openvideoenhancer.OpenVideoEnhancer -c 'test -x /app/bin/open-video-enhancer'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-flatpak
+          path: ${{ env.FLATPAK }}
+          if-no-files-found: error
+
+  build-snap:
+    name: Build Snap
+    needs: [tag, build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      ARCHIVE: ${{ needs.tag.outputs.linux }}
+      VERSION: ${{ needs.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-archive
+      - name: Stage the Snap project
+        run: |
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP"
+          tool/stage_snap.sh "$RUNNER_TEMP/open-video-enhancer" build/snap "$VERSION"
+      - uses: canonical/setup-lxd@v1
+        with:
+          channel: latest/stable
+      - name: Build the Snap
+        id: build
+        run: |
+          sudo snap install snapcraft --classic
+          # snapcraft packs inside an LXD instance and only writes into the
+          # project directory there, so any absolute --output is refused.
+          (cd build/snap && snapcraft pack --use-lxd)
+          snaps=(build/snap/*.snap)
+          [[ ${#snaps[@]} -eq 1 && -f "${snaps[0]}" ]] || { echo "::error::Expected one Snap, found: ${snaps[*]}"; exit 1; }
+          echo "snap=$PWD/${snaps[0]}" >> "$GITHUB_OUTPUT"
+      - name: Check the contents of the Snap
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          command -v unsquashfs >/dev/null || sudo apt-get install -y squashfs-tools
+          unsquashfs -l "$SNAP_FILE" >"$RUNNER_TEMP/snap-contents.txt"
+          for file in lib/open-video-enhancer/open_video_enhancer lib/open-video-enhancer/helpers/ffmpeg \
+            lib/open-video-enhancer/resources/vapoursynth/vspipe meta/gui/icon.png; do
+            grep -q "/$file\$" "$RUNNER_TEMP/snap-contents.txt" || { echo "::error::The Snap has no $file"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-snap
+          path: ${{ steps.build.outputs.snap }}
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows installer
+    needs: tag
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      INSTALLER: ${{ needs.tag.outputs.windows }}
+      VERSION: ${{ needs.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(grep -m 1 -E '^  flutter:' pubspec.yaml | tr -dc '0-9.')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
+      - name: Build
+        run: flutter build windows --release
+      - name: Prepare the bundle
+        run: |
+          bundle="$RUNNER_TEMP/bundle"
+          cp -R build/windows/x64/runner/Release "$bundle"
+          tool/bundle_tools.sh "$bundle"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$RUNNER_TEMP/bundle"
+      - name: Build the installer
+        run: tool/build_installer.sh "$RUNNER_TEMP/bundle" "$INSTALLER" "$VERSION"
+      - name: Install silently and verify the bundled tools
+        run: |
+          target="$RUNNER_TEMP/installed"
+          MSYS2_ARG_CONV_EXCL='*' "./$INSTALLER" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER "/DIR=$(cygpath -w "$target")"
+          tool/verify_tools.sh "$target"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: ${{ env.INSTALLER }}
+          if-no-files-found: error
+
+  build-store:
+    name: Build Microsoft Store package
+    needs: tag
+    if: vars.MICROSOFT_STORE_IDENTITY_NAME != '' && !contains(needs.tag.outputs.version, '-')
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      PACKAGE: ${{ needs.tag.outputs.store }}
+      VERSION: ${{ needs.tag.outputs.version }}
+      BUNDLE: build/windows/x64/runner/Release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Read the minimum Flutter version from pubspec.yaml
+        id: flutter-version
+        run: echo "version=$(grep -m 1 -E '^  flutter:' pubspec.yaml | tr -dc '0-9.')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - uses: actions/cache@v6
+        with:
+          path: .tools-cache
+          key: bundled-tools-${{ runner.os }}-${{ hashFiles('tool/fetch_tools.sh') }}
+      - name: Fetch the bundled tools
+        run: tool/fetch_tools.sh
+      - name: Build
+        run: flutter build windows --release --dart-define=OPEN_VIDEO_ENHANCER_MICROSOFT_STORE=true
+      - name: Bundle the tools
+        run: tool/bundle_tools.sh "$BUNDLE"
+      - name: Verify the bundled tools
+        run: tool/verify_tools.sh "$BUNDLE"
+      - name: Build the package
+        env:
+          MICROSOFT_STORE_IDENTITY_NAME: ${{ vars.MICROSOFT_STORE_IDENTITY_NAME }}
+          MICROSOFT_STORE_PUBLISHER: ${{ vars.MICROSOFT_STORE_PUBLISHER }}
+          MICROSOFT_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MICROSOFT_STORE_PUBLISHER_DISPLAY_NAME }}
+        run: tool/build_store_package.sh "$PACKAGE" "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: microsoft-store-package
+          path: ${{ env.PACKAGE }}
+          if-no-files-found: error

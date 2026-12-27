@@ -502,15 +502,20 @@ Releases are made with [Melos](https://melos.invertase.dev) from
 start with a type such as `feat:` or `fix:`. To make a release, run the
 "Prepare release" workflow from the Actions tab. It works out the next version
 from the commits since the last release, updates `pubspec.yaml` and
-`CHANGELOG.md`, and opens a pull request. When that pull request is merged, a
-workflow builds the application for macOS, Windows and Linux, packages it as a
-DMG, a Windows installer, a tar archive, a Debian package, a Flatpak bundle and
-an AppImage, and publishes a GitHub release with the changelog and all of them
-attached. The release tag is only created with the GitHub release, so a failed
-build leaves no tag behind. "Re-run failed jobs" builds the same commit again,
-which helps when a job failed by chance; to ship a fix, merge it and prepare a
-new release. The "CI" workflow builds and verifies the application on every
-pull request, along with the Debian package and the AppImage.
+`CHANGELOG.md`, and opens a pull request. It then builds the application for
+macOS, Windows and Linux from that pull request and packages it as a DMG, a
+Windows installer, a Microsoft Store package, a tar archive, a Debian package, a
+Flatpak bundle, a Snap and an AppImage. Merge the pull request once its "Release
+files" status has passed.
+
+Merging it publishes a GitHub release with the changelog and the files that were
+built for the pull request. They are only built again when the merged commit
+differs from what was built, for example because main changed in between, or when
+they were not finished. The release tag is only created with the GitHub release,
+so a failure leaves no tag behind. "Re-run failed jobs" builds the same commit
+again, which helps when a job failed by chance; to ship a fix, merge it and
+prepare a new release. The "CI" workflow also builds and verifies the
+application on every other pull request, but only runs the tests on main.
 
 ### Homebrew
 
