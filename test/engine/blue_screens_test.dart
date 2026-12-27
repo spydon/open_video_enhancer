@@ -13,31 +13,74 @@ Duration _seconds(double seconds) =>
 Stretch _stretch(double start, double end) =>
     (start: _seconds(start), end: _seconds(end));
 
-String _frame(double time, {int brightest = 32}) =>
+String _frame(
+  double time, {
+  int brightest = 32,
+  int bright = 32,
+  int red = 118,
+}) =>
     '''
 frame:0    pts:0       pts_time:$time
 lavfi.signalstats.YMIN=32
+lavfi.signalstats.YLOW=32
+lavfi.signalstats.YHIGH=$bright
 lavfi.signalstats.YMAX=$brightest
 lavfi.signalstats.UMIN=240
+lavfi.signalstats.ULOW=240
+lavfi.signalstats.UAVG=180
+lavfi.signalstats.UHIGH=240
 lavfi.signalstats.UMAX=240
-lavfi.signalstats.VMIN=118
-lavfi.signalstats.VMAX=118
+lavfi.signalstats.VMIN=$red
+lavfi.signalstats.VLOW=$red
+lavfi.signalstats.VAVG=$red
+lavfi.signalstats.VHIGH=$red
+lavfi.signalstats.VMAX=$red
 ''';
 
-List<Duration> _frames(int from, int count) => [
-  for (var i = from; i < from + count; i++) _seconds(i / 25),
+List<BlueFrame> _frames(
+  int from,
+  int count, {
+  bool isPlain = true,
+  double blue = 240,
+}) => [
+  for (var i = from; i < from + count; i++)
+    (time: _seconds(i / 25), isPlain: isPlain, color: (y: 32, u: blue, v: 118)),
 ];
 
 void main() {
   group('blue screens', () {
-    test('are frames of one even blue', () {
+    test('are frames of one even and pure blue', () {
+      final frames = BlueScreens.parse(
+        _frame(0.04) +
+            _frame(0.08, brightest: 235) +
+            _frame(0.12, brightest: 235, bright: 90) +
+            _frame(0.16, red: 60),
+        const Duration(seconds: 10),
+      );
+      expect(frames.map((frame) => (frame.time, frame.isPlain)), [
+        (_seconds(10.04), true),
+        (_seconds(10.08), false),
+      ]);
+    });
+
+    test('are only looked for where a key frame has that blue', () {
       expect(
-        BlueScreens.parse(
-          _frame(0.04) + _frame(0.08, brightest: 235) + _frame(0.12),
+        BlueScreens.survey(
+          _frame(0) + _frame(4, red: 60),
           const Duration(seconds: 10),
         ),
-        [_seconds(10.04), _seconds(10.12)],
+        [_seconds(10)],
       );
+    });
+
+    test('may have words on them next to a plain one', () {
+      List<Stretch> find(List<BlueFrame> words) =>
+          BlueScreens.find([..._frames(100, 10), ...words], 25);
+      expect(find(_frames(110, 90, isPlain: false)), [_stretch(4, 8)]);
+      expect(find(_frames(150, 90, isPlain: false)), [_stretch(4, 4.4)]);
+      expect(find(_frames(110, 90, isPlain: false, blue: 215)), [
+        _stretch(4, 4.4),
+      ]);
     });
 
     test('last a few frames and are joined over torn frames', () {
@@ -52,16 +95,57 @@ void main() {
       );
     });
 
-    test('may be where the stored frames are small', () {
-      final packets = [
+    group('are looked for', () {
+      List<StoredFrame> stored(int Function(int index) size) => [
         for (var i = 0; i < 1000; i++)
-          (
-            time: _seconds(i / 25),
-            size: i >= 500 && i < 520 || i == 700 ? 25 : 5000,
-          ),
+          (time: _seconds(i / 25), size: size(i), isKey: i % 100 == 0),
       ];
-      expect(BlueScreens.candidates(packets), [_stretch(19.5, 21.26)]);
-      expect(BlueScreens.candidates(const []), isEmpty);
+
+      test('between the key frames around a blue one', () {
+        final frames = stored((_) => 5000);
+        expect(
+          BlueScreens.around(
+            [_seconds(0), _seconds(12), _seconds(16), _seconds(36)],
+            frames,
+            _seconds(40),
+          ),
+          [_stretch(0, 4), _stretch(8, 20), _stretch(32, 40)],
+        );
+        expect(BlueScreens.around(const [], frames, _seconds(40)), isEmpty);
+      });
+
+      test('where frames are stored as small as the blue ones', () {
+        final frames = stored(
+          (i) => switch (i) {
+            < 50 || >= 510 && < 520 => 25,
+            >= 720 && < 740 => 200,
+            _ => 5000,
+          },
+        );
+        final found = _frames(0, 50);
+        expect(
+          BlueScreens.candidates(frames, found, scanned: [_stretch(0, 4)]),
+          [_stretch(19.9, 21.26)],
+        );
+        expect(BlueScreens.candidates(frames, const []), isEmpty);
+      });
+
+      test('for a second at least where others are as small', () {
+        final frames = stored(
+          (i) => switch (i) {
+            < 50 || >= 510 && < 520 || >= 720 && < 760 => 1000,
+            _ => 5000,
+          },
+        );
+        expect(
+          BlueScreens.candidates(
+            frames,
+            _frames(0, 50),
+            scanned: [_stretch(0, 4)],
+          ),
+          [_stretch(28.3, 30.86)],
+        );
+      });
     });
   });
 
@@ -79,6 +163,19 @@ void main() {
       expect(cuts.shown(_seconds(1)), _seconds(1));
       expect(cuts.shown(_seconds(2.5)), _seconds(1.94));
       expect(cuts.shown(_seconds(5)), _seconds(3.92));
+    });
+
+    test('at the end include a frame that is shown after it', () {
+      expect(
+        cuts.pictureFilters,
+        startsWith(
+          "select='not(gte(t,1.940000)*lt(t,3.020000)+gte(t,8.940000))',",
+        ),
+      );
+      expect(
+        cuts.from(_seconds(5)).pictureFilters,
+        contains('+gte(t,3.940000))'),
+      );
     });
 
     test('leave a movie alone that is blue all the time', () {

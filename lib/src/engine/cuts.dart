@@ -8,7 +8,7 @@ import 'package:open_video_enhancer/src/engine/video_info.dart';
 /// Every cut removes a whole number of frames, so that the frames after it
 /// keep their rhythm and the sound stays in step.
 class Cuts {
-  const Cuts._(this.stretches);
+  const Cuts._(this.stretches, [this._length]);
 
   static const none = Cuts._([]);
 
@@ -49,10 +49,13 @@ class Cuts {
     return Cuts._([
       for (final (begin, end) in cuts)
         (start: time(begin - 0.5), end: end == last ? length : time(end - 0.5)),
-    ]);
+    ], length);
   }
 
   final List<Stretch> stretches;
+
+  /// The end of the part that is read.
+  final Duration? _length;
 
   bool get isEmpty => stretches.isEmpty;
 
@@ -71,10 +74,16 @@ class Cuts {
   );
 
   /// The same cuts with times that count from [offset] on.
-  Cuts from(Duration offset) => Cuts._([
-    for (final stretch in stretches)
-      (start: stretch.start - offset, end: stretch.end - offset),
-  ]);
+  Cuts from(Duration offset) => Cuts._(
+    [
+      for (final stretch in stretches)
+        (start: stretch.start - offset, end: stretch.end - offset),
+    ],
+    switch (_length) {
+      final length? => length - offset,
+      null => null,
+    },
+  );
 
   /// Drops the frames inside the cuts and moves the others together.
   String get pictureFilters => 'select=$_kept,setpts=$_shifted';
@@ -84,8 +93,14 @@ class Cuts {
       'aresample=48000,asetnsamples=n=48:p=0,aselect=$_kept,'
       'asetpts=$_shifted,asetnsamples=n=1024:p=0';
 
-  String get _kept =>
-      "'not(${[for (final (:start, :end) in stretches) 'gte(t,${_seconds(start)})*lt(t,${_seconds(end)})'].join('+')})'";
+  String get _kept => "'not(${stretches.map(_isInside).join('+')})'";
+
+  /// A cut at the very end has no end of its own, because some movies show
+  /// their last frame after the length that the file tells.
+  String _isInside(Stretch stretch) => [
+    'gte(t,${_seconds(stretch.start)})',
+    if (stretch.end != _length) 'lt(t,${_seconds(stretch.end)})',
+  ].join('*');
 
   String get _shifted =>
       "'round(PTS-(${[for (final (:start, :end) in stretches) 'gte(T,${_seconds(end)})*${_seconds(end - start)}'].join('+')})/TB)'";

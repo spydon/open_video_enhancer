@@ -239,13 +239,12 @@ class VideoAnalyzer {
     Future<List<SampleMeasurement>> measure(List<Duration> positions) =>
         Future.wait(positions.map((position) => _measure(info, position)));
     var positions = samplePositions(start, end, const []);
-    var (measurements, (:frames, :areas, :mayBeBlue)) = await (
+    var (measurements, (:frames, :areas, :blueKeyframes)) = await (
       measure(positions),
       _findAreas(info),
     ).wait;
     final blue =
-        blueScreens ??
-        (mayBeBlue ? await _findBlueScreens(info, frames) : const <Stretch>[]);
+        blueScreens ?? await _findBlueScreens(info, frames, blueKeyframes);
     if (positions.any(
       (position) => blue.any(
         (blue) => position + _sampleLength > blue.start && position < blue.end,
@@ -317,47 +316,45 @@ class VideoAnalyzer {
     return pictures.last.end;
   }
 
-  /// Finds the blue screens of the movie. Many last only a few
-  /// frames, so every frame counts. The key frames of the whole movie tell
-  /// first whether it has any at all, and the size of the stored frames
-  /// where to look. The [scanned] frames tell where the picture is.
+  /// Finds the blue screens of the movie, none unless some of its key frames
+  /// were [seen] to be blue. Every frame around those is looked at, and then
+  /// what is stored like the blue frames found there, because many blue
+  /// screens last only a few frames. The [scanned] frames tell where the
+  /// picture is.
   Future<List<Stretch>> _findBlueScreens(
     VideoInfo info,
     List<ScannedFrame> scanned,
+    List<Duration> seen,
   ) async {
+    if (seen.isEmpty) {
+      return const [];
+    }
     final filters = BlueScreens.scanFilters(
       _smallestPicture(scanned) ?? info.fullFrame,
     );
     // Streams that do not begin at zero are not sought to the exact frame,
     // and their packets are timed differently, so they are read in one go.
-    final isExact = info.startTime.abs() < _latestExactStart;
-    final whole = isExact
-        ? _split(Duration.zero, info.duration)
-        : [(start: Duration.zero, end: info.duration)];
-    final keyframes = await _blueFrames(
-      info,
-      filters,
-      whole,
-      keyframesOnly: true,
-    );
-    if (keyframes == null || keyframes.isEmpty) {
-      return const [];
+    if (info.startTime.abs() >= _latestExactStart) {
+      final frames = await _blueFrames(info, filters, [
+        (start: Duration.zero, end: info.duration),
+      ]);
+      return BlueScreens.find(frames ?? const [], info.frameRate);
     }
-    final candidates = isExact
-        ? BlueScreens.candidates(await _packets(info))
-        : const <Stretch>[];
-    final trusted = keyframes.every(
-      (time) => candidates.any(
-        (stretch) => time >= stretch.start && time <= stretch.end,
-      ),
-    );
-    final frames = await _blueFrames(
-      info,
-      filters,
-      trusted ? candidates : whole,
-    );
-    return BlueScreens.find(frames ?? const [], info.frameRate);
+    final stored = await _storedFrames(info);
+    final near = BlueScreens.around(seen, stored, info.duration);
+    final found = await _blueFrames(info, filters, _splitAll(near)) ?? const [];
+    final candidates = BlueScreens.candidates(stored, found, scanned: near);
+    final more =
+        await _blueFrames(info, filters, _splitAll(candidates)) ?? const [];
+    final frames = {
+      for (final frame in [...found, ...more]) frame.time: frame,
+    }.values.toList()..sort((a, b) => a.time.compareTo(b.time));
+    return BlueScreens.find(frames, info.frameRate);
   }
+
+  static List<Stretch> _splitAll(List<Stretch> stretches) => [
+    for (final (:start, :end) in stretches) ..._split(start, end),
+  ];
 
   /// The parts that a scan from [start] to [end] is split into.
   static List<Stretch> _split(Duration start, Duration end) {
@@ -372,15 +369,14 @@ class VideoAnalyzer {
     ];
   }
 
-  /// The times of the frames inside [stretches] that pass the blue screen
+  /// The frames inside [stretches] that pass the blue screen
   /// [filters], null when they can not be told or when that takes too long.
-  Future<List<Duration>?> _blueFrames(
+  Future<List<BlueFrame>?> _blueFrames(
     VideoInfo info,
     String filters,
-    List<Stretch> stretches, {
-    bool keyframesOnly = false,
-  }) async {
-    final frames = List.filled(stretches.length, const <Duration>[]);
+    List<Stretch> stretches,
+  ) async {
+    final frames = List.filled(stretches.length, const <BlueFrame>[]);
     final waiting = stretches.indexed.iterator;
     var failed = false;
     Future<void> work() async {
@@ -391,7 +387,7 @@ class VideoAnalyzer {
           start,
           end - start,
           filters,
-          keyframesOnly: keyframesOnly,
+          keyframesOnly: false,
           timeout: _blueScanTimeout,
         );
         if (output case (:final text, isComplete: true)) {
@@ -406,36 +402,37 @@ class VideoAnalyzer {
     return failed ? null : [for (final found in frames) ...found];
   }
 
-  /// The times and sizes of the stored frames, nothing when they can not be
-  /// read.
-  Future<List<({Duration time, int size})>> _packets(VideoInfo info) async {
+  /// The stored frames in the order they are shown, nothing when they can not
+  /// be read.
+  Future<List<StoredFrame>> _storedFrames(VideoInfo info) async {
     final result = await Process.run(tools.ffprobe, [
       '-v',
       'error',
       '-select_streams',
       'V:0',
       '-show_entries',
-      'packet=pts_time,size',
+      'packet=pts_time,size,flags',
       '-of',
       'csv=p=0',
       info.path,
     ]);
-    final packets = <({Duration time, int size})>[];
+    final frames = <StoredFrame>[];
     for (final line in LineSplitter.split('${result.stdout}')) {
       final values = line.split(',');
-      if (values.length < 2) {
+      if (values.length < 3) {
         continue;
       }
       final time = double.tryParse(values[0]);
       final size = int.tryParse(values[1]);
       if (time != null && size != null) {
-        packets.add((
+        frames.add((
           time: Duration(microseconds: (time * 1e6).round()),
           size: size,
+          isKey: values[2].contains('K'),
         ));
       }
     }
-    return packets;
+    return frames..sort((a, b) => a.time.compareTo(b.time));
   }
 
   /// The smallest area that keeps returning in the [scanned] frames, null
@@ -460,8 +457,14 @@ class VideoAnalyzer {
   /// dark scene when enough of it is seen. Returns nothing when the whole
   /// movie is too short or too dark to tell, and a single one when all of it
   /// fills the same part. The key frames that were looked at come along.
-  /// `mayBeBlue` tells whether one of them looks like a blue screen.
-  Future<({List<ScannedFrame> frames, List<PictureArea> areas, bool mayBeBlue})>
+  /// The `blueKeyframes` are the times of those that may hold a blue screen.
+  Future<
+    ({
+      List<ScannedFrame> frames,
+      List<PictureArea> areas,
+      List<Duration> blueKeyframes,
+    })
+  >
   _findAreas(VideoInfo info) async {
     final length = info.duration;
     final stretches = _split(Duration.zero, length);
@@ -476,7 +479,10 @@ class VideoAnalyzer {
           timeout: _scanTimeout,
         ),
     ]);
-    final mayBeBlue = outputs.any((output) => BlueScreens.mayHold(output.text));
+    final blueKeyframes = [
+      for (final (index, output) in outputs.indexed)
+        ...BlueScreens.survey(output.text, stretches[index].start),
+    ];
     final frames = [
       for (final (index, output) in outputs.indexed)
         ...PictureAreas.parse(output.text, stretches[index].start),
@@ -488,7 +494,7 @@ class VideoAnalyzer {
       end: length,
     );
     if (areas.length < 2) {
-      return (frames: frames, areas: areas, mayBeBlue: mayBeBlue);
+      return (frames: frames, areas: areas, blueKeyframes: blueKeyframes);
     }
     final changes = await Future.wait([
       for (var i = 1; i < areas.length; i++)
@@ -505,7 +511,7 @@ class VideoAnalyzer {
     return (
       frames: frames,
       areas: PictureAreas.withoutDisturbances(exact, info.fullFrame),
-      mayBeBlue: mayBeBlue,
+      blueKeyframes: blueKeyframes,
     );
   }
 

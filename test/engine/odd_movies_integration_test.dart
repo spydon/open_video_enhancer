@@ -364,6 +364,33 @@ void main() {
     expect(blue.end.inMilliseconds, closeTo(9000, 100));
   });
 
+  test('finds words on a blue screen but keeps a title', () async {
+    // Red words follow a plain blue screen at the end of the tape. A title on
+    // the same blue stands alone.
+    const blue = 'drawbox=c=0x0000fd:t=fill:enable=';
+    const words = 'drawbox=x=120:y=110:w=80:h=14:t=fill:c=';
+    await ffmpeg([
+      ...generated(
+        'testsrc2=s=320x240:r=25:d=30,noise=alls=20:allf=t,'
+        "$blue'between(t,8,11.99)+gte(t,24)',"
+        "${words}white:enable='between(t,8,11.99)',"
+        "${words}red:enable='gte(t,26)'",
+      ),
+      '-c:v',
+      'libx264',
+      '-g',
+      '50',
+      '-pix_fmt',
+      'yuv420p',
+      path('words.mp4'),
+    ]);
+    final screen = (await analyzer.analyze(path('words.mp4')))
+        .blueScreens
+        .single;
+    expect(screen.start.inMilliseconds, closeTo(24000, 50));
+    expect(screen.end.inMilliseconds, closeTo(30000, 50));
+  });
+
   test('removes the empty space in spite of disturbed frames', () async {
     // The picture fills a corner, except for a tenth of a second inside one
     // of the samples and at one of the key frames.

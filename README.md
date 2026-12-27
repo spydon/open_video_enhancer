@@ -432,10 +432,11 @@ at least 20 seconds.
 
 "Remove blue screens" cuts out the blue picture that a video recorder shows
 where a tape is empty, together with its sound, and is on unless you turn it
-off. Only a picture that is the same strong blue from edge to edge for five
-frames or more is cut, so a blue sky, a blue jacket or a title on blue stays. A
-movie with subtitles is not cut, because they would no longer fit, and chapters
-are left out of a movie that is.
+off. Only a picture that is the same pure blue from edge to edge for five
+frames or more is cut, so a blue sky, a blue jacket or a title on blue stays.
+Words that the recorder writes on it, such as `TAPE END`, are cut along with the
+blue screen next to them. A movie with subtitles is not cut, because they would
+no longer fit, and chapters are left out of a movie that is.
 
 ## Languages
 
