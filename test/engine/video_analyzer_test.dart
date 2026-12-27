@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:open_video_enhancer/src/engine/video_analyzer.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:test/test.dart';
@@ -222,12 +224,14 @@ void main() {
       double bottom = 5,
       double level = 100,
       double middle = 10,
+      double? torn,
     }) => TapeSample(
       pictureLuma: picture,
       pictureColor: color,
       bottomLuma: bottom,
       bottomLevel: level,
       middleLuma: middle,
+      tornBottom: torn,
     );
 
     test('averages the statistics of every region over the frames', () {
@@ -251,6 +255,45 @@ void main() {
       expect(tape.bottomLuma, 13);
       expect(tape.bottomLevel, 90);
       expect(tape.middleLuma, 5);
+    });
+
+    group('the torn rows at the bottom', () {
+      const rows = 200;
+      const columns = 64;
+
+      Uint8List frame({required int torn, int blue = 160, int light = 90}) =>
+          Uint8List.fromList([
+            for (var i = 0; i < rows * columns; i++) light,
+            for (final chroma in [blue, 256 - blue])
+              for (var row = 0; row < rows; row++)
+                for (var column = 0; column < columns; column++)
+                  row < rows - torn ? chroma : 130,
+          ]);
+
+      double? measure(Uint8List frame) =>
+          TapeSample.fromLog('', frame).tornBottom;
+
+      test('are those without color', () {
+        expect(measure(frame(torn: 11)), 5.5);
+        expect(measure(frame(torn: 0)), 0);
+      });
+
+      test('can not be told in a gray or a black picture', () {
+        expect(measure(frame(torn: 11, blue: 129)), isNull);
+        expect(measure(frame(torn: 11, light: 16)), isNull);
+        expect(measure(Uint8List(0)), isNull);
+      });
+
+      double? combine(List<double?> torn) =>
+          TapeSample.combine([for (final torn in torn) sample(torn: torn)])!
+              .tornBottom;
+
+      test('have to be in most of the samples', () {
+        expect(combine([5.5, 0, 5, null, 6]), 5.5);
+        expect(combine([0, 4, 4, 9.5, 0, 0]), 0);
+        expect(combine([0, 40, 0]), 0);
+        expect(combine([5.5, null, null]), isNull);
+      });
     });
 
     test('takes the median ratios of the samples', () {

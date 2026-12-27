@@ -101,18 +101,19 @@ Future<int> runCommandLine(
 
   final strength = Strength.values.byName(options.option('strength')!);
   final motionCompensation = await tools.motionCompensation;
-  final EnhanceSettings? chosen;
+  EnhanceSettings? template([TapeSigns? tape]) => switch (templateName) {
+    final name? => findTemplate(
+      name,
+      strength: strength,
+      motionCompensation: motionCompensation,
+      tape: tape,
+      saved: prefs.presets,
+    ),
+    null => null,
+  };
+  final EnhanceSettings? fromFile;
   try {
-    chosen = switch ((settingsFile, templateName)) {
-      (final String path, _) => settingsFromFile(path),
-      (_, final String name) => findTemplate(
-        name,
-        strength: strength,
-        motionCompensation: motionCompensation,
-        saved: prefs.presets,
-      ),
-      _ => null,
-    };
+    fromFile = settingsFile == null ? null : settingsFromFile(settingsFile);
   } on FormatException catch (error) {
     stderr.writeln(error.message);
     return 65;
@@ -120,7 +121,7 @@ Future<int> runCommandLine(
     stderr.writeln('Could not read $settingsFile: ${error.message}');
     return 66;
   }
-  if (templateName != null && chosen == null) {
+  if (templateName != null && template() == null) {
     stderr.writeln(
       'There is no template called "$templateName". '
       '${templateNames(prefs.presets)}',
@@ -193,7 +194,7 @@ Future<int> runCommandLine(
     return 65;
   }
 
-  var settings = chosen;
+  var settings = fromFile ?? template(analysis.tape);
   if (settings == null) {
     final suggestion = PresetSuggestion.forMovie(analysis);
     stdout.writeln(
@@ -204,6 +205,7 @@ Future<int> runCommandLine(
       suggestion.medium,
       strength,
       motionCompensation: motionCompensation,
+      tape: analysis.tape,
     );
   }
   try {

@@ -83,12 +83,13 @@ class SettingsChoice {
         'Give either whole settings or a template, not both.',
       );
     }
-    final chosen = switch (template) {
+    EnhanceSettings? chosen([TapeSigns? tape]) => switch (template) {
       final name? =>
         findTemplate(
               name,
               strength: strength,
               motionCompensation: motionCompensation,
+              tape: tape,
               saved: saved,
             ) ??
             (throw FormatException(
@@ -96,13 +97,14 @@ class SettingsChoice {
             )),
       null => settings,
     };
-    _checkLut(withChanges(chosen ?? const EnhanceSettings(), changes));
+    _checkLut(withChanges(chosen() ?? const EnhanceSettings(), changes));
     return (analysis) => withChanges(
-      chosen ??
+      chosen(analysis.tape) ??
           EnhanceSettings.preset(
             PresetSuggestion.forMovie(analysis).medium,
             strength,
             motionCompensation: motionCompensation,
+            tape: analysis.tape,
           ),
       changes,
     );
@@ -149,11 +151,13 @@ final settingValues = <String, List<String>>{
 
 /// The settings of the template called [name]: a built-in one, by the name
 /// of its medium or its label, or one of the [saved] presets. Null when
-/// there is none by that name.
+/// there is none by that name. A built-in one fits a movie with the signs of
+/// [tape].
 EnhanceSettings? findTemplate(
   String name, {
   required Strength strength,
   required bool motionCompensation,
+  TapeSigns? tape,
   List<SavedPreset> saved = const [],
 }) {
   bool same(String a) => a.trim().toLowerCase() == name.trim().toLowerCase();
@@ -163,6 +167,7 @@ EnhanceSettings? findTemplate(
         medium,
         strength,
         motionCompensation: motionCompensation,
+        tape: tape,
       );
     }
   }

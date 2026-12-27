@@ -69,12 +69,14 @@ class TapeSample {
     required this.bottomLuma,
     required this.bottomLevel,
     required this.middleLuma,
+    this.tornBottom,
   });
 
   /// Parses the log of an ffmpeg run that printed the `signalstats` of the
   /// picture, the bottom and the middle with the `metadata` filters called
-  /// `metadata@picture`, `metadata@bottom` and `metadata@middle`.
-  factory TapeSample.fromLog(String log) {
+  /// `metadata@picture`, `metadata@bottom` and `metadata@middle`. The [rows]
+  /// are the frames that [rowFilters] made of the picture.
+  factory TapeSample.fromLog(String log, [Uint8List? rows]) {
     final sums = <String, double>{};
     final counts = <String, int>{};
     for (final match in _statPattern.allMatches(log)) {
@@ -93,7 +95,53 @@ class TapeSample {
       bottomLuma: mean('bottom', 'YDIF'),
       bottomLevel: mean('bottom', 'YAVG'),
       middleLuma: mean('middle', 'YDIF'),
+      tornBottom: rows == null ? null : _tornBottomIn(rows),
     );
+  }
+
+  static const _rows = 200;
+  static const _columns = 64;
+
+  /// Makes a small picture that keeps the rows apart, a few times a second.
+  static const rowFilters =
+      'fps=3,scale=$_columns:$_rows:flags=area,format=yuv444p';
+
+  /// The least color, as the distance from gray, of a picture in which rows
+  /// without any stand out.
+  static const _leastColor = 6.0;
+
+  /// Rows with less than this share of the usual color are torn.
+  static const _tornShare = 0.6;
+
+  /// Finds the torn rows, which have lost their color but are not black, as
+  /// a percentage of the height. Null when the rows above have too little
+  /// color to compare with.
+  static double? _tornBottomIn(Uint8List frames) {
+    const plane = _rows * _columns;
+    final count = frames.length ~/ (plane * 3);
+    if (count == 0) {
+      return null;
+    }
+    final color = List.filled(_rows, 0.0);
+    final light = List.filled(_rows, 0.0);
+    for (var pixel = 0; pixel < count * plane; pixel++) {
+      final start = pixel ~/ plane * plane * 3 + pixel % plane;
+      final row = pixel % plane ~/ _columns;
+      light[row] += frames[start] / (count * _columns);
+      color[row] +=
+          ((frames[start + plane] - 128).abs() +
+              (frames[start + plane * 2] - 128).abs()) /
+          (count * _columns);
+    }
+    final usual = _median(color.sublist(_rows * 3 ~/ 4, _rows * 17 ~/ 20));
+    if (usual < _leastColor || light.last <= _blackLevel) {
+      return null;
+    }
+    var first = _rows;
+    while (first > _rows ~/ 2 && color[first - 1] < usual * _tornShare) {
+      first--;
+    }
+    return (_rows - first) * 100 / _rows;
   }
 
   static final _statPattern = RegExp(
@@ -121,6 +169,15 @@ class TapeSample {
 
   final double middleLuma;
 
+  /// How much of the height is torn at the bottom, in percent, null when the
+  /// sample has too little color to tell.
+  final double? tornBottom;
+
+  /// Less than this at the bottom is the soft edge of a picture, and more is
+  /// a part of the scene, such as a floor or snow.
+  static const _leastTorn = 1.5;
+  static const _mostTorn = 15.0;
+
   /// Combines the [samples] into tape signs, null when every sample was too
   /// still to tell.
   static TapeSigns? combine(List<TapeSample> samples) {
@@ -134,14 +191,29 @@ class TapeSample {
         if (sample.middleLuma >= _stillLuma && sample.bottomLevel > _blackLevel)
           sample.bottomLuma / sample.middleLuma,
     ];
-    if (colorNoise.isEmpty && bottomUnrest.isEmpty) {
+    final seen = [
+      for (final sample in samples)
+        if (sample.tornBottom case final torn? when torn <= _mostTorn) torn,
+    ];
+    if (colorNoise.isEmpty && bottomUnrest.isEmpty && seen.isEmpty) {
       return null;
     }
+    // A tape is torn all the time, while the floor of a scene can look alike
+    // for a moment.
+    final torn = seen.where((torn) => torn >= _leastTorn).toList();
     return TapeSigns(
       colorNoise: _median(colorNoise),
       bottomUnrest: _median(bottomUnrest),
+      tornBottom: seen.length < _fewestSeen
+          ? null
+          : torn.length * 2 > seen.length
+          ? _median(torn)
+          : 0,
     );
   }
+
+  /// The fewest samples that tell whether the bottom is torn.
+  static const _fewestSeen = 2;
 
   static double _median(List<double> values) {
     if (values.isEmpty) {
@@ -858,12 +930,13 @@ class VideoAnalyzer {
         info.path,
         '-an',
         '-filter_complex',
-        '[0:v]crop=$picture,split=3[picture][bottom][middle];'
+        '[0:v]crop=$picture,split=4[picture][bottom][middle][rows];'
             '[picture]signalstats,metadata@picture=print[p];'
             '[bottom]crop=iw:$band:0:ih-$band,signalstats,'
             'metadata@bottom=print[b];'
             '[middle]crop=iw:$band:0:(ih-$band)/2,signalstats,'
-            'metadata@middle=print[m]',
+            'metadata@middle=print[m];'
+            '[rows]${TapeSample.rowFilters}[r]',
         for (final output in ['[p]', '[b]', '[m]']) ...[
           '-map',
           output,
@@ -871,10 +944,18 @@ class VideoAnalyzer {
           'null',
           '-',
         ],
+        '-map',
+        '[r]',
+        '-f',
+        'rawvideo',
+        'pipe:1',
       ],
-      stdoutEncoding: utf8,
+      stdoutEncoding: null,
       stderrEncoding: utf8,
     );
-    return TapeSample.fromLog(result.stderr as String);
+    return TapeSample.fromLog(
+      result.stderr as String,
+      Uint8List.fromList(result.stdout as List<int>),
+    );
   }
 }

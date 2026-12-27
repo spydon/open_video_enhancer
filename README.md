@@ -438,6 +438,10 @@ Words that the recorder writes on it, such as `TAPE END`, are cut along with the
 blue screen next to them. A movie with subtitles is not cut, because they would
 no longer fit, and chapters are left out of a movie that is.
 
+The presets for VHS, Video8 and Hi8 trim as much of the bottom as the tape tears
+there, which is measured in every movie. "Trim bottom" shows how much that is and
+changes it.
+
 ## Languages
 
 The window follows the language of the system and falls back to English. The

@@ -194,6 +194,10 @@ class AppController extends ChangeNotifier {
   var _strength = Strength.balanced;
   SavedPreset? _savedPreset;
   PresetSuggestion? _suggestion;
+
+  /// What was measured when the movie was opened. The presets do not change
+  /// when a part of the movie is measured later.
+  TapeSigns? _tape;
   late var _savedPresets = _preferences?.presets ?? const <SavedPreset>[];
   var _range = const TimeRange();
   var _position = Duration.zero;
@@ -448,6 +452,7 @@ class AppController extends ChangeNotifier {
         medium,
         strength,
         motionCompensation: _motionCompensation ?? false,
+        tape: _tape,
       );
 
   /// Opens [paths] to export them with the same settings, and shows the
@@ -485,6 +490,7 @@ class AppController extends ChangeNotifier {
     _analysis = null;
     _sound = null;
     _suggestion = null;
+    _tape = null;
     _isMeasuringSound = false;
     _soundMeasurement = null;
     _measuredSound = Future.value();
@@ -523,6 +529,7 @@ class AppController extends ChangeNotifier {
       final suggestion = PresetSuggestion.forMovie(analysis);
       _analysis = analysis;
       _suggestion = suggestion;
+      _tape = analysis.tape;
       _position = info.duration * 0.1;
       final before = _state;
       if (_savedPreset == null) {

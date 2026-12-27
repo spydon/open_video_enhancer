@@ -72,6 +72,29 @@ void main() {
       );
     });
 
+    test('trusts the torn rows more than the noise', () {
+      expect(
+        _suggest(
+          tape: const TapeSigns(
+            colorNoise: 0.29,
+            bottomUnrest: 1.5,
+            tornBottom: 0,
+          ),
+        ),
+        Medium.dv,
+      );
+      expect(
+        _suggest(
+          tape: const TapeSigns(
+            colorNoise: 0.08,
+            bottomUnrest: 0.9,
+            tornBottom: 5.5,
+          ),
+        ),
+        Medium.vhs,
+      );
+    });
+
     test('finds a tape by its color noise only in standard definition', () {
       const noisy = TapeSigns(colorNoise: 0.25, bottomUnrest: 0.5);
       expect(_suggest(height: 576, tape: noisy), Medium.vhs);

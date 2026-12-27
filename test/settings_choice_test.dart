@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:open_video_enhancer/src/settings_choice.dart';
 
 import 'fakes.dart';
@@ -32,6 +33,21 @@ void main() {
         Strength.strong,
         motionCompensation: false,
       ),
+    );
+  });
+
+  test('trims what is torn in the movie unless a trim is given', () {
+    final torn = VideoAnalysis(
+      info: filmAnalysis.info,
+      tape: const TapeSigns(colorNoise: 0.2, bottomUnrest: 1, tornBottom: 9),
+    );
+    double trim(SettingsChoice choice) => choice
+        .resolve(saved: const [], motionCompensation: false)(torn)
+        .trimBottom;
+    expect(trim(const SettingsChoice(template: 'vhs')), 9);
+    expect(
+      trim(const SettingsChoice(template: 'vhs', changes: {'trimBottom': 2})),
+      2,
     );
   });
 

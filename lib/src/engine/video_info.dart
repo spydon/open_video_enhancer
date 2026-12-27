@@ -365,14 +365,20 @@ class VideoAnalysis {
 /// Both are medians over samples of the movie, and both are ratios, so they
 /// do not depend on how much moves in the picture.
 class TapeSigns {
-  const TapeSigns({required this.colorNoise, required this.bottomUnrest});
+  const TapeSigns({
+    required this.colorNoise,
+    required this.bottomUnrest,
+    this.tornBottom,
+  });
 
   /// Above this [colorNoise] the colors are as noisy as those of a tape.
-  /// Measured as 0.28 on VHS and 0.08 on DV.
+  /// Measured as 0.17 to 0.34 on VHS. DV has as much of it in dark rooms, so
+  /// that it only counts where [tornBottom] could not be measured.
   static const tapeColorNoise = 0.12;
 
   /// Above this [bottomUnrest] the bottom rows tear like the head switching
-  /// of a tape. Measured as 1.3 on VHS and 0.8 on DV.
+  /// of a tape. Measured as 0.9 to 5.2 on VHS and 0.5 to 1.5 on DV, so that
+  /// it only counts where [tornBottom] could not be measured.
   static const tapeBottomUnrest = 1.0;
 
   /// How much the colors change from frame to frame compared to the
@@ -383,7 +389,16 @@ class TapeSigns {
   /// rows in the middle of the picture.
   final double bottomUnrest;
 
-  bool get hasHeadSwitching => bottomUnrest > tapeBottomUnrest;
+  /// How much of the height the head switching of a tape tears at the bottom,
+  /// in percent. The torn rows have next to no color. It is 0 without any and
+  /// null when the picture has too little color to tell.
+  final double? tornBottom;
 
-  bool get hasTapeColorNoise => colorNoise > tapeColorNoise;
+  bool get hasHeadSwitching => switch (tornBottom) {
+    final torn? => torn > 0,
+    null => bottomUnrest > tapeBottomUnrest,
+  };
+
+  bool get hasTapeColorNoise =>
+      tornBottom == null && colorNoise > tapeColorNoise;
 }

@@ -1,4 +1,5 @@
 import 'package:open_video_enhancer/src/engine/looks.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
 
 /// The medium a movie was originally recorded on, which names one of the
 /// built-in presets.
@@ -257,15 +258,21 @@ class EnhanceSettings {
   /// With [motionCompensation] available the presets that benefit from it
   /// remove the noise with [DenoiseQuality.motion], which needs less help
   /// from texture, color noise removal and added grain.
+  ///
+  /// The presets for analog tape trim what was measured to be torn at the
+  /// bottom according to [tape].
   factory EnhanceSettings.preset(
     Medium medium,
     Strength strength, {
     bool motionCompensation = false,
+    TapeSigns? tape,
   }) {
     final picture =
         (motionCompensation ? _motionPicturePreset(medium, strength) : null) ??
         _picturePreset(medium, strength);
+    final isAnalogTape = medium == .vhs || medium == .video8;
     return picture.copyWith(
+      trimBottom: isAnalogTape ? tape?.tornBottom : null,
       removeRumble: true,
       mainsHum: MainsHum.automatic,
       hissReduction: switch (medium) {
@@ -277,7 +284,7 @@ class EnhanceSettings {
         .digitalCamera => [15, 35, 55],
         .recent => [5, 20, 40],
       }[strength.index],
-      removeLineWhistle: medium == .vhs || medium == .video8,
+      removeLineWhistle: isAnalogTape,
       quietPauses: !medium.isFilm && strength == .strong,
       loudness: Loudness.match,
     );
@@ -480,7 +487,6 @@ class EnhanceSettings {
           chromaDenoise: 25,
           deblock: 35,
           keepTexture: 15,
-          autoLevels: 10,
           outputHeight: OutputHeight.h1080,
           clarity: 10,
           sharpen: 25,
@@ -493,7 +499,6 @@ class EnhanceSettings {
           chromaDenoise: 45,
           deblock: 55,
           keepTexture: 5,
-          autoLevels: 25,
           outputHeight: OutputHeight.h1080,
           clarity: 20,
           sharpen: 40,

@@ -1,4 +1,5 @@
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
+import 'package:open_video_enhancer/src/engine/video_info.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -15,6 +16,28 @@ void main() {
             expect(EnhanceSettings.fromJson(settings.toJson()), settings);
           }
         }
+      }
+    });
+
+    test('trims what is torn at the bottom of an analog tape', () {
+      double trim(Medium medium, double? torn) => EnhanceSettings.preset(
+        medium,
+        .balanced,
+        tape: TapeSigns(colorNoise: 0.2, bottomUnrest: 1, tornBottom: torn),
+      ).trimBottom;
+      expect(trim(.vhs, 9.5), 9.5);
+      expect(trim(.video8, 0), 0);
+      expect(
+        trim(.vhs, null),
+        EnhanceSettings.preset(.vhs, .balanced).trimBottom,
+      );
+      expect(trim(.dv, 9.5), 0);
+    });
+
+    test('leaves the levels of video from a camera with its own colors', () {
+      for (final strength in Strength.values) {
+        expect(EnhanceSettings.preset(.vhs, strength).autoLevels, 0);
+        expect(EnhanceSettings.preset(.dv, strength).autoLevels, 0);
       }
     });
 
