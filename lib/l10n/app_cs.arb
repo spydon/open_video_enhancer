@@ -308,7 +308,7 @@
   "remove": "Odebrat",
   "timeLeft": "Zbývá {time}",
   "queueStarting": "Spouštění",
-  "queueWaiting": "Čeká, {place}. v pořadí, {duration} videa",
+  "queueWaiting": "Čeká, {place}. v pořadí, délka videa {duration}",
   "statusPaused": "Pozastaveno",
   "statusDone": "Hotovo",
   "statusFailed": "Selhalo",

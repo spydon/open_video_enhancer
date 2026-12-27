@@ -943,7 +943,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Odottaa, jonossa $place., videota $duration';
+    return 'Odottaa, jonossa $place., videon pituus $duration';
   }
 
   @override

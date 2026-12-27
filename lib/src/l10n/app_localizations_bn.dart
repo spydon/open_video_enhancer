@@ -938,7 +938,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'অপেক্ষমাণ, সারিতে $place নম্বরে, $duration ভিডিও';
+    return 'অপেক্ষমাণ, সারিতে $place নম্বরে, ভিডিওর দৈর্ঘ্য $duration';
   }
 
   @override

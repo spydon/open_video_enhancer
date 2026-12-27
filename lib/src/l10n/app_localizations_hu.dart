@@ -942,7 +942,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Várakozik, $place. a sorban, $duration videó';
+    return 'Várakozik, $place. a sorban, a videó hossza $duration';
   }
 
   @override

@@ -276,7 +276,7 @@
   "remove": "తొలగించు",
   "timeLeft": "{time} మిగిలి ఉంది",
   "queueStarting": "ప్రారంభమవుతోంది",
-  "queueWaiting": "వేచి ఉంది, వరుసలో {place}వ స్థానం, {duration} వీడియో",
+  "queueWaiting": "వేచి ఉంది, వరుసలో {place}వ స్థానం, వీడియో నిడివి {duration}",
   "statusPaused": "పాజ్ చేయబడింది",
   "statusDone": "పూర్తయింది",
   "statusFailed": "విఫలమైంది",

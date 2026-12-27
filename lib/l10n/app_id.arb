@@ -308,7 +308,7 @@
   "remove": "Hapus",
   "timeLeft": "{time} lagi",
   "queueStarting": "Memulai",
-  "queueWaiting": "Menunggu, nomor {place} dalam antrean, video {duration}",
+  "queueWaiting": "Menunggu, nomor {place} dalam antrean, durasi video {duration}",
   "statusPaused": "Dijeda",
   "statusDone": "Selesai",
   "statusFailed": "Gagal",

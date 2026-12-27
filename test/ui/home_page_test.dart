@@ -851,7 +851,10 @@ void main() {
     await tester.pump();
     expect(find.text('first.mp4'), findsOneWidget);
     expect(find.text('second.mp4'), findsOneWidget);
-    expect(find.textContaining('Waiting, number 1 in line'), findsOneWidget);
+    expect(
+      find.textContaining('Waiting, number 1 in line, movie length '),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byTooltip('Pause'));
     await tester.pump();

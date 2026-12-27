@@ -308,7 +308,7 @@
   "remove": "Αφαίρεση",
   "timeLeft": "Απομένουν {time}",
   "queueStarting": "Έναρξη",
-  "queueWaiting": "Σε αναμονή, θέση {place} στην ουρά, {duration} βίντεο",
+  "queueWaiting": "Σε αναμονή, θέση {place} στην ουρά, διάρκεια βίντεο {duration}",
   "statusPaused": "Σε παύση",
   "statusDone": "Ολοκληρώθηκε",
   "statusFailed": "Απέτυχε",

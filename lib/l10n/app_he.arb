@@ -308,7 +308,7 @@
   "remove": "הסרה",
   "timeLeft": "נותרו {time}",
   "queueStarting": "מתחיל",
-  "queueWaiting": "ממתין, מקום {place} בתור, {duration} של סרטון",
+  "queueWaiting": "ממתין, מקום {place} בתור, אורך הסרטון {duration}",
   "statusPaused": "מושהה",
   "statusDone": "הושלם",
   "statusFailed": "נכשל",

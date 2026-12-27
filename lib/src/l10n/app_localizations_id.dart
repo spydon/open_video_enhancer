@@ -943,7 +943,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Menunggu, nomor $place dalam antrean, video $duration';
+    return 'Menunggu, nomor $place dalam antrean, durasi video $duration';
   }
 
   @override

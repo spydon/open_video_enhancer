@@ -276,7 +276,7 @@
   "remove": "काढा",
   "timeLeft": "{time} बाकी",
   "queueStarting": "सुरू होत आहे",
-  "queueWaiting": "प्रतीक्षेत, रांगेत क्रमांक {place}, {duration} व्हिडिओ",
+  "queueWaiting": "प्रतीक्षेत, रांगेत क्रमांक {place}, व्हिडिओची लांबी {duration}",
   "statusPaused": "थांबवले",
   "statusDone": "पूर्ण",
   "statusFailed": "अयशस्वी",

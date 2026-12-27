@@ -947,7 +947,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'En espera, número $place a la cua, $duration de vídeo';
+    return 'En espera, número $place a la cua, durada del vídeo: $duration';
   }
 
   @override

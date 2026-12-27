@@ -308,7 +308,7 @@
   "remove": "حذف",
   "timeLeft": "{time} مانده",
   "queueStarting": "در حال شروع",
-  "queueWaiting": "در انتظار، نوبت {place} در صف، {duration} ویدیو",
+  "queueWaiting": "در انتظار، نوبت {place} در صف، مدت ویدیو {duration}",
   "statusPaused": "متوقف‌شده",
   "statusDone": "انجام شد",
   "statusFailed": "ناموفق",

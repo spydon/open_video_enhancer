@@ -308,7 +308,7 @@
   "remove": "Quitar",
   "timeLeft": "Quedan {time}",
   "queueStarting": "Iniciando",
-  "queueWaiting": "En espera, número {place} en la cola, {duration} de video",
+  "queueWaiting": "En espera, número {place} en la cola, duración del video: {duration}",
   "statusPaused": "En pausa",
   "statusDone": "Terminado",
   "statusFailed": "Error",

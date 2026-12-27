@@ -308,7 +308,7 @@
   "remove": "Poista",
   "timeLeft": "{time} jäljellä",
   "queueStarting": "Aloitetaan",
-  "queueWaiting": "Odottaa, jonossa {place}., videota {duration}",
+  "queueWaiting": "Odottaa, jonossa {place}., videon pituus {duration}",
   "statusPaused": "Keskeytetty",
   "statusDone": "Valmis",
   "statusFailed": "Epäonnistui",

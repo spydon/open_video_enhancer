@@ -942,7 +942,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Bekliyor, sıra: $place, $duration video';
+    return 'Bekliyor, sıra: $place, video süresi $duration';
   }
 
   @override

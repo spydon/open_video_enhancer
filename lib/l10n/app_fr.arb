@@ -308,7 +308,7 @@
   "remove": "Retirer",
   "timeLeft": "Reste {time}",
   "queueStarting": "Démarrage",
-  "queueWaiting": "En attente, position {place} dans la file, {duration} de vidéo",
+  "queueWaiting": "En attente, position {place} dans la file, durée de la vidéo : {duration}",
   "statusPaused": "En pause",
   "statusDone": "Terminé",
   "statusFailed": "Échec",

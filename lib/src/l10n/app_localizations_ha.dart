@@ -945,7 +945,7 @@ class AppLocalizationsHa extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Ana jira, na $place a layi, bidiyo na $duration';
+    return 'Ana jira, na $place a layi, tsawon bidiyo $duration';
   }
 
   @override

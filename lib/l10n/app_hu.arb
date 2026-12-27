@@ -308,7 +308,7 @@
   "remove": "Eltávolítás",
   "timeLeft": "{time} van hátra",
   "queueStarting": "Indítás",
-  "queueWaiting": "Várakozik, {place}. a sorban, {duration} videó",
+  "queueWaiting": "Várakozik, {place}. a sorban, a videó hossza {duration}",
   "statusPaused": "Szüneteltetve",
   "statusDone": "Kész",
   "statusFailed": "Sikertelen",

@@ -308,7 +308,7 @@
   "remove": "সরান",
   "timeLeft": "{time} বাকি",
   "queueStarting": "শুরু হচ্ছে",
-  "queueWaiting": "অপেক্ষমাণ, সারিতে {place} নম্বরে, {duration} ভিডিও",
+  "queueWaiting": "অপেক্ষমাণ, সারিতে {place} নম্বরে, ভিডিওর দৈর্ঘ্য {duration}",
   "statusPaused": "বিরতিতে",
   "statusDone": "সম্পূর্ণ",
   "statusFailed": "ব্যর্থ",

@@ -308,7 +308,7 @@
   "remove": "Verwijderen",
   "timeLeft": "Nog {time}",
   "queueStarting": "Starten",
-  "queueWaiting": "Wacht, nummer {place} in de rij, {duration} video",
+  "queueWaiting": "Wacht, nummer {place} in de rij, videolengte {duration}",
   "statusPaused": "Gepauzeerd",
   "statusDone": "Klaar",
   "statusFailed": "Mislukt",

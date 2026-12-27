@@ -276,7 +276,7 @@
   "remove": "Cire",
   "timeLeft": "Saura {time}",
   "queueStarting": "Ana farawa",
-  "queueWaiting": "Ana jira, na {place} a layi, bidiyo na {duration}",
+  "queueWaiting": "Ana jira, na {place} a layi, tsawon bidiyo {duration}",
   "statusPaused": "An dakata",
   "statusDone": "An gama",
   "statusFailed": "Ya kasa",

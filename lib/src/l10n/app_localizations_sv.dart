@@ -941,7 +941,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Väntar, nummer $place i kön, $duration video';
+    return 'Väntar, nummer $place i kön, videons längd: $duration';
   }
 
   @override

@@ -308,7 +308,7 @@
   "remove": "Treu",
   "timeLeft": "Queden {time}",
   "queueStarting": "S'està iniciant",
-  "queueWaiting": "En espera, número {place} a la cua, {duration} de vídeo",
+  "queueWaiting": "En espera, número {place} a la cua, durada del vídeo: {duration}",
   "statusPaused": "En pausa",
   "statusDone": "Acabat",
   "statusFailed": "Error",

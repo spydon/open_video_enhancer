@@ -938,7 +938,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Čeká, $place. v pořadí, $duration videa';
+    return 'Čeká, $place. v pořadí, délka videa $duration';
   }
 
   @override

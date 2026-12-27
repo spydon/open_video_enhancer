@@ -939,7 +939,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'प्रतीक्षेत, रांगेत क्रमांक $place, $duration व्हिडिओ';
+    return 'प्रतीक्षेत, रांगेत क्रमांक $place, व्हिडिओची लांबी $duration';
   }
 
   @override

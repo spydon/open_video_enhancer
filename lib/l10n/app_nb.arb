@@ -276,7 +276,7 @@
   "remove": "Fjern",
   "timeLeft": "{time} igjen",
   "queueStarting": "Starter",
-  "queueWaiting": "Venter, nummer {place} i køen, {duration} video",
+  "queueWaiting": "Venter, nummer {place} i køen, videoens lengde: {duration}",
   "statusPaused": "Satt på pause",
   "statusDone": "Ferdig",
   "statusFailed": "Mislyktes",

@@ -276,7 +276,7 @@
   "remove": "Ta bort",
   "timeLeft": "{time} kvar",
   "queueStarting": "Startar",
-  "queueWaiting": "Väntar, nummer {place} i kön, {duration} video",
+  "queueWaiting": "Väntar, nummer {place} i kön, videons längd: {duration}",
   "statusPaused": "Pausad",
   "statusDone": "Klar",
   "statusFailed": "Misslyckades",

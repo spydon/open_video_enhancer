@@ -941,7 +941,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'منتظر، قطار میں نمبر $place، $duration کی ویڈیو';
+    return 'منتظر، قطار میں نمبر $place، ویڈیو کا دورانیہ $duration';
   }
 
   @override

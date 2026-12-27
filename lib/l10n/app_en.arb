@@ -402,8 +402,11 @@
   "timeLeft": "{time} left",
   "@timeLeft": {"placeholders": {"time": {"type": "String", "example": "4:10"}}},
   "queueStarting": "Starting",
-  "queueWaiting": "Waiting, number {place} in line, {duration} of movie",
-  "@queueWaiting": {"placeholders": {"place": {"type": "int"}, "duration": {"type": "String", "example": "12:30"}}},
+  "queueWaiting": "Waiting, number {place} in line, movie length {duration}",
+  "@queueWaiting": {
+    "description": "An export that has not started: its place in the queue and how long its movie is in minutes and seconds.",
+    "placeholders": {"place": {"type": "int"}, "duration": {"type": "String", "example": "12:30"}}
+  },
   "statusPaused": "Paused",
   "statusDone": "Done",
   "statusFailed": "Failed",

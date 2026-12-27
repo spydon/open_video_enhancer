@@ -308,7 +308,7 @@
   "remove": "ہٹائیں",
   "timeLeft": "{time} باقی",
   "queueStarting": "شروع ہو رہا ہے",
-  "queueWaiting": "منتظر، قطار میں نمبر {place}، {duration} کی ویڈیو",
+  "queueWaiting": "منتظر، قطار میں نمبر {place}، ویڈیو کا دورانیہ {duration}",
   "statusPaused": "رکا ہوا",
   "statusDone": "مکمل",
   "statusFailed": "ناکام",

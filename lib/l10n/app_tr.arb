@@ -308,7 +308,7 @@
   "remove": "Kaldır",
   "timeLeft": "{time} kaldı",
   "queueStarting": "Başlatılıyor",
-  "queueWaiting": "Bekliyor, sıra: {place}, {duration} video",
+  "queueWaiting": "Bekliyor, sıra: {place}, video süresi {duration}",
   "statusPaused": "Duraklatıldı",
   "statusDone": "Tamamlandı",
   "statusFailed": "Başarısız",

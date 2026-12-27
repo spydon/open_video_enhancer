@@ -943,7 +943,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'Waiting, number $place in line, $duration of movie';
+    return 'Waiting, number $place in line, movie length $duration';
   }
 
   @override

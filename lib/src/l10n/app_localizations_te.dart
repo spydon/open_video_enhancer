@@ -943,7 +943,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'వేచి ఉంది, వరుసలో $placeవ స్థానం, $duration వీడియో';
+    return 'వేచి ఉంది, వరుసలో $placeవ స్థానం, వీడియో నిడివి $duration';
   }
 
   @override

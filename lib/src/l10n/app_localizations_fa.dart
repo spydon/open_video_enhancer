@@ -943,7 +943,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String queueWaiting(int place, String duration) {
-    return 'در انتظار، نوبت $place در صف، $duration ویدیو';
+    return 'در انتظار، نوبت $place در صف، مدت ویدیو $duration';
   }
 
   @override

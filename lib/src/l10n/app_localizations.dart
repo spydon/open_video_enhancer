@@ -1820,10 +1820,10 @@ abstract class AppLocalizations {
   /// **'Starting'**
   String get queueStarting;
 
-  /// No description provided for @queueWaiting.
+  /// An export that has not started: its place in the queue and how long its movie is in minutes and seconds.
   ///
   /// In en, this message translates to:
-  /// **'Waiting, number {place} in line, {duration} of movie'**
+  /// **'Waiting, number {place} in line, movie length {duration}'**
   String queueWaiting(int place, String duration);
 
   /// No description provided for @statusPaused.
