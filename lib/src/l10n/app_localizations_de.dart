@@ -314,7 +314,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get levelsHelp =>
-      'Streckt verblasste Schwarz- und Weißtöne wieder auseinander.';
+      'Streckt verblasste Schwarz- und Weißtöne wieder auseinander. Filme, die bereits echtes Schwarz haben, bleiben unverändert.';
 
   @override
   String get warmthLabel => 'Wärme';

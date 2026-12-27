@@ -307,7 +307,8 @@ class AppLocalizationsUr extends AppLocalizations {
   String get levelsLabel => 'لیولز';
 
   @override
-  String get levelsHelp => 'پھیکے سیاہ اور سفید کو دوبارہ پھیلاتا ہے۔';
+  String get levelsHelp =>
+      'پھیکے سیاہ اور سفید کو دوبارہ پھیلاتا ہے۔ جن فلموں میں پہلے سے اصل سیاہ موجود ہے وہ ویسی ہی رہتی ہیں۔';
 
   @override
   String get warmthLabel => 'گرمائش';

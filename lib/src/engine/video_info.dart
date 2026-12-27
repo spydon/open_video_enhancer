@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:open_video_enhancer/src/engine/levels.dart';
 import 'package:open_video_enhancer/src/engine/sound_analysis.dart';
 
 /// A part of a movie, from [start] up to [end].
@@ -286,6 +287,7 @@ class VideoAnalysis {
     this.duplicateCycle,
     this.sound,
     this.tape,
+    this.levels,
   });
 
   final VideoInfo info;
@@ -323,6 +325,10 @@ class VideoAnalysis {
   /// tape, null when that could not be measured.
   final TapeSigns? tape;
 
+  /// The darkest and the brightest of the whole movie, null when that could
+  /// not be measured.
+  final Levels? levels;
+
   /// The height of the picture inside the empty space.
   int get pictureHeight => crop?.height ?? info.height;
 
@@ -335,6 +341,7 @@ class VideoAnalysis {
     duplicateCycle: duplicateCycle,
     sound: sound,
     tape: tape,
+    levels: levels,
   );
 
   VideoAnalysis withTape(TapeSigns? tape) => VideoAnalysis(
@@ -346,6 +353,19 @@ class VideoAnalysis {
     duplicateCycle: duplicateCycle,
     sound: sound,
     tape: tape,
+    levels: levels,
+  );
+
+  VideoAnalysis withLevels(Levels? levels) => VideoAnalysis(
+    info: info,
+    crop: crop,
+    areas: areas,
+    blueScreens: blueScreens,
+    interlaced: interlaced,
+    duplicateCycle: duplicateCycle,
+    sound: sound,
+    tape: tape,
+    levels: levels,
   );
 
   VideoAnalysis withBlueScreens(List<Stretch> blueScreens) => VideoAnalysis(
@@ -357,6 +377,7 @@ class VideoAnalysis {
     duplicateCycle: duplicateCycle,
     sound: sound,
     tape: tape,
+    levels: levels,
   );
 }
 

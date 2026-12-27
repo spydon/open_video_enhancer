@@ -311,7 +311,8 @@ class AppLocalizationsEl extends AppLocalizations {
   String get levelsLabel => 'Επίπεδα';
 
   @override
-  String get levelsHelp => 'Απλώνει ξανά τα ξεθωριασμένα μαύρα και λευκά.';
+  String get levelsHelp =>
+      'Απλώνει ξανά τα ξεθωριασμένα μαύρα και λευκά. Οι ταινίες που έχουν ήδη πραγματικό μαύρο μένουν όπως είναι.';
 
   @override
   String get warmthLabel => 'Θερμότητα';

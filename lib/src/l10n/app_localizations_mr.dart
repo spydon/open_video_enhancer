@@ -308,7 +308,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get levelsHelp =>
-      'फिकट झालेले काळे आणि पांढरे रंग पुन्हा पूर्ण ताणतो.';
+      'फिकट झालेले काळे आणि पांढरे रंग पुन्हा पूर्ण ताणतो. ज्या चित्रपटांत आधीच खरा काळा आहे ते जसेच्या तसे राहतात.';
 
   @override
   String get warmthLabel => 'उबदारपणा';

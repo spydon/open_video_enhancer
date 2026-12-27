@@ -308,7 +308,8 @@ class AppLocalizationsHe extends AppLocalizations {
   String get levelsLabel => 'רמות';
 
   @override
-  String get levelsHelp => 'מותח שחורים ולבנים דהויים בחזרה החוצה.';
+  String get levelsHelp =>
+      'מותח שחורים ולבנים דהויים בחזרה החוצה. סרטים שכבר יש בהם שחור אמיתי נשארים כפי שהם.';
 
   @override
   String get warmthLabel => 'חמימות';

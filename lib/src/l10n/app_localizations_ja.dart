@@ -297,7 +297,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get levelsLabel => 'レベル';
 
   @override
-  String get levelsHelp => '色あせた黒と白を本来の範囲まで広げます。';
+  String get levelsHelp => '色あせた黒と白を本来の範囲まで広げます。すでに本来の黒がある動画はそのままです。';
 
   @override
   String get warmthLabel => '暖かさ';

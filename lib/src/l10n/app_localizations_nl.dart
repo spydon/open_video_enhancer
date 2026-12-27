@@ -311,7 +311,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get levelsLabel => 'Niveaus';
 
   @override
-  String get levelsHelp => 'Rekt verbleekt zwart en wit weer uit.';
+  String get levelsHelp =>
+      'Rekt verbleekt zwart en wit weer uit. Films die al echt zwart hebben, blijven zoals ze zijn.';
 
   @override
   String get warmthLabel => 'Warmte';

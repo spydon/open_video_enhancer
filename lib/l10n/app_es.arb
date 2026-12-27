@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Balance de blancos",
   "whiteBalanceHelp": "Lleva una dominante de color hacia el neutro, escena por escena.",
   "levelsLabel": "Niveles",
-  "levelsHelp": "Vuelve a estirar los negros y blancos desvaídos.",
+  "levelsHelp": "Vuelve a estirar los negros y blancos desvaídos. Las películas que ya tienen negros reales se quedan como están.",
   "warmthLabel": "Calidez",
   "brightnessLabel": "Brillo",
   "contrastLabel": "Contraste",

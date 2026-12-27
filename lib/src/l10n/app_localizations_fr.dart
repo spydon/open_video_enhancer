@@ -312,7 +312,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get levelsLabel => 'Niveaux';
 
   @override
-  String get levelsHelp => 'Étire à nouveau les noirs et les blancs délavés.';
+  String get levelsHelp =>
+      'Étire à nouveau les noirs et les blancs délavés. Les films qui ont déjà de vrais noirs restent tels quels.';
 
   @override
   String get warmthLabel => 'Chaleur';

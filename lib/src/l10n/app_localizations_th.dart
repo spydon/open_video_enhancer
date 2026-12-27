@@ -305,7 +305,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get levelsLabel => 'ระดับสี';
 
   @override
-  String get levelsHelp => 'ยืดสีดำและสีขาวที่ซีดจางกลับออกไป';
+  String get levelsHelp =>
+      'ยืดสีดำและสีขาวที่ซีดจางกลับออกไป ภาพยนตร์ที่มีสีดำจริงอยู่แล้วจะคงเดิม';
 
   @override
   String get warmthLabel => 'ความอุ่น';

@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Balanço de branco",
   "whiteBalanceHelp": "Puxa uma dominante de cor para o neutro, cena por cena.",
   "levelsLabel": "Níveis",
-  "levelsHelp": "Estica de volta pretos e brancos desbotados.",
+  "levelsHelp": "Estica de volta pretos e brancos desbotados. Os filmes que já têm pretos reais ficam como estão.",
   "warmthLabel": "Calor",
   "brightnessLabel": "Brilho",
   "contrastLabel": "Contraste",

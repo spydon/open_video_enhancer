@@ -313,7 +313,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get levelsLabel => 'Уровни';
 
   @override
-  String get levelsHelp => 'Возвращает глубину выцветшим чёрным и белым.';
+  String get levelsHelp =>
+      'Возвращает глубину выцветшим чёрным и белым. Фильмы, в которых уже есть настоящий чёрный, не меняются.';
 
   @override
   String get warmthLabel => 'Теплота';

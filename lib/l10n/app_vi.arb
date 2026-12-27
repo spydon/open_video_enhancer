@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Cân bằng trắng",
   "whiteBalanceHelp": "Đưa ám màu về trung tính, theo từng cảnh.",
   "levelsLabel": "Mức sáng",
-  "levelsHelp": "Kéo giãn lại màu đen và trắng bị phai.",
+  "levelsHelp": "Kéo giãn lại màu đen và trắng bị phai. Phim đã có màu đen thực sự sẽ được giữ nguyên.",
   "warmthLabel": "Độ ấm",
   "brightnessLabel": "Độ sáng",
   "contrastLabel": "Độ tương phản",

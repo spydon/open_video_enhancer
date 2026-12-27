@@ -310,7 +310,8 @@ class AppLocalizationsNb extends AppLocalizations {
   String get levelsLabel => 'Nivåer';
 
   @override
-  String get levelsHelp => 'Strekker ut falmede svarte og hvite toner igjen.';
+  String get levelsHelp =>
+      'Strekker ut falmede svarte og hvite toner igjen. Filmer som allerede har ekte svart, forblir uendret.';
 
   @override
   String get warmthLabel => 'Varme';

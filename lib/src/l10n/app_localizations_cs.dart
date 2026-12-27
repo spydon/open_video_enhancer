@@ -308,7 +308,8 @@ class AppLocalizationsCs extends AppLocalizations {
   String get levelsLabel => 'Úrovně';
 
   @override
-  String get levelsHelp => 'Znovu roztáhne vybledlé černé a bílé.';
+  String get levelsHelp =>
+      'Znovu roztáhne vybledlé černé a bílé. Filmy, které už mají skutečnou černou, zůstanou beze změny.';
 
   @override
   String get warmthLabel => 'Teplota';

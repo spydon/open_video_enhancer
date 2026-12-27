@@ -311,7 +311,8 @@ class AppLocalizationsCa extends AppLocalizations {
   String get levelsLabel => 'Nivells';
 
   @override
-  String get levelsHelp => 'Torna a estirar els negres i els blancs esvaïts.';
+  String get levelsHelp =>
+      'Torna a estirar els negres i els blancs esvaïts. Les pel·lícules que ja tenen negres reals es queden com estan.';
 
   @override
   String get warmthLabel => 'Calidesa';

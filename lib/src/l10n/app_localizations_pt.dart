@@ -311,7 +311,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get levelsLabel => 'Níveis';
 
   @override
-  String get levelsHelp => 'Estica de volta pretos e brancos desbotados.';
+  String get levelsHelp =>
+      'Estica de volta pretos e brancos desbotados. Os filmes que já têm pretos reais ficam como estão.';
 
   @override
   String get warmthLabel => 'Calor';

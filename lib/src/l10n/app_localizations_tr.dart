@@ -308,7 +308,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get levelsLabel => 'Seviyeler';
 
   @override
-  String get levelsHelp => 'Solmuş siyahları ve beyazları yeniden açar.';
+  String get levelsHelp =>
+      'Solmuş siyahları ve beyazları yeniden açar. Zaten gerçek siyahı olan filmler olduğu gibi kalır.';
 
   @override
   String get warmthLabel => 'Sıcaklık';

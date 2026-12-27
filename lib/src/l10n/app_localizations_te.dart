@@ -310,7 +310,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get levelsLabel => 'స్థాయిలు';
 
   @override
-  String get levelsHelp => 'వెలిసిన నలుపు, తెలుపులను తిరిగి విస్తరిస్తుంది.';
+  String get levelsHelp =>
+      'వెలిసిన నలుపు, తెలుపులను తిరిగి విస్తరిస్తుంది. ఇప్పటికే నిజమైన నలుపు ఉన్న సినిమాలు అలాగే ఉంటాయి.';
 
   @override
   String get warmthLabel => 'వెచ్చదనం';

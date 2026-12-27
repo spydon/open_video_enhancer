@@ -310,7 +310,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get levelsLabel => 'Szintek';
 
   @override
-  String get levelsHelp => 'Újra széthúzza a fakó feketéket és fehéreket.';
+  String get levelsHelp =>
+      'Újra széthúzza a fakó feketéket és fehéreket. A valódi feketét tartalmazó filmek változatlanok maradnak.';
 
   @override
   String get warmthLabel => 'Melegség';

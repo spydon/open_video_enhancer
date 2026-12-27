@@ -293,7 +293,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get levelsLabel => '色阶';
 
   @override
-  String get levelsHelp => '将褪色的黑色和白色重新拉开。';
+  String get levelsHelp => '将褪色的黑色和白色重新拉开。已有真正黑色的影片保持不变。';
 
   @override
   String get warmthLabel => '色温';
@@ -1387,7 +1387,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get levelsLabel => '色階';
 
   @override
-  String get levelsHelp => '將褪色的黑色和白色重新拉開。';
+  String get levelsHelp => '將褪色的黑色和白色重新拉開。已有真正黑色的影片保持不變。';
 
   @override
   String get warmthLabel => '色溫';

@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Balanç de blancs",
   "whiteBalanceHelp": "Porta una dominant de color cap al neutre, escena per escena.",
   "levelsLabel": "Nivells",
-  "levelsHelp": "Torna a estirar els negres i els blancs esvaïts.",
+  "levelsHelp": "Torna a estirar els negres i els blancs esvaïts. Les pel·lícules que ja tenen negres reals es queden com estan.",
   "warmthLabel": "Calidesa",
   "brightnessLabel": "Brillantor",
   "contrastLabel": "Contrast",

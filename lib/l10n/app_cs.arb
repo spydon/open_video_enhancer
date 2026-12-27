@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Vyvážení bílé",
   "whiteBalanceHelp": "Posouvá barevný nádech k neutrální barvě, scénu po scéně.",
   "levelsLabel": "Úrovně",
-  "levelsHelp": "Znovu roztáhne vybledlé černé a bílé.",
+  "levelsHelp": "Znovu roztáhne vybledlé černé a bílé. Filmy, které už mají skutečnou černou, zůstanou beze změny.",
   "warmthLabel": "Teplota",
   "brightnessLabel": "Jas",
   "contrastLabel": "Kontrast",

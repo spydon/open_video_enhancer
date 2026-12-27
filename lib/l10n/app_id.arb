@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Keseimbangan putih",
   "whiteBalanceHelp": "Menarik semburat warna ke arah netral, adegan demi adegan.",
   "levelsLabel": "Level",
-  "levelsHelp": "Merentangkan kembali hitam dan putih yang pudar.",
+  "levelsHelp": "Merentangkan kembali hitam dan putih yang pudar. Film yang sudah memiliki hitam sejati tidak diubah.",
   "warmthLabel": "Kehangatan",
   "brightnessLabel": "Kecerahan",
   "contrastLabel": "Kontras",

@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Bilanciamento del bianco",
   "whiteBalanceHelp": "Riporta una dominante di colore verso il neutro, scena per scena.",
   "levelsLabel": "Livelli",
-  "levelsHelp": "Riespande neri e bianchi sbiaditi.",
+  "levelsHelp": "Riespande neri e bianchi sbiaditi. I filmati che hanno già neri reali restano come sono.",
   "warmthLabel": "Calore",
   "brightnessLabel": "Luminosità",
   "contrastLabel": "Contrasto",

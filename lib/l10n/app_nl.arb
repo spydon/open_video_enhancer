@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Witbalans",
   "whiteBalanceHelp": "Trekt een kleurzweem per scène naar neutraal.",
   "levelsLabel": "Niveaus",
-  "levelsHelp": "Rekt verbleekt zwart en wit weer uit.",
+  "levelsHelp": "Rekt verbleekt zwart en wit weer uit. Films die al echt zwart hebben, blijven zoals ze zijn.",
   "warmthLabel": "Warmte",
   "brightnessLabel": "Helderheid",
   "contrastLabel": "Contrast",

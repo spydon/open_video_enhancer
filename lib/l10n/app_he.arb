@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "איזון לבן",
   "whiteBalanceHelp": "מושך גוון צבע לעבר ניטרלי, סצנה אחר סצנה.",
   "levelsLabel": "רמות",
-  "levelsHelp": "מותח שחורים ולבנים דהויים בחזרה החוצה.",
+  "levelsHelp": "מותח שחורים ולבנים דהויים בחזרה החוצה. סרטים שכבר יש בהם שחור אמיתי נשארים כפי שהם.",
   "warmthLabel": "חמימות",
   "brightnessLabel": "בהירות",
   "contrastLabel": "ניגודיות",

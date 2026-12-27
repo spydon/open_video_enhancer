@@ -84,7 +84,7 @@
   "whiteBalanceLabel": "Vitbalans",
   "whiteBalanceHelp": "Drar ett färgstick mot neutralt, scen för scen.",
   "levelsLabel": "Nivåer",
-  "levelsHelp": "Sträcker ut blekta svarta och vita toner igen.",
+  "levelsHelp": "Sträcker ut blekta svarta och vita toner igen. Filmer som redan har riktigt svart lämnas som de är.",
   "warmthLabel": "Värme",
   "brightnessLabel": "Ljusstyrka",
   "contrastLabel": "Kontrast",

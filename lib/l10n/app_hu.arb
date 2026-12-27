@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Fehéregyensúly",
   "whiteBalanceHelp": "Jelenetről jelenetre a semleges felé húzza a színeltolódást.",
   "levelsLabel": "Szintek",
-  "levelsHelp": "Újra széthúzza a fakó feketéket és fehéreket.",
+  "levelsHelp": "Újra széthúzza a fakó feketéket és fehéreket. A valódi feketét tartalmazó filmek változatlanok maradnak.",
   "warmthLabel": "Melegség",
   "brightnessLabel": "Fényerő",
   "contrastLabel": "Kontraszt",

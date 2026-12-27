@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Valkotasapaino",
   "whiteBalanceHelp": "Korjaa värivirheen kohti neutraalia kohtaus kerrallaan.",
   "levelsLabel": "Tasot",
-  "levelsHelp": "Venyttää haalistuneet mustat ja valkoiset takaisin.",
+  "levelsHelp": "Venyttää haalistuneet mustat ja valkoiset takaisin. Elokuvat, joissa on jo aito musta, pysyvät ennallaan.",
   "warmthLabel": "Lämpimyys",
   "brightnessLabel": "Kirkkaus",
   "contrastLabel": "Kontrasti",

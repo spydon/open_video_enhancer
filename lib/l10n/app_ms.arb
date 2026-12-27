@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Imbangan putih",
   "whiteBalanceHelp": "Menarik rona warna ke arah neutral, babak demi babak.",
   "levelsLabel": "Aras",
-  "levelsHelp": "Meregangkan semula hitam dan putih yang pudar.",
+  "levelsHelp": "Meregangkan semula hitam dan putih yang pudar. Filem yang sudah mempunyai hitam sebenar kekal seperti sedia ada.",
   "warmthLabel": "Kehangatan",
   "brightnessLabel": "Kecerahan",
   "contrastLabel": "Kontras",

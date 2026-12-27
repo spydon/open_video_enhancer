@@ -92,6 +92,66 @@ void main() {
 
   tearDown(() => directory.deleteSync(recursive: true));
 
+  group('automatic levels', () {
+    /// The colors of a movie changed by [filters], before and after.
+    Future<(List<double>, List<double>)> levelled(
+      String filters, {
+      EnhanceSettings settings = const EnhanceSettings(autoLevels: 100),
+    }) async {
+      await ffmpeg([
+        ...generated('testsrc2=s=640x480:r=25:d=2'),
+        '-vf',
+        'drawbox=100:100:120:120:black:fill,'
+            'drawbox=400:200:120:120:white:fill,$filters',
+        '-g',
+        '5',
+        path('source.mp4'),
+      ]);
+      final analysis = await analyzer.analyze(path('source.mp4'));
+      final after = await export(
+        builder(analysis, settings: settings),
+        'after.mp4',
+      );
+      return (await color(path('source.mp4'), 1), await color(after, 1));
+    }
+
+    const faded = 'format=yuv420p,lutyuv=y=60+(val-16)*0.7';
+
+    test('undo a fade and keep the colors', () async {
+      final (original, _) = await levelled('format=yuv420p');
+      final (before, after) = await levelled(faded);
+      expect(before[0], isNot(closeTo(original[0], 4)));
+      expect(after[0], closeTo(original[0], 2));
+      expect(after[1], closeTo(before[1], 1));
+      expect(after[2], closeTo(before[2], 1));
+    });
+
+    test('do the same in a movie with the full range', () async {
+      final (_, limited) = await levelled(faded);
+      final (_, full) = await levelled(
+        '$faded,scale=out_range=pc,format=yuvj420p',
+      );
+      expect(full[0], closeTo(limited[0], 3));
+    });
+
+    test('leave a dark movie dark', () async {
+      final (before, after) = await levelled(
+        'format=yuv420p,lutyuv=y=16+(val-16)*0.6',
+      );
+      expect(after[0], closeTo(before[0], 1));
+    });
+
+    test('do not stretch what restoring the colors has stretched', () async {
+      const restored = EnhanceSettings(restoreColors: 100);
+      final (_, once) = await levelled(faded, settings: restored);
+      final (_, twice) = await levelled(
+        faded,
+        settings: restored.copyWith(autoLevels: 100),
+      );
+      expect(twice[0], closeTo(once[0], 0.5));
+    });
+  });
+
   test('enhances a movie that is stored as RGB', () async {
     await ffmpeg([
       ...generated('color=c=0x20c040:s=1280x720:r=25:d=0.4'),

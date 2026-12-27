@@ -84,7 +84,7 @@
   "whiteBalanceLabel": "Hvidbalance",
   "whiteBalanceHelp": "Trækker et farvestik mod neutralt, scene for scene.",
   "levelsLabel": "Niveauer",
-  "levelsHelp": "Strækker falmede sorte og hvide toner ud igen.",
+  "levelsHelp": "Strækker falmede sorte og hvide toner ud igen. Film, der allerede har ægte sort, forbliver uændrede.",
   "warmthLabel": "Varme",
   "brightnessLabel": "Lysstyrke",
   "contrastLabel": "Kontrast",

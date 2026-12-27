@@ -313,7 +313,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get levelsLabel => 'Livelli';
 
   @override
-  String get levelsHelp => 'Riespande neri e bianchi sbiaditi.';
+  String get levelsHelp =>
+      'Riespande neri e bianchi sbiaditi. I filmati che hanno già neri reali restano come sono.';
 
   @override
   String get warmthLabel => 'Calore';

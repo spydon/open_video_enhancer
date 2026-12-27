@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "ホワイトバランス",
   "whiteBalanceHelp": "シーンごとに色かぶりをニュートラルに近づけます。",
   "levelsLabel": "レベル",
-  "levelsHelp": "色あせた黒と白を本来の範囲まで広げます。",
+  "levelsHelp": "色あせた黒と白を本来の範囲まで広げます。すでに本来の黒がある動画はそのままです。",
   "warmthLabel": "暖かさ",
   "brightnessLabel": "明るさ",
   "contrastLabel": "コントラスト",

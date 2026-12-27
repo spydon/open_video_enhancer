@@ -311,7 +311,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get levelsHelp =>
-      'سیاه‌ها و سفیدهای رنگ‌باخته را دوباره گسترش می‌دهد.';
+      'سیاه‌ها و سفیدهای رنگ‌باخته را دوباره گسترش می‌دهد. فیلم‌هایی که سیاه واقعی دارند همان‌طور که هستند می‌مانند.';
 
   @override
   String get warmthLabel => 'گرمی';

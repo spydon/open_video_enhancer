@@ -298,7 +298,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get levelsLabel => '레벨';
 
   @override
-  String get levelsHelp => '바랜 검정과 흰색을 다시 넓게 펼칩니다.';
+  String get levelsHelp => '바랜 검정과 흰색을 다시 넓게 펼칩니다. 이미 진짜 검정이 있는 동영상은 그대로 둡니다.';
 
   @override
   String get warmthLabel => '따뜻함';

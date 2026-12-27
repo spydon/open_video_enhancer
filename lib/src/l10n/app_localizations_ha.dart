@@ -312,7 +312,8 @@ class AppLocalizationsHa extends AppLocalizations {
   String get levelsLabel => 'Matakai';
 
   @override
-  String get levelsHelp => 'Yana sake miƙe baƙaƙe da farare da suka dushe.';
+  String get levelsHelp =>
+      'Yana sake miƙe baƙaƙe da farare da suka dushe. Fina-finan da ke da baƙi na gaske suna nan yadda suke.';
 
   @override
   String get warmthLabel => 'Ɗumi';

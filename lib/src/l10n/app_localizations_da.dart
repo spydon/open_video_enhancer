@@ -311,7 +311,8 @@ class AppLocalizationsDa extends AppLocalizations {
   String get levelsLabel => 'Niveauer';
 
   @override
-  String get levelsHelp => 'Strækker falmede sorte og hvide toner ud igen.';
+  String get levelsHelp =>
+      'Strækker falmede sorte og hvide toner ud igen. Film, der allerede har ægte sort, forbliver uændrede.';
 
   @override
   String get warmthLabel => 'Varme';

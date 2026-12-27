@@ -309,7 +309,8 @@ class AppLocalizationsBn extends AppLocalizations {
   String get levelsLabel => 'লেভেল';
 
   @override
-  String get levelsHelp => 'ফিকে কালো ও সাদাকে আবার প্রসারিত করে।';
+  String get levelsHelp =>
+      'ফিকে কালো ও সাদাকে আবার প্রসারিত করে। যে সিনেমায় সত্যিকারের কালো আছে তা যেমন আছে তেমনই থাকে।';
 
   @override
   String get warmthLabel => 'উষ্ণতা';

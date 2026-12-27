@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Beyaz dengesi",
   "whiteBalanceHelp": "Renk kaymasını sahne sahne nötre doğru çeker.",
   "levelsLabel": "Seviyeler",
-  "levelsHelp": "Solmuş siyahları ve beyazları yeniden açar.",
+  "levelsHelp": "Solmuş siyahları ve beyazları yeniden açar. Zaten gerçek siyahı olan filmler olduğu gibi kalır.",
   "warmthLabel": "Sıcaklık",
   "brightnessLabel": "Parlaklık",
   "contrastLabel": "Kontrast",

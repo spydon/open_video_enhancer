@@ -311,7 +311,8 @@ class AppLocalizationsPl extends AppLocalizations {
   String get levelsLabel => 'Poziomy';
 
   @override
-  String get levelsHelp => 'Rozciąga z powrotem wyblakłe czernie i biele.';
+  String get levelsHelp =>
+      'Rozciąga z powrotem wyblakłe czernie i biele. Filmy, które mają już prawdziwą czerń, pozostają bez zmian.';
 
   @override
   String get warmthLabel => 'Ciepło';

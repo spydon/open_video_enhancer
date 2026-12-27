@@ -307,7 +307,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get levelsLabel => 'Mức sáng';
 
   @override
-  String get levelsHelp => 'Kéo giãn lại màu đen và trắng bị phai.';
+  String get levelsHelp =>
+      'Kéo giãn lại màu đen và trắng bị phai. Phim đã có màu đen thực sự sẽ được giữ nguyên.';
 
   @override
   String get warmthLabel => 'Độ ấm';

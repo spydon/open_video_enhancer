@@ -311,7 +311,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get levelsHelp =>
-      'Venyttää haalistuneet mustat ja valkoiset takaisin.';
+      'Venyttää haalistuneet mustat ja valkoiset takaisin. Elokuvat, joissa on jo aito musta, pysyvät ennallaan.';
 
   @override
   String get warmthLabel => 'Lämpimyys';

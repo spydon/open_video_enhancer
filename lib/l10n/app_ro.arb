@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Balans de alb",
   "whiteBalanceHelp": "Aduce o dominantă de culoare spre neutru, scenă cu scenă.",
   "levelsLabel": "Niveluri",
-  "levelsHelp": "Întinde la loc negrii și albii decolorați.",
+  "levelsHelp": "Întinde la loc negrii și albii decolorați. Filmele care au deja negru adevărat rămân neschimbate.",
   "warmthLabel": "Căldură",
   "brightnessLabel": "Luminozitate",
   "contrastLabel": "Contrast",

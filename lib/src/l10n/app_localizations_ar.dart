@@ -313,7 +313,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get levelsLabel => 'المستويات';
 
   @override
-  String get levelsHelp => 'يعيد مدّ الأسود والأبيض الباهتين.';
+  String get levelsHelp =>
+      'يعيد مدّ الأسود والأبيض الباهتين. تبقى الأفلام التي فيها أسود حقيقي كما هي.';
 
   @override
   String get warmthLabel => 'الدفء';

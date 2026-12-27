@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Weißabgleich",
   "whiteBalanceHelp": "Zieht einen Farbstich Szene für Szene in Richtung neutral.",
   "levelsLabel": "Tonwerte",
-  "levelsHelp": "Streckt verblasste Schwarz- und Weißtöne wieder auseinander.",
+  "levelsHelp": "Streckt verblasste Schwarz- und Weißtöne wieder auseinander. Filme, die bereits echtes Schwarz haben, bleiben unverändert.",
   "warmthLabel": "Wärme",
   "brightnessLabel": "Helligkeit",
   "contrastLabel": "Kontrast",

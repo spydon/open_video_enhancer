@@ -147,7 +147,7 @@
   "whiteBalanceLabel": "White balance",
   "whiteBalanceHelp": "Pulls a color cast toward neutral, scene by scene.",
   "levelsLabel": "Levels",
-  "levelsHelp": "Stretches faded blacks and whites back out.",
+  "levelsHelp": "Stretches faded blacks and whites back out. Movies that already have real black stay as they are.",
   "warmthLabel": "Warmth",
   "brightnessLabel": "Brightness",
   "contrastLabel": "Contrast",

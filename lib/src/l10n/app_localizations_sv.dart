@@ -310,7 +310,8 @@ class AppLocalizationsSv extends AppLocalizations {
   String get levelsLabel => 'Nivåer';
 
   @override
-  String get levelsHelp => 'Sträcker ut blekta svarta och vita toner igen.';
+  String get levelsHelp =>
+      'Sträcker ut blekta svarta och vita toner igen. Filmer som redan har riktigt svart lämnas som de är.';
 
   @override
   String get warmthLabel => 'Värme';

@@ -671,7 +671,7 @@ abstract class AppLocalizations {
   /// No description provided for @levelsHelp.
   ///
   /// In en, this message translates to:
-  /// **'Stretches faded blacks and whites back out.'**
+  /// **'Stretches faded blacks and whites back out. Movies that already have real black stay as they are.'**
   String get levelsHelp;
 
   /// No description provided for @warmthLabel.

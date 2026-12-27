@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:open_video_enhancer/src/engine/levels.dart';
 import 'package:open_video_enhancer/src/engine/blue_screens.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_tools.dart';
 import 'package:open_video_enhancer/src/engine/picture_areas.dart';
@@ -236,6 +237,7 @@ class VideoAnalyzer {
   final FfmpegTools tools;
 
   static const _sampleCount = 6;
+  static const _levelsSampleCount = 24;
   static const _sampleLength = Duration(seconds: 4);
   static const _tapeSampleLength = Duration(seconds: 2);
 
@@ -334,21 +336,30 @@ class VideoAnalyzer {
             crop: area.crop,
           ),
     ]);
-    final tape = await Future.wait(
-      positions.map(
-        (position) => _measureTape(info, analysis.areaAt(position), position),
+    final whole = VideoAnalysis(info: info, crop: analysis.crop, areas: areas);
+    final (tape, levels) = await (
+      Future.wait(
+        positions.map(
+          (position) => _measureTape(info, analysis.areaAt(position), position),
+        ),
       ),
-    );
-    return analysis.withTape(TapeSample.combine(tape)).withBlueScreens(blue);
+      _measureLevels(whole, blue),
+    ).wait;
+    return analysis
+        .withTape(TapeSample.combine(tape))
+        .withLevels(levels)
+        .withBlueScreens(blue);
   }
 
   /// Where the samples of the movie between [start] and [end] are taken,
-  /// spread evenly over what is left without the [blueScreens].
+  /// [count] of them spread evenly over what is left without the
+  /// [blueScreens].
   static List<Duration> samplePositions(
     Duration start,
     Duration end,
-    List<Stretch> blueScreens,
-  ) {
+    List<Stretch> blueScreens, {
+    int count = _sampleCount,
+  }) {
     final pictures = <Stretch>[];
     var from = start;
     for (final blue in blueScreens) {
@@ -371,8 +382,8 @@ class VideoAnalyzer {
       (sum, picture) => sum + picture.end - picture.start,
     );
     return [
-      for (var i = 0; i < _sampleCount; i++)
-        _positionIn(pictures, length * ((i + 0.5) / _sampleCount)),
+      for (var i = 0; i < count; i++)
+        _positionIn(pictures, length * ((i + 0.5) / count)),
     ];
   }
 
@@ -907,6 +918,54 @@ class VideoAnalyzer {
       result.stderr as String,
       uniqueFrames: int.parse(frames?[1] ?? '0'),
     );
+  }
+
+  /// Measures how dark and how bright the whole movie gets, from key frames
+  /// spread over it. HDR is left out, because it is stored on another scale.
+  Future<Levels?> _measureLevels(
+    VideoAnalysis movie,
+    List<Stretch> blueScreens,
+  ) async {
+    final info = movie.info;
+    if (info.isHdr) {
+      return null;
+    }
+    final waiting = samplePositions(
+      Duration.zero,
+      info.duration,
+      blueScreens,
+      count: _levelsSampleCount,
+    ).iterator;
+    final frames = <Uint8List>[];
+    Future<void> work() async {
+      while (waiting.moveNext()) {
+        final position = waiting.current;
+        final result = await Process.run(tools.ffmpeg, [
+          '-v',
+          'error',
+          '-nostdin',
+          '-noaccurate_seek',
+          '-ss',
+          _seconds(position),
+          '-skip_frame',
+          'nokey',
+          '-i',
+          info.path,
+          '-an',
+          '-frames:v',
+          '1',
+          '-vf',
+          'crop=${movie.areaAt(position)},${Levels.sampleFilters}',
+          '-f',
+          'rawvideo',
+          'pipe:1',
+        ], stdoutEncoding: null);
+        frames.add(Uint8List.fromList(result.stdout as List<int>));
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < _scanParts; i++) work()]);
+    return Levels.measure(frames);
   }
 
   /// Measures how the picture inside [picture] changes from frame to frame

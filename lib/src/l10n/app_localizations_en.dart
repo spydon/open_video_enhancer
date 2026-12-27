@@ -310,7 +310,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelsLabel => 'Levels';
 
   @override
-  String get levelsHelp => 'Stretches faded blacks and whites back out.';
+  String get levelsHelp =>
+      'Stretches faded blacks and whites back out. Movies that already have real black stay as they are.';
 
   @override
   String get warmthLabel => 'Warmth';

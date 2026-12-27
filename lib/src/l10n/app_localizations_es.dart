@@ -310,7 +310,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get levelsLabel => 'Niveles';
 
   @override
-  String get levelsHelp => 'Vuelve a estirar los negros y blancos desvaídos.';
+  String get levelsHelp =>
+      'Vuelve a estirar los negros y blancos desvaídos. Las películas que ya tienen negros reales se quedan como están.';
 
   @override
   String get warmthLabel => 'Calidez';

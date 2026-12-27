@@ -305,7 +305,7 @@ for example). The settings are then applied in this order:
 | Cleanup   | Noise, motion compensated            | MVTools in VapourSynth, two passes              |
 | Cleanup   | Noise, other methods, color noise    | `atadenoise`, `hqdn3d`, `nlmeans`, `chromanr`   |
 | Character | Keep texture                         | `blend` with the picture before denoising       |
-| Color     | Levels, warmth, brightness, contrast | `normalize`, `colortemperature`, `eq`           |
+| Color     | Levels, warmth, brightness, contrast | `lutyuv`, `colortemperature`, `eq`              |
 | Color     | Saturation                           | `hue`                                           |
 | Detail    | Clarity, height                      | `unsharp`, `scale` (Lanczos)                    |
 | Detail    | Learned upscaling                    | Real-ESRGAN, mixed with the Lanczos enlargement |
@@ -441,6 +441,11 @@ no longer fit, and chapters are left out of a movie that is.
 The presets for VHS, Video8 and Hi8 trim as much of the bottom as the tape tears
 there, which is measured in every movie. "Trim bottom" shows how much that is and
 changes it.
+
+"Levels" stretches the brightness of a faded movie back to black and white and
+leaves its colors as they are. It is measured once for the whole movie, so the
+picture does not change while it plays. A movie that already has real black is
+left alone, because it is dark and not faded.
 
 ## Languages
 

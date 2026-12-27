@@ -310,7 +310,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get levelsLabel => 'Level';
 
   @override
-  String get levelsHelp => 'Merentangkan kembali hitam dan putih yang pudar.';
+  String get levelsHelp =>
+      'Merentangkan kembali hitam dan putih yang pudar. Film yang sudah memiliki hitam sejati tidak diubah.';
 
   @override
   String get warmthLabel => 'Kehangatan';

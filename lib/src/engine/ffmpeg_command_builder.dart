@@ -2073,23 +2073,27 @@ class FfmpegCommandBuilder {
       '[wb_g][wb_o]blend=all_mode=normal:all_opacity=${_number(amount)}';
 
   List<String> _colorFilters() {
-    final levels = _unit(settings.autoLevels);
+    // Restoring the colors stretches the brightness as well.
+    final levels = analysis.levels?.filter(
+      _unit(settings.autoLevels) * (1 - _unit(settings.restoreColors)),
+    );
     final warmth = _unit(settings.warmth);
     final adjustsLuma =
         settings.brightness != 0 ||
         settings.contrast != 0 ||
         settings.midtones != 0;
-    final smoothing = math.max(1, (geometry.frameRate * 2).round());
     final temperature = warmth > 0
         ? 6500 - 2500 * warmth
         : 6500 - 5500 * warmth;
     final filters = <String>[
-      if (levels > 0)
-        'normalize=blackpt=black:whitept=white:smoothing=$smoothing'
-            ':independence=0:strength=${_number(levels)}',
+      if (levels != null) ...[
+        'scale=out_range=tv',
+        'format=$_workingFormat',
+        levels,
+      ],
       if (warmth != 0)
         'colortemperature=temperature=${temperature.round()}:pl=1',
-      if (levels > 0 || warmth != 0) 'format=$_workingFormat',
+      if (warmth != 0) 'format=$_workingFormat',
       if (adjustsLuma)
         'eq=brightness=${_number(0.25 * _unit(settings.brightness))}'
             ':contrast=${_number(1 + 0.5 * _unit(settings.contrast))}'

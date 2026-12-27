@@ -312,7 +312,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get levelsLabel => 'Рівні';
 
   @override
-  String get levelsHelp => 'Повертає глибину вицвілим чорним і білим.';
+  String get levelsHelp =>
+      'Повертає глибину вицвілим чорним і білим. Фільми, у яких уже є справжній чорний, не змінюються.';
 
   @override
   String get warmthLabel => 'Теплота';

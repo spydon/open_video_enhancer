@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "白平衡",
   "whiteBalanceHelp": "逐个场景将偏色校正为中性。",
   "levelsLabel": "色阶",
-  "levelsHelp": "将褪色的黑色和白色重新拉开。",
+  "levelsHelp": "将褪色的黑色和白色重新拉开。已有真正黑色的影片保持不变。",
   "warmthLabel": "色温",
   "brightnessLabel": "亮度",
   "contrastLabel": "对比度",

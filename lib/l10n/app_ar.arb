@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "توازن الأبيض",
   "whiteBalanceHelp": "يقرِّب الصبغة اللونية من الحياد، مشهدًا تلو الآخر.",
   "levelsLabel": "المستويات",
-  "levelsHelp": "يعيد مدّ الأسود والأبيض الباهتين.",
+  "levelsHelp": "يعيد مدّ الأسود والأبيض الباهتين. تبقى الأفلام التي فيها أسود حقيقي كما هي.",
   "warmthLabel": "الدفء",
   "brightnessLabel": "السطوع",
   "contrastLabel": "التباين",

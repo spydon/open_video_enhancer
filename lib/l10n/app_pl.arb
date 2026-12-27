@@ -95,7 +95,7 @@
   "whiteBalanceLabel": "Balans bieli",
   "whiteBalanceHelp": "Sprowadza zafarb do neutralnego, scena po scenie.",
   "levelsLabel": "Poziomy",
-  "levelsHelp": "Rozciąga z powrotem wyblakłe czernie i biele.",
+  "levelsHelp": "Rozciąga z powrotem wyblakłe czernie i biele. Filmy, które mają już prawdziwą czerń, pozostają bez zmian.",
   "warmthLabel": "Ciepło",
   "brightnessLabel": "Jasność",
   "contrastLabel": "Kontrast",

@@ -1,3 +1,4 @@
+import 'package:open_video_enhancer/src/engine/levels.dart';
 import 'package:open_video_enhancer/src/engine/color_restoration.dart';
 import 'package:open_video_enhancer/src/engine/enhance_settings.dart';
 import 'package:open_video_enhancer/src/engine/ffmpeg_command_builder.dart';
@@ -23,6 +24,7 @@ const _tape = VideoAnalysis(
   ),
   crop: CropRect(width: 474, height: 356, x: 0, y: 0),
   duplicateCycle: 6,
+  levels: Levels(black: 0.1, white: 0.9),
 );
 
 const _film = VideoAnalysis(
@@ -320,6 +322,7 @@ void main() {
           stabilize: 50,
           stabilizeEdges: StabilizeEdges.fill,
           dustRemoval: 50,
+          restoreColors: 60,
           autoWhiteBalance: 30,
           autoLevels: 20,
           warmth: 10,
@@ -341,11 +344,11 @@ void main() {
           'atadenoise=',
           'nlmeans=',
           'chromanr=',
-          'normalize=',
+          'lutyuv=',
           'colortemperature=',
-          'eq=',
+          'eq=brightness',
           'unsharp=',
-          'scale=',
+          'flags=lanczos',
           'cas=',
           'noise=c0s',
         ])

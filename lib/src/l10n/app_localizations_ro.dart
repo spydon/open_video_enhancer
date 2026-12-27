@@ -312,7 +312,8 @@ class AppLocalizationsRo extends AppLocalizations {
   String get levelsLabel => 'Niveluri';
 
   @override
-  String get levelsHelp => 'Întinde la loc negrii și albii decolorați.';
+  String get levelsHelp =>
+      'Întinde la loc negrii și albii decolorați. Filmele care au deja negru adevărat rămân neschimbate.';
 
   @override
   String get warmthLabel => 'Căldură';
