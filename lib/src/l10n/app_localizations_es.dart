@@ -170,6 +170,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Repara las motas que aparecen en un solo fotograma. También puede eliminar detalles pequeños que se mueven rápido.';
 
   @override
+  String get scratchesLabel => 'Rayas verticales';
+
+  @override
+  String get scratchesHelp =>
+      'Elimina las líneas finas que van de arriba abajo y no se mueven mientras la imagen sí, como en las películas gastadas.';
+
+  @override
   String get flickerLabel => 'Parpadeo';
 
   @override
@@ -816,6 +823,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Midiendo los colores';
+
+  @override
+  String get progressFindingScratches => 'Buscando rayas';
 
   @override
   String get progressMeasuringSound => 'Midiendo el sonido';

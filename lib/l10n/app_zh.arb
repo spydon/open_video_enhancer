@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "柔化低码率转录留下的方块边缘。",
   "dustLabel": "灰尘和划痕",
   "dustHelp": "修复只在单帧出现的斑点。也可能去除快速移动的小细节。",
+  "scratchesLabel": "垂直划痕",
+  "scratchesHelp": "去除从上到下、在画面移动时仍停在原处的细线，常见于磨损的胶片。",
   "flickerLabel": "闪烁",
   "flickerHelp": "平衡逐帧忽明忽暗的亮度。",
   "flickerDetail": "平衡亮度",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "正在分析相机运动",
   "progressMeasuringColors": "正在测量色彩",
+  "progressFindingScratches": "正在查找划痕",
   "progressMeasuringSound": "正在测量声音",
   "progressPreparing": "正在准备帧",
   "progressEnhancing": "正在增强",

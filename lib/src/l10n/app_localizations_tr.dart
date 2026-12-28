@@ -170,6 +170,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yalnızca tek bir karede görünen lekeleri onarır. Hızlı hareket eden küçük ayrıntıları da silebilir.';
 
   @override
+  String get scratchesLabel => 'Dikey çizikler';
+
+  @override
+  String get scratchesHelp =>
+      'Yıpranmış filmlerde olduğu gibi, yukarıdan aşağıya uzanan ve görüntü hareket ederken yerinde kalan ince çizgileri kaldırır.';
+
+  @override
   String get flickerLabel => 'Titreme';
 
   @override
@@ -814,6 +821,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Renkler ölçülüyor';
+
+  @override
+  String get progressFindingScratches => 'Çizikler aranıyor';
 
   @override
   String get progressMeasuringSound => 'Ses ölçülüyor';

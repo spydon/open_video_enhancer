@@ -1094,6 +1094,26 @@ void main() {
       );
     });
 
+    test('removes the scratches before the camera motion is measured', () {
+      final plan = degraining(
+        motion.copyWith(removeScratches: true, stabilize: 40, deblock: 20),
+        stabilizer: Stabilizer.vidStab,
+      ).exportPlan('out.mp4');
+      final [scratches, analysis, prepare, _] = plan.steps;
+      expect(scratches.label, FfmpegCommandBuilder.findingScratchesLabel);
+      final samples = scratches.arguments.last;
+      final corrections = p.setExtension(samples, '.y4m');
+      expect(plan.temporaryFiles, containsAll([samples, corrections]));
+      final graph = _valueAfter(prepare.arguments, '-filter_complex');
+      final removal = graph.indexOf('movie=$corrections');
+      expect(removal, greaterThan(graph.indexOf('fps=20/1:start_time=0')));
+      expect(graph.indexOf('deblock='), greaterThan(removal));
+      expect(
+        _valueAfter(analysis.arguments, '-filter_complex'),
+        contains('movie=$corrections'),
+      );
+    });
+
     test('falls back to the best ffmpeg method without VapourSynth', () {
       final builder = _builder(_film, motion);
       expect(builder.degrainsWithMotion, isFalse);

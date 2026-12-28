@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "柔化低位元速率轉錄留下的區塊邊緣。",
   "dustLabel": "灰塵和刮痕",
   "dustHelp": "修復只出現在單一格的斑點。也可能去除快速移動的小細節。",
+  "scratchesLabel": "垂直刮痕",
+  "scratchesHelp": "去除從上到下、在畫面移動時仍停在原處的細線，常見於磨損的底片。",
   "flickerLabel": "閃爍",
   "flickerHelp": "平衡逐格忽明忽暗的亮度。",
   "flickerDetail": "平衡亮度",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "正在分析攝影機移動",
   "progressMeasuringColors": "正在測量色彩",
+  "progressFindingScratches": "正在尋找刮痕",
   "progressMeasuringSound": "正在測量聲音",
   "progressPreparing": "正在準備影格",
   "progressEnhancing": "正在強化",

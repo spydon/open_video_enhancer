@@ -18,6 +18,7 @@
   "chromaDenoise": 55,
   "deblock": 35,
   "dustRemoval": 0,
+  "removeScratches": false,
   "deflicker": false,
   "restoreColors": 0,
   "autoWhiteBalance": 0,

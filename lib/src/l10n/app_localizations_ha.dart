@@ -171,6 +171,13 @@ class AppLocalizationsHa extends AppLocalizations {
       'Yana gyara ɗigon da ke bayyana a firam ɗaya kawai. Yana iya cire ƙananan abubuwa masu motsi da sauri ma.';
 
   @override
+  String get scratchesLabel => 'Karce na tsaye';
+
+  @override
+  String get scratchesHelp =>
+      'Yana cire siraran layukan da ke tafiya daga sama zuwa ƙasa kuma suna tsaye wuri ɗaya yayin da hoton ke motsi, kamar a tsohon fim.';
+
+  @override
   String get flickerLabel => 'Ƙyalƙyali';
 
   @override
@@ -817,6 +824,9 @@ class AppLocalizationsHa extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Ana auna launuka';
+
+  @override
+  String get progressFindingScratches => 'Ana neman karce';
 
   @override
   String get progressMeasuringSound => 'Ana auna sauti';

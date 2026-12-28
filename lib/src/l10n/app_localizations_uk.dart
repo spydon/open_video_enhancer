@@ -170,6 +170,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Виправляє цятки, що з’являються лише на одному кадрі. Може також прибрати дрібні деталі, які швидко рухаються.';
 
   @override
+  String get scratchesLabel => 'Вертикальні подряпини';
+
+  @override
+  String get scratchesHelp =>
+      'Прибирає тонкі лінії, які йдуть згори донизу й лишаються на місці, поки зображення рухається, як на зношеній плівці.';
+
+  @override
   String get flickerLabel => 'Мерехтіння';
 
   @override
@@ -815,6 +822,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Вимірювання кольорів';
+
+  @override
+  String get progressFindingScratches => 'Пошук подряпин';
 
   @override
   String get progressMeasuringSound => 'Вимірювання звуку';

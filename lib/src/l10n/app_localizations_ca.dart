@@ -171,6 +171,13 @@ class AppLocalizationsCa extends AppLocalizations {
       'Repara les taques que apareixen en un sol fotograma. També pot eliminar detalls petits que es mouen ràpidament.';
 
   @override
+  String get scratchesLabel => 'Ratlles verticals';
+
+  @override
+  String get scratchesHelp =>
+      'Elimina les línies fines que van de dalt a baix i no es mouen mentre la imatge sí, com en pel·lícules gastades.';
+
+  @override
   String get flickerLabel => 'Parpelleig';
 
   @override
@@ -817,6 +824,9 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'S\'estan mesurant els colors';
+
+  @override
+  String get progressFindingScratches => 'S’estan cercant ratlles';
 
   @override
   String get progressMeasuringSound => 'S\'està mesurant el so';

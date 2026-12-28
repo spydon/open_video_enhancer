@@ -170,6 +170,13 @@ class AppLocalizationsFi extends AppLocalizations {
       'Korjaa täplät, jotka näkyvät vain yhdessä kuvassa. Voi poistaa myös pieniä, nopeasti liikkuvia yksityiskohtia.';
 
   @override
+  String get scratchesLabel => 'Pystynaarmut';
+
+  @override
+  String get scratchesHelp =>
+      'Poistaa ohuet viivat, jotka kulkevat ylhäältä alas ja pysyvät paikallaan kuvan liikkuessa, kuten kuluneessa filmissä.';
+
+  @override
   String get flickerLabel => 'Välkyntä';
 
   @override
@@ -814,6 +821,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Mitataan värejä';
+
+  @override
+  String get progressFindingScratches => 'Etsitään naarmuja';
 
   @override
   String get progressMeasuringSound => 'Mitataan ääntä';

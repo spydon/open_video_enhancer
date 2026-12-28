@@ -171,6 +171,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Lagar prickar som bara syns i en enda bildruta. Kan också ta bort små detaljer som rör sig snabbt.';
 
   @override
+  String get scratchesLabel => 'Lodräta repor';
+
+  @override
+  String get scratchesHelp =>
+      'Tar bort tunna linjer som går uppifrån och ned och står stilla medan bilden rör sig, som på sliten film.';
+
+  @override
   String get flickerLabel => 'Flimmer';
 
   @override
@@ -813,6 +820,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Mäter färgerna';
+
+  @override
+  String get progressFindingScratches => 'Letar efter repor';
 
   @override
   String get progressMeasuringSound => 'Mäter ljudet';

@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Suaviza los bordes de los bloques que deja una digitalización con poca tasa de bits.",
   "dustLabel": "Polvo y rayas",
   "dustHelp": "Repara las motas que aparecen en un solo fotograma. También puede eliminar detalles pequeños que se mueven rápido.",
+  "scratchesLabel": "Rayas verticales",
+  "scratchesHelp": "Elimina las líneas finas que van de arriba abajo y no se mueven mientras la imagen sí, como en las películas gastadas.",
   "flickerLabel": "Parpadeo",
   "flickerHelp": "Iguala el brillo que sube y baja de un fotograma a otro.",
   "flickerDetail": "Igualar el brillo",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Analizando el movimiento de la cámara",
   "progressMeasuringColors": "Midiendo los colores",
+  "progressFindingScratches": "Buscando rayas",
   "progressMeasuringSound": "Midiendo el sonido",
   "progressPreparing": "Preparando los fotogramas",
   "progressEnhancing": "Mejorando",

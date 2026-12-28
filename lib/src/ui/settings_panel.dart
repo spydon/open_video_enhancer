@@ -113,6 +113,12 @@ class SettingsPanel extends StatelessWidget {
                   update(settings.copyWith(dustRemoval: v.round())),
             ),
             ToggleSetting(
+              label: l10n.scratchesLabel,
+              help: l10n.scratchesHelp,
+              value: settings.removeScratches,
+              onChanged: (v) => update(settings.copyWith(removeScratches: v)),
+            ),
+            ToggleSetting(
               label: l10n.flickerLabel,
               help: l10n.flickerHelp,
               detail: l10n.flickerDetail,

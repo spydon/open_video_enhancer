@@ -170,6 +170,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'يصلح البقع التي تظهر في إطار واحد فقط. وقد يزيل أيضًا تفاصيل صغيرة تتحرك بسرعة.';
 
   @override
+  String get scratchesLabel => 'الخدوش العمودية';
+
+  @override
+  String get scratchesHelp =>
+      'يزيل الخطوط الرفيعة التي تمتد من أعلى الصورة إلى أسفلها وتبقى في مكانها بينما تتحرك الصورة، كما في الأفلام البالية.';
+
+  @override
   String get flickerLabel => 'الوميض';
 
   @override
@@ -816,6 +823,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'جارٍ قياس الألوان';
+
+  @override
+  String get progressFindingScratches => 'جارٍ البحث عن الخدوش';
 
   @override
   String get progressMeasuringSound => 'جارٍ قياس الصوت';

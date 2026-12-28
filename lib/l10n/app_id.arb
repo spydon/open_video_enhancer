@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Melembutkan tepi blok yang tertinggal dari transfer dengan bitrate rendah.",
   "dustLabel": "Debu dan goresan",
   "dustHelp": "Memperbaiki bintik yang hanya muncul di satu frame. Juga dapat menghapus detail kecil yang bergerak cepat.",
+  "scratchesLabel": "Goresan vertikal",
+  "scratchesHelp": "Menghapus garis tipis dari atas ke bawah yang tetap di tempatnya saat gambar bergerak, seperti pada film yang aus.",
   "flickerLabel": "Kedipan",
   "flickerHelp": "Meratakan kecerahan yang naik turun dari frame ke frame.",
   "flickerDetail": "Ratakan kecerahan",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Menganalisis gerakan kamera",
   "progressMeasuringColors": "Mengukur warna",
+  "progressFindingScratches": "Mencari goresan",
   "progressMeasuringSound": "Mengukur suara",
   "progressPreparing": "Menyiapkan frame",
   "progressEnhancing": "Menyempurnakan",

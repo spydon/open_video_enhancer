@@ -171,6 +171,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Memperbaiki bintik yang hanya muncul di satu frame. Juga dapat menghapus detail kecil yang bergerak cepat.';
 
   @override
+  String get scratchesLabel => 'Goresan vertikal';
+
+  @override
+  String get scratchesHelp =>
+      'Menghapus garis tipis dari atas ke bawah yang tetap di tempatnya saat gambar bergerak, seperti pada film yang aus.';
+
+  @override
   String get flickerLabel => 'Kedipan';
 
   @override
@@ -815,6 +822,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Mengukur warna';
+
+  @override
+  String get progressFindingScratches => 'Mencari goresan';
 
   @override
   String get progressMeasuringSound => 'Mengukur suara';

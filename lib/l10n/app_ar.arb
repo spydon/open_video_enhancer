@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "يليِّن حواف الكتل التي يخلّفها النقل بمعدل بت منخفض.",
   "dustLabel": "الغبار والخدوش",
   "dustHelp": "يصلح البقع التي تظهر في إطار واحد فقط. وقد يزيل أيضًا تفاصيل صغيرة تتحرك بسرعة.",
+  "scratchesLabel": "الخدوش العمودية",
+  "scratchesHelp": "يزيل الخطوط الرفيعة التي تمتد من أعلى الصورة إلى أسفلها وتبقى في مكانها بينما تتحرك الصورة، كما في الأفلام البالية.",
   "flickerLabel": "الوميض",
   "flickerHelp": "يوازن السطوع الذي يتذبذب من إطار إلى آخر.",
   "flickerDetail": "موازنة السطوع",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "جارٍ تحليل حركة الكاميرا",
   "progressMeasuringColors": "جارٍ قياس الألوان",
+  "progressFindingScratches": "جارٍ البحث عن الخدوش",
   "progressMeasuringSound": "جارٍ قياس الصوت",
   "progressPreparing": "جارٍ تجهيز الإطارات",
   "progressEnhancing": "جارٍ التحسين",

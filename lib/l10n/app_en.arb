@@ -82,6 +82,8 @@
   "compressionBlocksHelp": "Softens the block edges left by a low bitrate transfer.",
   "dustLabel": "Dust and scratches",
   "dustHelp": "Repairs specks that appear on a single frame only. Can also remove small details that move quickly.",
+  "scratchesLabel": "Vertical scratches",
+  "scratchesHelp": "Removes thin lines that run from top to bottom and stay in place while the picture moves, as on worn film.",
   "flickerLabel": "Flicker",
   "flickerHelp": "Evens out brightness that pumps from frame to frame.",
   "flickerDetail": "Even out brightness",
@@ -344,6 +346,7 @@
 
   "progressAnalyzing": "Analyzing camera motion",
   "progressMeasuringColors": "Measuring the colors",
+  "progressFindingScratches": "Finding scratches",
   "progressMeasuringSound": "Measuring the sound",
   "progressPreparing": "Preparing the frames",
   "progressEnhancing": "Enhancing",

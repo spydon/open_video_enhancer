@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Změkčuje hrany bloků, které zanechal převod s nízkým datovým tokem.",
   "dustLabel": "Prach a škrábance",
   "dustHelp": "Opravuje skvrnky, které se objeví jen na jediném snímku. Může odstranit i drobné detaily, které se rychle pohybují.",
+  "scratchesLabel": "Svislé škrábance",
+  "scratchesHelp": "Odstraní tenké čáry, které vedou shora dolů a zůstávají na místě, zatímco se obraz pohybuje, jako u opotřebovaného filmu.",
   "flickerLabel": "Blikání",
   "flickerHelp": "Vyrovnává jas, který kolísá snímek od snímku.",
   "flickerDetail": "Vyrovnat jas",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Analýza pohybu kamery",
   "progressMeasuringColors": "Měření barev",
+  "progressFindingScratches": "Hledání škrábanců",
   "progressMeasuringSound": "Měření zvuku",
   "progressPreparing": "Příprava snímků",
   "progressEnhancing": "Vylepšování",

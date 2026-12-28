@@ -132,6 +132,7 @@ class VideoInfo {
     this.videoCodec = 'unknown',
     this.fieldOrder,
     this.colorSpace,
+    this.colorRange,
     this.colorTransfer,
     this.audioCodec,
     this.audioSampleRate,
@@ -186,6 +187,7 @@ class VideoInfo {
       videoCodec: video['codec_name'] as String? ?? 'unknown',
       fieldOrder: video['field_order'] as String?,
       colorSpace: colorSpace == 'unknown' ? null : colorSpace,
+      colorRange: video['color_range'] as String?,
       colorTransfer: video['color_transfer'] as String?,
       audioCodec: audio?['codec_name'] as String?,
       audioSampleRate: int.tryParse('${audio?['sample_rate']}'),
@@ -216,6 +218,10 @@ class VideoInfo {
   final String videoCodec;
   final String? fieldOrder;
   final String? colorSpace;
+
+  /// The range of the brightness values: `tv`, or `pc` when they use the
+  /// full range. Null when the movie does not tell.
+  final String? colorRange;
 
   /// The curve that the brightness is stored with.
   final String? colorTransfer;

@@ -171,6 +171,13 @@ class AppLocalizationsRo extends AppLocalizations {
       'Repară punctele care apar pe un singur cadru. Poate elimina și detalii mici care se mișcă repede.';
 
   @override
+  String get scratchesLabel => 'Zgârieturi verticale';
+
+  @override
+  String get scratchesHelp =>
+      'Elimină liniile subțiri care merg de sus până jos și rămân pe loc în timp ce imaginea se mișcă, ca pe pelicula uzată.';
+
+  @override
   String get flickerLabel => 'Pâlpâire';
 
   @override
@@ -817,6 +824,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Se măsoară culorile';
+
+  @override
+  String get progressFindingScratches => 'Se caută zgârieturi';
 
   @override
   String get progressMeasuringSound => 'Se măsoară sunetul';

@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Lágyítja az alacsony bitrátájú digitalizálás után maradt blokkhatárokat.",
   "dustLabel": "Por és karcok",
   "dustHelp": "Kijavítja a csak egyetlen képkockán megjelenő pöttyöket. Gyorsan mozgó apró részleteket is eltávolíthat.",
+  "scratchesLabel": "Függőleges karcok",
+  "scratchesHelp": "Eltávolítja a vékony vonalakat, amelyek felülről lefelé futnak, és a kép mozgása közben is a helyükön maradnak, mint a kopott filmeken.",
   "flickerLabel": "Villódzás",
   "flickerHelp": "Kiegyenlíti a képkockáról képkockára ingadozó fényerőt.",
   "flickerDetail": "Fényerő kiegyenlítése",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Kameramozgás elemzése",
   "progressMeasuringColors": "Színek mérése",
+  "progressFindingScratches": "Karcok keresése",
   "progressMeasuringSound": "Hang mérése",
   "progressPreparing": "Képkockák előkészítése",
   "progressEnhancing": "Javítás",

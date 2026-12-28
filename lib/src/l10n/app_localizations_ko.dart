@@ -166,6 +166,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dustHelp => '한 프레임에만 나타나는 점을 복구합니다. 빠르게 움직이는 작은 디테일까지 지워질 수 있습니다.';
 
   @override
+  String get scratchesLabel => '세로 긁힘';
+
+  @override
+  String get scratchesHelp =>
+      '화면이 움직여도 제자리에 남아 있는, 위에서 아래로 이어진 가는 선을 제거합니다. 낡은 필름에서 흔히 보입니다.';
+
+  @override
   String get flickerLabel => '깜빡임';
 
   @override
@@ -793,6 +800,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => '색상 측정 중';
+
+  @override
+  String get progressFindingScratches => '긁힘을 찾는 중';
 
   @override
   String get progressMeasuringSound => '오디오 측정 중';

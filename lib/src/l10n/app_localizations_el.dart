@@ -170,6 +170,13 @@ class AppLocalizationsEl extends AppLocalizations {
       'Επιδιορθώνει κηλίδες που εμφανίζονται σε ένα μόνο καρέ. Μπορεί να αφαιρέσει και μικρές λεπτομέρειες που κινούνται γρήγορα.';
 
   @override
+  String get scratchesLabel => 'Κάθετες γρατζουνιές';
+
+  @override
+  String get scratchesHelp =>
+      'Αφαιρεί λεπτές γραμμές που διατρέχουν την εικόνα από πάνω ως κάτω και μένουν στη θέση τους ενώ η εικόνα κινείται, όπως σε φθαρμένο φιλμ.';
+
+  @override
   String get flickerLabel => 'Τρεμόπαιγμα';
 
   @override
@@ -817,6 +824,9 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Μέτρηση των χρωμάτων';
+
+  @override
+  String get progressFindingScratches => 'Εντοπισμός γρατζουνιών';
 
   @override
   String get progressMeasuringSound => 'Μέτρηση του ήχου';

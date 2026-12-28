@@ -165,6 +165,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dustHelp => '修复只在单帧出现的斑点。也可能去除快速移动的小细节。';
 
   @override
+  String get scratchesLabel => '垂直划痕';
+
+  @override
+  String get scratchesHelp => '去除从上到下、在画面移动时仍停在原处的细线，常见于磨损的胶片。';
+
+  @override
   String get flickerLabel => '闪烁';
 
   @override
@@ -781,6 +787,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get progressMeasuringColors => '正在测量色彩';
 
   @override
+  String get progressFindingScratches => '正在查找划痕';
+
+  @override
   String get progressMeasuringSound => '正在测量声音';
 
   @override
@@ -1257,6 +1266,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get dustHelp => '修復只出現在單一格的斑點。也可能去除快速移動的小細節。';
+
+  @override
+  String get scratchesLabel => '垂直刮痕';
+
+  @override
+  String get scratchesHelp => '去除從上到下、在畫面移動時仍停在原處的細線，常見於磨損的底片。';
 
   @override
   String get flickerLabel => '閃爍';
@@ -1874,6 +1889,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get progressMeasuringColors => '正在測量色彩';
+
+  @override
+  String get progressFindingScratches => '正在尋找刮痕';
 
   @override
   String get progressMeasuringSound => '正在測量聲音';

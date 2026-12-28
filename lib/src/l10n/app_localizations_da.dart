@@ -171,6 +171,13 @@ class AppLocalizationsDa extends AppLocalizations {
       'Reparerer prikker, der kun ses på et enkelt billede. Kan også fjerne små detaljer, der bevæger sig hurtigt.';
 
   @override
+  String get scratchesLabel => 'Lodrette ridser';
+
+  @override
+  String get scratchesHelp =>
+      'Fjerner tynde linjer, der går fra top til bund og bliver på samme sted, mens billedet bevæger sig, som på slidt film.';
+
+  @override
   String get flickerLabel => 'Flimmer';
 
   @override
@@ -815,6 +822,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Måler farverne';
+
+  @override
+  String get progressFindingScratches => 'Finder ridser';
 
   @override
   String get progressMeasuringSound => 'Måler lyden';

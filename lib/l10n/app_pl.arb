@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Zmiękcza krawędzie bloków pozostawione przez zgranie z niskim bitrate.",
   "dustLabel": "Kurz i rysy",
   "dustHelp": "Naprawia plamki, które pojawiają się tylko na jednej klatce. Może też usunąć drobne, szybko poruszające się szczegóły.",
+  "scratchesLabel": "Pionowe rysy",
+  "scratchesHelp": "Usuwa cienkie linie, które biegną z góry na dół i pozostają w miejscu, gdy obraz się porusza, jak na zużytej taśmie filmowej.",
   "flickerLabel": "Migotanie",
   "flickerHelp": "Wyrównuje jasność, która pulsuje z klatki na klatkę.",
   "flickerDetail": "Wyrównaj jasność",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Analizowanie ruchu kamery",
   "progressMeasuringColors": "Mierzenie kolorów",
+  "progressFindingScratches": "Wyszukiwanie rys",
   "progressMeasuringSound": "Mierzenie dźwięku",
   "progressPreparing": "Przygotowywanie klatek",
   "progressEnhancing": "Ulepszanie",

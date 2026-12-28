@@ -446,6 +446,18 @@ abstract class AppLocalizations {
   /// **'Repairs specks that appear on a single frame only. Can also remove small details that move quickly.'**
   String get dustHelp;
 
+  /// No description provided for @scratchesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical scratches'**
+  String get scratchesLabel;
+
+  /// No description provided for @scratchesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes thin lines that run from top to bottom and stay in place while the picture moves, as on worn film.'**
+  String get scratchesHelp;
+
   /// No description provided for @flickerLabel.
   ///
   /// In en, this message translates to:
@@ -1597,6 +1609,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Measuring the colors'**
   String get progressMeasuringColors;
+
+  /// No description provided for @progressFindingScratches.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding scratches'**
+  String get progressFindingScratches;
 
   /// No description provided for @progressMeasuringSound.
   ///

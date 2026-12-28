@@ -169,6 +169,13 @@ class AppLocalizationsTh extends AppLocalizations {
       'ซ่อมจุดที่ปรากฏเพียงเฟรมเดียว อาจลบรายละเอียดเล็กๆ ที่เคลื่อนที่เร็วไปด้วย';
 
   @override
+  String get scratchesLabel => 'รอยขีดข่วนแนวตั้ง';
+
+  @override
+  String get scratchesHelp =>
+      'ลบเส้นบางๆ ที่ลากจากบนลงล่างและอยู่กับที่ขณะที่ภาพเคลื่อนไหว เช่น บนฟิล์มที่สึกหรอ';
+
+  @override
   String get flickerLabel => 'ภาพกะพริบ';
 
   @override
@@ -804,6 +811,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'กำลังวัดสี';
+
+  @override
+  String get progressFindingScratches => 'กำลังค้นหารอยขีดข่วน';
 
   @override
   String get progressMeasuringSound => 'กำลังวัดเสียง';

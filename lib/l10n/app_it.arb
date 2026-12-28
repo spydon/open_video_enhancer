@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Ammorbidisce i bordi dei blocchi lasciati da un riversamento a basso bitrate.",
   "dustLabel": "Polvere e graffi",
   "dustHelp": "Ripara i puntini che compaiono in un solo fotogramma. Può rimuovere anche piccoli dettagli che si muovono velocemente.",
+  "scratchesLabel": "Graffi verticali",
+  "scratchesHelp": "Rimuove le linee sottili che vanno dall’alto in basso e restano ferme mentre l’immagine si muove, come sulle pellicole usurate.",
   "flickerLabel": "Sfarfallio",
   "flickerHelp": "Uniforma la luminosità che pulsa da un fotogramma all'altro.",
   "flickerDetail": "Uniforma la luminosità",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Analisi del movimento della videocamera",
   "progressMeasuringColors": "Misurazione dei colori",
+  "progressFindingScratches": "Ricerca dei graffi",
   "progressMeasuringSound": "Misurazione dell'audio",
   "progressPreparing": "Preparazione dei fotogrammi",
   "progressEnhancing": "Miglioramento",

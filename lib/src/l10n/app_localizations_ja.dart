@@ -165,6 +165,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dustHelp => '1 フレームだけに現れる斑点を修復します。素早く動く小さなディテールも消えることがあります。';
 
   @override
+  String get scratchesLabel => '縦の傷';
+
+  @override
+  String get scratchesHelp =>
+      '映像が動いても同じ場所に残る、上から下まで続く細い線を取り除きます。傷んだフィルムによく見られます。';
+
+  @override
   String get flickerLabel => 'ちらつき';
 
   @override
@@ -789,6 +796,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => '色を測定中';
+
+  @override
+  String get progressFindingScratches => '傷を探しています';
 
   @override
   String get progressMeasuringSound => '音声を測定中';

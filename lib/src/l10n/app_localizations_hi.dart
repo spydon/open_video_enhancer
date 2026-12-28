@@ -170,6 +170,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'केवल एक फ़्रेम पर दिखने वाले धब्बों को ठीक करता है। तेज़ी से चलने वाली छोटी बारीकियाँ भी हट सकती हैं।';
 
   @override
+  String get scratchesLabel => 'खड़ी खरोंचें';
+
+  @override
+  String get scratchesHelp =>
+      'ऊपर से नीचे तक जाने वाली पतली रेखाएँ हटाता है जो तस्वीर के हिलने पर भी अपनी जगह रहती हैं, जैसे घिसी हुई फ़िल्म पर।';
+
+  @override
   String get flickerLabel => 'झिलमिलाहट';
 
   @override
@@ -813,6 +820,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'रंग मापे जा रहे हैं';
+
+  @override
+  String get progressFindingScratches => 'खरोंचें खोजी जा रही हैं';
 
   @override
   String get progressMeasuringSound => 'आवाज़ मापी जा रही है';

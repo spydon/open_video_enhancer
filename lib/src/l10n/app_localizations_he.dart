@@ -170,6 +170,13 @@ class AppLocalizationsHe extends AppLocalizations {
       'מתקן כתמים שמופיעים בפריים אחד בלבד. עלול להסיר גם פרטים קטנים שזזים מהר.';
 
   @override
+  String get scratchesLabel => 'שריטות אנכיות';
+
+  @override
+  String get scratchesHelp =>
+      'מסיר קווים דקים שנמתחים מלמעלה למטה ונשארים במקומם בזמן שהתמונה זזה, כמו בסרט צילום שחוק.';
+
+  @override
   String get flickerLabel => 'הבהוב';
 
   @override
@@ -809,6 +816,9 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'מדידת הצבעים';
+
+  @override
+  String get progressFindingScratches => 'מחפש שריטות';
 
   @override
   String get progressMeasuringSound => 'מדידת השמע';

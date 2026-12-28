@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Suaviza as bordas dos blocos deixadas por uma digitalização com taxa de bits baixa.",
   "dustLabel": "Poeira e riscos",
   "dustHelp": "Corrige pontinhos que aparecem em um único quadro. Também pode remover pequenos detalhes que se movem rápido.",
+  "scratchesLabel": "Riscos verticais",
+  "scratchesHelp": "Remove linhas finas que vão de cima a baixo e ficam paradas enquanto a imagem se move, como em filmes desgastados.",
   "flickerLabel": "Cintilação",
   "flickerHelp": "Uniformiza o brilho que oscila de um quadro para outro.",
   "flickerDetail": "Uniformizar o brilho",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Analisando o movimento da câmera",
   "progressMeasuringColors": "Medindo as cores",
+  "progressFindingScratches": "Procurando riscos",
   "progressMeasuringSound": "Medindo o som",
   "progressPreparing": "Preparando os quadros",
   "progressEnhancing": "Melhorando",

@@ -195,6 +195,7 @@ String? progressLabel(AppLocalizations l10n, String? label) => switch (label) {
   null => null,
   FfmpegCommandBuilder.analyzingLabel => l10n.progressAnalyzing,
   FfmpegCommandBuilder.measuringColorsLabel => l10n.progressMeasuringColors,
+  FfmpegCommandBuilder.findingScratchesLabel => l10n.progressFindingScratches,
   FfmpegCommandBuilder.preparingLabel => l10n.progressPreparing,
   FfmpegCommandBuilder.enhancingLabel => l10n.progressEnhancing,
   FfmpegCommandBuilder.previewLabel => l10n.progressPreview,

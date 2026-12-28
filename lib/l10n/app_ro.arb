@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Înmoaie marginile blocurilor lăsate de o digitalizare cu bitrate scăzut.",
   "dustLabel": "Praf și zgârieturi",
   "dustHelp": "Repară punctele care apar pe un singur cadru. Poate elimina și detalii mici care se mișcă repede.",
+  "scratchesLabel": "Zgârieturi verticale",
+  "scratchesHelp": "Elimină liniile subțiri care merg de sus până jos și rămân pe loc în timp ce imaginea se mișcă, ca pe pelicula uzată.",
   "flickerLabel": "Pâlpâire",
   "flickerHelp": "Uniformizează luminozitatea care pulsează de la un cadru la altul.",
   "flickerDetail": "Uniformizează luminozitatea",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Se analizează mișcarea camerei",
   "progressMeasuringColors": "Se măsoară culorile",
+  "progressFindingScratches": "Se caută zgârieturi",
   "progressMeasuringSound": "Se măsoară sunetul",
   "progressPreparing": "Se pregătesc cadrele",
   "progressEnhancing": "Se îmbunătățește",

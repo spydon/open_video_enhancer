@@ -170,6 +170,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Herstelt vlekjes die maar in één beeld voorkomen. Kan ook kleine details verwijderen die snel bewegen.';
 
   @override
+  String get scratchesLabel => 'Verticale krassen';
+
+  @override
+  String get scratchesHelp =>
+      'Verwijdert dunne lijnen die van boven naar beneden lopen en op hun plaats blijven terwijl het beeld beweegt, zoals op versleten film.';
+
+  @override
   String get flickerLabel => 'Flikkering';
 
   @override
@@ -817,6 +824,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Kleuren meten';
+
+  @override
+  String get progressFindingScratches => 'Krassen zoeken';
 
   @override
   String get progressMeasuringSound => 'Geluid meten';

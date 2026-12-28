@@ -170,6 +170,13 @@ class AppLocalizationsVi extends AppLocalizations {
       'Sửa các đốm chỉ xuất hiện trên một khung hình. Cũng có thể xóa mất các chi tiết nhỏ chuyển động nhanh.';
 
   @override
+  String get scratchesLabel => 'Vết xước dọc';
+
+  @override
+  String get scratchesHelp =>
+      'Xóa các đường mảnh chạy từ trên xuống dưới và đứng yên khi hình ảnh chuyển động, như trên phim đã mòn.';
+
+  @override
   String get flickerLabel => 'Nhấp nháy';
 
   @override
@@ -810,6 +817,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Đang đo màu sắc';
+
+  @override
+  String get progressFindingScratches => 'Đang tìm vết xước';
 
   @override
   String get progressMeasuringSound => 'Đang đo âm thanh';

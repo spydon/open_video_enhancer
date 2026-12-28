@@ -170,6 +170,13 @@ class AppLocalizationsMr extends AppLocalizations {
       'फक्त एकाच फ्रेमवर दिसणारे ठिपके दुरुस्त करतो. वेगाने हलणारे छोटे तपशीलही काढू शकतो.';
 
   @override
+  String get scratchesLabel => 'उभे ओरखडे';
+
+  @override
+  String get scratchesHelp =>
+      'वरपासून खालपर्यंत जाणाऱ्या आणि चित्र हलत असतानाही जागेवर राहणाऱ्या बारीक रेषा काढतो, जसे झिजलेल्या फिल्मवर दिसतात.';
+
+  @override
   String get flickerLabel => 'फ्लिकर';
 
   @override
@@ -810,6 +817,9 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'रंग मोजत आहे';
+
+  @override
+  String get progressFindingScratches => 'ओरखडे शोधत आहे';
 
   @override
   String get progressMeasuringSound => 'आवाज मोजत आहे';

@@ -170,6 +170,13 @@ class AppLocalizationsTe extends AppLocalizations {
       'ఒకే ఫ్రేమ్‌లో మాత్రమే కనిపించే మచ్చలను సరిచేస్తుంది. వేగంగా కదిలే చిన్న వివరాలను కూడా తొలగించవచ్చు.';
 
   @override
+  String get scratchesLabel => 'నిలువు గీతలు';
+
+  @override
+  String get scratchesHelp =>
+      'చిత్రం కదులుతున్నా అదే చోట ఉండే, పై నుండి కిందికి సాగే సన్నని గీతలను తొలగిస్తుంది. అరిగిన ఫిల్మ్‌లో ఇవి కనిపిస్తాయి.';
+
+  @override
   String get flickerLabel => 'ఫ్లికర్';
 
   @override
@@ -815,6 +822,9 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'రంగులను కొలుస్తోంది';
+
+  @override
+  String get progressFindingScratches => 'గీతలను వెతుకుతోంది';
 
   @override
   String get progressMeasuringSound => 'ధ్వనిని కొలుస్తోంది';

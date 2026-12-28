@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Làm mềm các cạnh khối do bản chuyển có bitrate thấp để lại.",
   "dustLabel": "Bụi và vết xước",
   "dustHelp": "Sửa các đốm chỉ xuất hiện trên một khung hình. Cũng có thể xóa mất các chi tiết nhỏ chuyển động nhanh.",
+  "scratchesLabel": "Vết xước dọc",
+  "scratchesHelp": "Xóa các đường mảnh chạy từ trên xuống dưới và đứng yên khi hình ảnh chuyển động, như trên phim đã mòn.",
   "flickerLabel": "Nhấp nháy",
   "flickerHelp": "Làm đều độ sáng bị dao động giữa các khung hình.",
   "flickerDetail": "Làm đều độ sáng",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Đang phân tích chuyển động máy quay",
   "progressMeasuringColors": "Đang đo màu sắc",
+  "progressFindingScratches": "Đang tìm vết xước",
   "progressMeasuringSound": "Đang đo âm thanh",
   "progressPreparing": "Đang chuẩn bị khung hình",
   "progressEnhancing": "Đang cải thiện",

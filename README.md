@@ -157,6 +157,7 @@ and trims are percentages of the picture from 0 to 15:
 | `chromaDenoise`                                      | Cleanup › Color noise                      | amount                                                      |
 | `deblock`                                            | Cleanup › Compression blocks               | amount                                                      |
 | `dustRemoval`                                        | Cleanup › Dust and scratches               | amount                                                      |
+| `removeScratches`                                    | Cleanup › Vertical scratches               | `true`, `false`                                             |
 | `deflicker`                                          | Cleanup › Flicker                          | `true`, `false`                                             |
 | `stabilize`                                          | Stabilize › Steadiness                     | amount                                                      |
 | `stabilizeEdges`                                     | Stabilize › Moving edges                   | `zoom`, `fill`, `black`                                     |
@@ -295,6 +296,7 @@ for example). The settings are then applied in this order:
 | Cadence   | Deinterlace, original cadence        | `bwdif`, `decimate`                             |
 | Cut       | Remove blue screens                  | `signalstats`, `select`, `aselect`              |
 | Frame     | Rotate, mirror                       | `transpose`, `hflip`, `vflip`                   |
+| Cleanup   | Vertical scratches, followed in time | `movie`, `blend`                                |
 | Cleanup   | Compression blocks                   | `deblock`                                       |
 | Frame     | Remove empty space, trim edges       | `cropdetect`, `crop`                            |
 | Color     | Restore colors, measured per shot    | `scdet`, `colorcorrect`, `eq`, `sendcmd`        |

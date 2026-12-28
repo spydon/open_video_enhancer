@@ -311,6 +311,7 @@ void main() {
     'full deblocking': EnhanceSettings(deblock: 100),
     'weak dust removal': EnhanceSettings(dustRemoval: 1),
     'full dust removal': EnhanceSettings(dustRemoval: 100),
+    'scratch removal': EnhanceSettings(removeScratches: true),
     'deflicker': EnhanceSettings(deflicker: true),
     'weakly restored colors': EnhanceSettings(restoreColors: 1),
     'fully restored colors': EnhanceSettings(restoreColors: 100),
@@ -527,6 +528,61 @@ void main() {
     expect((info.width, info.height), (240, 320));
     expect(info.frameRate, 18);
   });
+
+  for (final range in ['tv', 'pc']) {
+    test('removes a scratch from a movie in the $range range', () async {
+      const luma = '110+40*sin((X+N*6)/50)+20*sin(Y/30)';
+      Future<String> movie(String name, String blue) async {
+        final path = p.join(directory.path, '${name}_$range.mp4');
+        await ffmpeg([
+          '-f',
+          'lavfi',
+          '-i',
+          'color=black:size=720x480:rate=20:duration=2,format=yuv420p,'
+              "geq=lum='$luma':cb='$blue':cr=128,"
+              'setparams=range=$range:colorspace=bt709',
+          '-c:v',
+          'libx264',
+          '-preset',
+          'ultrafast',
+          '-qp',
+          '0',
+          path,
+        ]);
+        return path;
+      }
+
+      final clean = await movie('clean', '120');
+      final scratched = await movie('scratched', '120+30*between(X,179,181)');
+      final output = p.join(directory.path, 'scratched_out.mp4');
+      final run = await runner.run(
+        FfmpegCommandBuilder(
+          analysis: VideoAnalysis(info: await analyzer.probe(scratched)),
+          settings: const EnhanceSettings(removeScratches: true, quality: 100),
+          temporaryDirectory: directory.path,
+        ).exportPlan(output),
+      );
+      await run.done;
+
+      final result = await Process.run(tools.ffmpeg, [
+        '-hide_banner',
+        '-i',
+        output,
+        '-i',
+        clean,
+        '-lavfi',
+        'psnr',
+        '-f',
+        'null',
+        '-',
+      ]);
+      double likeness(String plane) => double.parse(
+        RegExp('PSNR.* $plane:([\\d.]+)').firstMatch('${result.stderr}')![1]!,
+      );
+      expect(likeness('y'), greaterThan(42));
+      expect(likeness('u'), greaterThan(42));
+    });
+  }
 
   test('dust removal repairs a speck on the frame it is on', () async {
     // Ten frames that brighten step by step, with a flash on the sixth.

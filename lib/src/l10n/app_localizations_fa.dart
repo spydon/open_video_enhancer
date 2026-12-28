@@ -171,6 +171,13 @@ class AppLocalizationsFa extends AppLocalizations {
       'لکه‌هایی را که فقط در یک فریم ظاهر می‌شوند ترمیم می‌کند. ممکن است جزئیات کوچکی را هم که سریع حرکت می‌کنند حذف کند.';
 
   @override
+  String get scratchesLabel => 'خراش‌های عمودی';
+
+  @override
+  String get scratchesHelp =>
+      'خط‌های نازکی را حذف می‌کند که از بالا تا پایین کشیده شده‌اند و هنگام حرکت تصویر سر جای خود می‌مانند، مانند فیلم‌های فرسوده.';
+
+  @override
   String get flickerLabel => 'سوسو';
 
   @override
@@ -814,6 +821,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'اندازه‌گیری رنگ‌ها';
+
+  @override
+  String get progressFindingScratches => 'در حال یافتن خراش‌ها';
 
   @override
   String get progressMeasuringSound => 'اندازه‌گیری صدا';

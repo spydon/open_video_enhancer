@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "কম বিটরেটের ট্রান্সফারে তৈরি ব্লকের প্রান্ত নরম করে।",
   "dustLabel": "ধুলো ও আঁচড়",
   "dustHelp": "শুধু একটি ফ্রেমে দেখা দেওয়া দাগ মেরামত করে। দ্রুত নড়া ছোট খুঁটিনাটিও সরে যেতে পারে।",
+  "scratchesLabel": "খাড়া আঁচড়",
+  "scratchesHelp": "ছবি নড়লেও একই জায়গায় থাকা, উপর থেকে নিচ পর্যন্ত সরু রেখা সরায়, যেমন পুরোনো ফিল্মে দেখা যায়।",
   "flickerLabel": "ঝিকিমিকি",
   "flickerHelp": "ফ্রেম থেকে ফ্রেমে ওঠানামা করা উজ্জ্বলতা সমান করে।",
   "flickerDetail": "উজ্জ্বলতা সমান করুন",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "ক্যামেরার নড়াচড়া বিশ্লেষণ",
   "progressMeasuringColors": "রং মাপা হচ্ছে",
+  "progressFindingScratches": "আঁচড় খোঁজা হচ্ছে",
   "progressMeasuringSound": "শব্দ মাপা হচ্ছে",
   "progressPreparing": "ফ্রেম প্রস্তুত হচ্ছে",
   "progressEnhancing": "উন্নত করা হচ্ছে",

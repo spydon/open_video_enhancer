@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Düşük bit hızlı bir aktarımın bıraktığı blok kenarlarını yumuşatır.",
   "dustLabel": "Toz ve çizikler",
   "dustHelp": "Yalnızca tek bir karede görünen lekeleri onarır. Hızlı hareket eden küçük ayrıntıları da silebilir.",
+  "scratchesLabel": "Dikey çizikler",
+  "scratchesHelp": "Yıpranmış filmlerde olduğu gibi, yukarıdan aşağıya uzanan ve görüntü hareket ederken yerinde kalan ince çizgileri kaldırır.",
   "flickerLabel": "Titreme",
   "flickerHelp": "Kareden kareye dalgalanan parlaklığı dengeler.",
   "flickerDetail": "Parlaklığı dengele",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Kamera hareketi analiz ediliyor",
   "progressMeasuringColors": "Renkler ölçülüyor",
+  "progressFindingScratches": "Çizikler aranıyor",
   "progressMeasuringSound": "Ses ölçülüyor",
   "progressPreparing": "Kareler hazırlanıyor",
   "progressEnhancing": "İyileştiriliyor",

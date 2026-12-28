@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Pehmentää lohkojen reunoja, jotka jäävät pienellä bittinopeudella tehdystä siirrosta.",
   "dustLabel": "Pöly ja naarmut",
   "dustHelp": "Korjaa täplät, jotka näkyvät vain yhdessä kuvassa. Voi poistaa myös pieniä, nopeasti liikkuvia yksityiskohtia.",
+  "scratchesLabel": "Pystynaarmut",
+  "scratchesHelp": "Poistaa ohuet viivat, jotka kulkevat ylhäältä alas ja pysyvät paikallaan kuvan liikkuessa, kuten kuluneessa filmissä.",
   "flickerLabel": "Välkyntä",
   "flickerHelp": "Tasoittaa kirkkautta, joka sykkii kuvasta toiseen.",
   "flickerDetail": "Tasoita kirkkaus",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Analysoidaan kameran liikettä",
   "progressMeasuringColors": "Mitataan värejä",
+  "progressFindingScratches": "Etsitään naarmuja",
   "progressMeasuringSound": "Mitataan ääntä",
   "progressPreparing": "Valmistellaan kuvia",
   "progressEnhancing": "Parannetaan",

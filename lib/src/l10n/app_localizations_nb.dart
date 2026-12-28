@@ -170,6 +170,13 @@ class AppLocalizationsNb extends AppLocalizations {
       'Reparerer prikker som bare vises i ett enkelt bilde. Kan også fjerne små detaljer som beveger seg raskt.';
 
   @override
+  String get scratchesLabel => 'Loddrette riper';
+
+  @override
+  String get scratchesHelp =>
+      'Fjerner tynne linjer som går fra topp til bunn og blir stående mens bildet beveger seg, som på slitt film.';
+
+  @override
   String get flickerLabel => 'Flimring';
 
   @override
@@ -813,6 +820,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Måler fargene';
+
+  @override
+  String get progressFindingScratches => 'Finner riper';
 
   @override
   String get progressMeasuringSound => 'Måler lyden';

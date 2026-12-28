@@ -170,6 +170,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'Kijavítja a csak egyetlen képkockán megjelenő pöttyöket. Gyorsan mozgó apró részleteket is eltávolíthat.';
 
   @override
+  String get scratchesLabel => 'Függőleges karcok';
+
+  @override
+  String get scratchesHelp =>
+      'Eltávolítja a vékony vonalakat, amelyek felülről lefelé futnak, és a kép mozgása közben is a helyükön maradnak, mint a kopott filmeken.';
+
+  @override
   String get flickerLabel => 'Villódzás';
 
   @override
@@ -814,6 +821,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Színek mérése';
+
+  @override
+  String get progressFindingScratches => 'Karcok keresése';
 
   @override
   String get progressMeasuringSound => 'Hang mérése';

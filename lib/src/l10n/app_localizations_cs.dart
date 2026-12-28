@@ -170,6 +170,13 @@ class AppLocalizationsCs extends AppLocalizations {
       'Opravuje skvrnky, které se objeví jen na jediném snímku. Může odstranit i drobné detaily, které se rychle pohybují.';
 
   @override
+  String get scratchesLabel => 'Svislé škrábance';
+
+  @override
+  String get scratchesHelp =>
+      'Odstraní tenké čáry, které vedou shora dolů a zůstávají na místě, zatímco se obraz pohybuje, jako u opotřebovaného filmu.';
+
+  @override
   String get flickerLabel => 'Blikání';
 
   @override
@@ -810,6 +817,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Měření barev';
+
+  @override
+  String get progressFindingScratches => 'Hledání škrábanců';
 
   @override
   String get progressMeasuringSound => 'Měření zvuku';

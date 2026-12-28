@@ -172,6 +172,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Repariert Flecken, die nur in einem einzigen Bild erscheinen. Kann auch kleine, schnell bewegte Details entfernen.';
 
   @override
+  String get scratchesLabel => 'Senkrechte Kratzer';
+
+  @override
+  String get scratchesHelp =>
+      'Entfernt dünne Linien, die von oben nach unten verlaufen und stehen bleiben, während sich das Bild bewegt, wie bei abgenutztem Film.';
+
+  @override
   String get flickerLabel => 'Flackern';
 
   @override
@@ -819,6 +826,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Farben werden gemessen';
+
+  @override
+  String get progressFindingScratches => 'Kratzer werden gesucht';
 
   @override
   String get progressMeasuringSound => 'Ton wird gemessen';

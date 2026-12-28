@@ -171,6 +171,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Répare les taches qui n’apparaissent que sur une seule image. Peut aussi supprimer de petits détails qui bougent vite.';
 
   @override
+  String get scratchesLabel => 'Rayures verticales';
+
+  @override
+  String get scratchesHelp =>
+      'Supprime les fines lignes qui vont de haut en bas et restent en place pendant que l’image bouge, comme sur un film usé.';
+
+  @override
   String get flickerLabel => 'Scintillement';
 
   @override
@@ -819,6 +826,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Mesure des couleurs';
+
+  @override
+  String get progressFindingScratches => 'Recherche des rayures';
 
   @override
   String get progressMeasuringSound => 'Mesure du son';

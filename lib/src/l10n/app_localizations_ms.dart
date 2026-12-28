@@ -171,6 +171,13 @@ class AppLocalizationsMs extends AppLocalizations {
       'Membaiki bintik yang muncul pada satu bingkai sahaja. Boleh juga membuang perincian kecil yang bergerak pantas.';
 
   @override
+  String get scratchesLabel => 'Calar menegak';
+
+  @override
+  String get scratchesHelp =>
+      'Membuang garisan halus dari atas ke bawah yang kekal di tempatnya semasa gambar bergerak, seperti pada filem yang haus.';
+
+  @override
   String get flickerLabel => 'Kerlipan';
 
   @override
@@ -817,6 +824,9 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Mengukur warna';
+
+  @override
+  String get progressFindingScratches => 'Mencari calar';
 
   @override
   String get progressMeasuringSound => 'Mengukur bunyi';

@@ -170,6 +170,13 @@ class AppLocalizationsBn extends AppLocalizations {
       'শুধু একটি ফ্রেমে দেখা দেওয়া দাগ মেরামত করে। দ্রুত নড়া ছোট খুঁটিনাটিও সরে যেতে পারে।';
 
   @override
+  String get scratchesLabel => 'খাড়া আঁচড়';
+
+  @override
+  String get scratchesHelp =>
+      'ছবি নড়লেও একই জায়গায় থাকা, উপর থেকে নিচ পর্যন্ত সরু রেখা সরায়, যেমন পুরোনো ফিল্মে দেখা যায়।';
+
+  @override
   String get flickerLabel => 'ঝিকিমিকি';
 
   @override
@@ -810,6 +817,9 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'রং মাপা হচ্ছে';
+
+  @override
+  String get progressFindingScratches => 'আঁচড় খোঁজা হচ্ছে';
 
   @override
   String get progressMeasuringSound => 'শব্দ মাপা হচ্ছে';

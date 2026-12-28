@@ -216,6 +216,7 @@ class EnhanceSettings {
     this.chromaDenoise = 0,
     this.deblock = 0,
     this.dustRemoval = 0,
+    this.removeScratches = false,
     this.deflicker = false,
     this.restoreColors = 0,
     this.autoWhiteBalance = 0,
@@ -710,6 +711,7 @@ class EnhanceSettings {
       chromaDenoise: amount('chromaDenoise', defaults.chromaDenoise),
       deblock: amount('deblock', defaults.deblock),
       dustRemoval: amount('dustRemoval', defaults.dustRemoval),
+      removeScratches: flag('removeScratches', defaults.removeScratches),
       deflicker: flag('deflicker', defaults.deflicker),
       restoreColors: amount('restoreColors', defaults.restoreColors),
       autoWhiteBalance: amount('autoWhiteBalance', defaults.autoWhiteBalance),
@@ -786,6 +788,11 @@ class EnhanceSettings {
   final int chromaDenoise;
   final int deblock;
   final int dustRemoval;
+
+  /// Whether the vertical lines that a projector scratched into a film are
+  /// removed.
+  final bool removeScratches;
+
   final bool deflicker;
 
   /// How strongly the colors and the brightness range of every shot are
@@ -859,6 +866,7 @@ class EnhanceSettings {
     int? chromaDenoise,
     int? deblock,
     int? dustRemoval,
+    bool? removeScratches,
     bool? deflicker,
     int? restoreColors,
     int? autoWhiteBalance,
@@ -910,6 +918,7 @@ class EnhanceSettings {
       chromaDenoise: chromaDenoise ?? this.chromaDenoise,
       deblock: deblock ?? this.deblock,
       dustRemoval: dustRemoval ?? this.dustRemoval,
+      removeScratches: removeScratches ?? this.removeScratches,
       deflicker: deflicker ?? this.deflicker,
       restoreColors: restoreColors ?? this.restoreColors,
       autoWhiteBalance: autoWhiteBalance ?? this.autoWhiteBalance,
@@ -962,6 +971,7 @@ class EnhanceSettings {
     'chromaDenoise': chromaDenoise,
     'deblock': deblock,
     'dustRemoval': dustRemoval,
+    'removeScratches': removeScratches,
     'deflicker': deflicker,
     'restoreColors': restoreColors,
     'autoWhiteBalance': autoWhiteBalance,

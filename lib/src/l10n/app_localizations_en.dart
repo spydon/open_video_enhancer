@@ -170,6 +170,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Repairs specks that appear on a single frame only. Can also remove small details that move quickly.';
 
   @override
+  String get scratchesLabel => 'Vertical scratches';
+
+  @override
+  String get scratchesHelp =>
+      'Removes thin lines that run from top to bottom and stay in place while the picture moves, as on worn film.';
+
+  @override
   String get flickerLabel => 'Flicker';
 
   @override
@@ -815,6 +822,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Measuring the colors';
+
+  @override
+  String get progressFindingScratches => 'Finding scratches';
 
   @override
   String get progressMeasuringSound => 'Measuring the sound';

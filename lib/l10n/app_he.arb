@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "מרכך את קצוות הבלוקים שנותרו מהעברה בקצב סיביות נמוך.",
   "dustLabel": "אבק ושריטות",
   "dustHelp": "מתקן כתמים שמופיעים בפריים אחד בלבד. עלול להסיר גם פרטים קטנים שזזים מהר.",
+  "scratchesLabel": "שריטות אנכיות",
+  "scratchesHelp": "מסיר קווים דקים שנמתחים מלמעלה למטה ונשארים במקומם בזמן שהתמונה זזה, כמו בסרט צילום שחוק.",
   "flickerLabel": "הבהוב",
   "flickerHelp": "מאזן בהירות שעולה ויורדת מפריים לפריים.",
   "flickerDetail": "איזון הבהירות",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "ניתוח תנועת המצלמה",
   "progressMeasuringColors": "מדידת הצבעים",
+  "progressFindingScratches": "מחפש שריטות",
   "progressMeasuringSound": "מדידת השמע",
   "progressPreparing": "הכנת הפריימים",
   "progressEnhancing": "משפר",

@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Melembutkan tepi blok yang ditinggalkan oleh pindahan berkadar bit rendah.",
   "dustLabel": "Habuk dan calar",
   "dustHelp": "Membaiki bintik yang muncul pada satu bingkai sahaja. Boleh juga membuang perincian kecil yang bergerak pantas.",
+  "scratchesLabel": "Calar menegak",
+  "scratchesHelp": "Membuang garisan halus dari atas ke bawah yang kekal di tempatnya semasa gambar bergerak, seperti pada filem yang haus.",
   "flickerLabel": "Kerlipan",
   "flickerHelp": "Meratakan kecerahan yang turun naik dari bingkai ke bingkai.",
   "flickerDetail": "Ratakan kecerahan",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Menganalisis gerakan kamera",
   "progressMeasuringColors": "Mengukur warna",
+  "progressFindingScratches": "Mencari calar",
   "progressMeasuringSound": "Mengukur bunyi",
   "progressPreparing": "Menyediakan bingkai",
   "progressEnhancing": "Mempertingkat",

@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Verzacht de blokranden die een overzetting met lage bitrate achterlaat.",
   "dustLabel": "Stof en krassen",
   "dustHelp": "Herstelt vlekjes die maar in één beeld voorkomen. Kan ook kleine details verwijderen die snel bewegen.",
+  "scratchesLabel": "Verticale krassen",
+  "scratchesHelp": "Verwijdert dunne lijnen die van boven naar beneden lopen en op hun plaats blijven terwijl het beeld beweegt, zoals op versleten film.",
   "flickerLabel": "Flikkering",
   "flickerHelp": "Egaliseert helderheid die van beeld tot beeld op en neer gaat.",
   "flickerDetail": "Helderheid egaliseren",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Camerabeweging analyseren",
   "progressMeasuringColors": "Kleuren meten",
+  "progressFindingScratches": "Krassen zoeken",
   "progressMeasuringSound": "Geluid meten",
   "progressPreparing": "Beelden voorbereiden",
   "progressEnhancing": "Verbeteren",

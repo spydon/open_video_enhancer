@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "低いビットレートで取り込んだ映像に残るブロックの境目を目立たなくします。",
   "dustLabel": "ゴミと傷",
   "dustHelp": "1 フレームだけに現れる斑点を修復します。素早く動く小さなディテールも消えることがあります。",
+  "scratchesLabel": "縦の傷",
+  "scratchesHelp": "映像が動いても同じ場所に残る、上から下まで続く細い線を取り除きます。傷んだフィルムによく見られます。",
   "flickerLabel": "ちらつき",
   "flickerHelp": "フレームごとに揺れる明るさを均一にします。",
   "flickerDetail": "明るさを均一にする",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "カメラの動きを解析中",
   "progressMeasuringColors": "色を測定中",
+  "progressFindingScratches": "傷を探しています",
   "progressMeasuringSound": "音声を測定中",
   "progressPreparing": "フレームを準備中",
   "progressEnhancing": "補正中",

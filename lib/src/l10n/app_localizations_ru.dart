@@ -170,6 +170,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Устраняет пятнышки, которые появляются только на одном кадре. Может также удалить мелкие быстро движущиеся детали.';
 
   @override
+  String get scratchesLabel => 'Вертикальные царапины';
+
+  @override
+  String get scratchesHelp =>
+      'Убирает тонкие линии, которые идут сверху донизу и остаются на месте, пока изображение движется, как на изношенной плёнке.';
+
+  @override
   String get flickerLabel => 'Мерцание';
 
   @override
@@ -816,6 +823,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Измерение цветов';
+
+  @override
+  String get progressFindingScratches => 'Поиск царапин';
 
   @override
   String get progressMeasuringSound => 'Измерение звука';

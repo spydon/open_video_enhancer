@@ -170,6 +170,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Corrige pontinhos que aparecem em um único quadro. Também pode remover pequenos detalhes que se movem rápido.';
 
   @override
+  String get scratchesLabel => 'Riscos verticais';
+
+  @override
+  String get scratchesHelp =>
+      'Remove linhas finas que vão de cima a baixo e ficam paradas enquanto a imagem se move, como em filmes desgastados.';
+
+  @override
   String get flickerLabel => 'Cintilação';
 
   @override
@@ -815,6 +822,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Medindo as cores';
+
+  @override
+  String get progressFindingScratches => 'Procurando riscos';
 
   @override
   String get progressMeasuringSound => 'Medindo o som';

@@ -9,6 +9,7 @@ import 'package:open_video_enhancer/src/engine/hardware_encoder.dart';
 import 'package:open_video_enhancer/src/engine/learned_upscale.dart';
 import 'package:open_video_enhancer/src/engine/looks.dart';
 import 'package:open_video_enhancer/src/engine/motion_degrain.dart';
+import 'package:open_video_enhancer/src/engine/scratch_removal.dart';
 import 'package:open_video_enhancer/src/engine/sound_cleanup.dart';
 import 'package:open_video_enhancer/src/engine/picture_areas.dart';
 import 'package:open_video_enhancer/src/engine/video_info.dart';
@@ -72,7 +73,8 @@ class OutputGeometry {
 /// Translates [EnhanceSettings] into ffmpeg arguments.
 ///
 /// The video pipeline runs in this order: restore the original frame cadence,
-/// remove compression blocks, crop, stabilize, deflicker, remove dust,
+/// remove scratches and compression blocks, crop, stabilize, deflicker, remove
+/// dust,
 /// balance white, denoise, correct color, scale, sharpen, apply the look of
 /// a filter and finally add grain. Stabilizing comes before every filter that compares neighboring
 /// frames, so that those filters see the same spot at the same place.
@@ -149,6 +151,7 @@ class FfmpegCommandBuilder {
 
   static const analyzingLabel = 'Analyzing camera motion';
   static const measuringColorsLabel = 'Measuring the colors';
+  static const findingScratchesLabel = 'Finding scratches';
   static const preparingLabel = 'Preparing the frames';
   static const enhancingLabel = 'Enhancing';
   static const previewLabel = 'Rendering the preview';
@@ -396,10 +399,15 @@ class FfmpegCommandBuilder {
   /// The complete video filter graph, from the decoded frame to the encoder.
   /// [motionFile] is where the first pass of the two pass stabilizer wrote
   /// the camera motion, and [colorScript] is where the pass that measures
-  /// the colors wrote the corrections.
-  String videoFilterGraph([String? motionFile, String? colorScript]) =>
+  /// the colors wrote the corrections. [scratches] is where the pass that
+  /// looks for scratches wrote what they add.
+  String videoFilterGraph([
+    String? motionFile,
+    String? colorScript,
+    String? scratches,
+  ]) =>
       '${_timingChain(cuts)},'
-      '${_enhanceChain(_finishingFilters(_outputFormat), (start: _exportStart, cuts: cuts, motion: motionFile, colors: colorScript))}';
+      '${_enhanceChain(_finishingFilters(_outputFormat), (start: _exportStart, cuts: cuts, motion: motionFile, colors: colorScript, scratches: scratches))}';
 
   Duration get _exportStart => range.startOr(Duration.zero);
 
@@ -509,7 +517,7 @@ class FfmpegCommandBuilder {
       ..._globalArguments,
       ...input,
       '-filter_complex',
-      '[0:V:0]${videoFilterGraph(passes.motion, passes.colors)}$_retime$_countedOutput',
+      '[0:V:0]${videoFilterGraph(passes.motion, passes.colors, passes.scratches)}$_retime$_countedOutput',
       ..._countingOutput,
       '-map',
       '[vout]',
@@ -1082,8 +1090,12 @@ class FfmpegCommandBuilder {
   List<String> get _globalArguments => const ['-hide_banner', '-y', '-nostdin'];
 
   /// How much movie around a previewed spot the stabilizer needs to find the
-  /// camera path there.
+  /// camera path there, or the search for scratches to tell them from things
+  /// that are only there for a moment.
   Duration get _previewContext {
+    if (settings.removeScratches) {
+      return stabilizerContext;
+    }
     if (!analyzesMotion) {
       return Duration.zero;
     }
@@ -1127,11 +1139,15 @@ class FfmpegCommandBuilder {
     final (colorSamples, colorScript) = restoresColors
         ? ('${temporary('colors')}.yuv', '${temporary('colors')}.cmd')
         : (null, null);
+    final (scratchSamples, scratches) = settings.removeScratches
+        ? ('${temporary('scratches')}.yuv', '${temporary('scratches')}.y4m')
+        : (null, null);
     final passes = (
       start: start,
       cuts: cuts,
       motion: motionFile,
       colors: colorScript,
+      scratches: scratches,
     );
     final cleanup = soundCleanup;
     final vspipe = this.vspipe;
@@ -1154,18 +1170,14 @@ class FfmpegCommandBuilder {
     final spaceNeeded = [
       if (intermediate != null) intermediateBytes(analyzedLength),
       if (chunks != null) upscaleBytes,
+      if (scratches != null) _scratchBytes(analyzedLength),
     ].fold(0, (sum, bytes) => sum + bytes);
     return FfmpegPlan(
       [
+        if (scratchSamples != null && scratches != null)
+          _scratchStep(cuts, input, analyzedLength, scratchSamples, scratches),
         if (colorSamples != null && colorScript != null)
-          _colorStep(
-            start,
-            cuts,
-            input,
-            analyzedLength,
-            colorSamples,
-            colorScript,
-          ),
+          _colorStep(passes, input, analyzedLength, colorSamples, colorScript),
         if (motionFile != null)
           FfmpegStep(
             label: analyzingLabel,
@@ -1176,7 +1188,7 @@ class FfmpegCommandBuilder {
               ...input,
               '-an',
               '-filter_complex',
-              '[0:V:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), _motionDetectFilter(motionFile)].join(',')}',
+              '[0:V:0]${[_timingChain(cuts), ?_scratchGraph(passes), ?_cropGraph(start, cuts), _motionDetectFilter(motionFile)].join(',')}',
               '-f',
               'null',
               '-progress',
@@ -1235,6 +1247,8 @@ class FfmpegCommandBuilder {
         ?motionFile,
         ?colorSamples,
         ?colorScript,
+        ?scratchSamples,
+        ?scratches,
         ?intermediate,
         ?chunks,
       ],
@@ -1248,11 +1262,68 @@ class FfmpegCommandBuilder {
     );
   }
 
+  int _scratchBytes(Duration length) => ScratchRemoval.spaceFor(
+    (length.inMicroseconds / 1e6 * geometry.frameRate).ceil(),
+    _frame.width,
+  );
+
+  /// Follows the scratches through [input] in small sample frames and writes
+  /// what they add to the pictures to [corrections].
+  FfmpegStep _scratchStep(
+    Cuts cuts,
+    List<String> input,
+    Duration length,
+    String samples,
+    String corrections,
+  ) => FfmpegStep(
+    label: findingScratchesLabel,
+    duration: length,
+    weight: 0.1,
+    arguments: [
+      ..._globalArguments,
+      ...input,
+      '-an',
+      '-filter_complex',
+      '[0:V:0]${_timingChain(cuts)},${ScratchRemoval.measureFilters}',
+      ..._rawSamples(samples),
+    ],
+    capture: (_) async {
+      await ScratchRemoval.writeCorrections(
+        samples: samples,
+        corrections: corrections,
+        width: _frame.width,
+        frameRateNumerator: geometry.frameRateNumerator,
+        frameRateDenominator: geometry.frameRateDenominator,
+      );
+      return const {};
+    },
+  );
+
+  /// Writes the frames of a measuring pass to [path].
+  static List<String> _rawSamples(String path) => [
+    '-f',
+    'rawvideo',
+    '-progress',
+    'pipe:1',
+    '-nostats',
+    path,
+  ];
+
+  /// Subtracts the scratches from the whole frame, before it is cropped.
+  String? _scratchGraph(_Passes passes) => switch (passes.scratches) {
+    final corrections? => ScratchRemoval.filters(
+      filterValue(corrections),
+      _frame.width,
+      _frame.height,
+      fullRange: _info.colorRange == 'pc' && !_isConverted,
+    ),
+    null => null,
+  };
+
   /// Measures the colors of every shot of [input] in small sample frames
   /// and turns them into the corrections in [script].
   FfmpegStep _colorStep(
-    Duration start,
-    Cuts cuts,
+    _Passes passes,
     List<String> input,
     Duration length,
     String samples,
@@ -1266,13 +1337,8 @@ class FfmpegCommandBuilder {
       ...input,
       '-an',
       '-filter_complex',
-      '[0:V:0]${[_timingChain(cuts), ?_cropGraph(start, cuts), ColorRestoration.measureFilters].join(',')}',
-      '-f',
-      'rawvideo',
-      '-progress',
-      'pipe:1',
-      '-nostats',
-      samples,
+      '[0:V:0]${[_timingChain(passes.cuts), ?_scratchGraph(passes), ?_cropGraph(passes.start, passes.cuts), ColorRestoration.measureFilters].join(',')}',
+      ..._rawSamples(samples),
     ],
     capture: (log) async {
       await ColorRestoration.writeCommands(
@@ -1746,7 +1812,7 @@ class FfmpegCommandBuilder {
     if (geometry.deinterlace) 'bwdif=mode=send_field:parity=auto:deint=all',
     if (geometry.decimateCycle case final cycle?) 'decimate=cycle=$cycle',
     if (!cuts.isEmpty) cuts.pictureFilters,
-    if (degrainsWithMotion || upscalesLearned)
+    if (degrainsWithMotion || upscalesLearned || settings.removeScratches)
       'fps=${geometry.frameRateNumerator}/${geometry.frameRateDenominator}'
           ':start_time=0',
     ..._turnFilters,
@@ -1792,6 +1858,7 @@ class FfmpegCommandBuilder {
       y: 0,
     );
     return [
+      ?_scratchGraph(passes),
       if (settings.deblock > 0) _deblockFilter(_unit(settings.deblock)),
       ?_cropGraph(passes.start, passes.cuts),
       if (passes.colors case final script? when restoresColors)
@@ -2138,14 +2205,21 @@ class FfmpegCommandBuilder {
 
 /// Where the input of a plan starts, what is cut out of it, and the files
 /// that its measuring passes write for the steps after them: the camera
-/// motion and the color corrections.
-typedef _Passes = ({Duration start, Cuts cuts, String? motion, String? colors});
+/// motion, the color corrections and the scratches.
+typedef _Passes = ({
+  Duration start,
+  Cuts cuts,
+  String? motion,
+  String? colors,
+  String? scratches,
+});
 
 const _Passes _noPasses = (
   start: .zero,
   cuts: Cuts.none,
   motion: null,
   colors: null,
+  scratches: null,
 );
 
 /// How a plan with learned upscaling makes the arguments of the run that

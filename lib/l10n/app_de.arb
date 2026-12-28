@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Mildert die Blockkanten, die eine Überspielung mit niedriger Bitrate hinterlässt.",
   "dustLabel": "Staub und Kratzer",
   "dustHelp": "Repariert Flecken, die nur in einem einzigen Bild erscheinen. Kann auch kleine, schnell bewegte Details entfernen.",
+  "scratchesLabel": "Senkrechte Kratzer",
+  "scratchesHelp": "Entfernt dünne Linien, die von oben nach unten verlaufen und stehen bleiben, während sich das Bild bewegt, wie bei abgenutztem Film.",
   "flickerLabel": "Flackern",
   "flickerHelp": "Gleicht Helligkeit aus, die von Bild zu Bild pumpt.",
   "flickerDetail": "Helligkeit ausgleichen",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Kamerabewegung wird analysiert",
   "progressMeasuringColors": "Farben werden gemessen",
+  "progressFindingScratches": "Kratzer werden gesucht",
   "progressMeasuringSound": "Ton wird gemessen",
   "progressPreparing": "Bilder werden vorbereitet",
   "progressEnhancing": "Wird verbessert",

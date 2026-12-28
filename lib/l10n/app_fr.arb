@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Adoucit les bords de blocs laissés par un transfert à faible débit.",
   "dustLabel": "Poussières et rayures",
   "dustHelp": "Répare les taches qui n’apparaissent que sur une seule image. Peut aussi supprimer de petits détails qui bougent vite.",
+  "scratchesLabel": "Rayures verticales",
+  "scratchesHelp": "Supprime les fines lignes qui vont de haut en bas et restent en place pendant que l’image bouge, comme sur un film usé.",
   "flickerLabel": "Scintillement",
   "flickerHelp": "Égalise la luminosité qui varie d’une image à l’autre.",
   "flickerDetail": "Égaliser la luminosité",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "Analyse du mouvement de la caméra",
   "progressMeasuringColors": "Mesure des couleurs",
+  "progressFindingScratches": "Recherche des rayures",
   "progressMeasuringSound": "Mesure du son",
   "progressPreparing": "Préparation des images",
   "progressEnhancing": "Amélioration",

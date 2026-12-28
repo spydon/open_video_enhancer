@@ -54,6 +54,8 @@
   "compressionBlocksHelp": "Suavitza les vores dels blocs que deixa una digitalització amb una taxa de bits baixa.",
   "dustLabel": "Pols i ratlles",
   "dustHelp": "Repara les taques que apareixen en un sol fotograma. També pot eliminar detalls petits que es mouen ràpidament.",
+  "scratchesLabel": "Ratlles verticals",
+  "scratchesHelp": "Elimina les línies fines que van de dalt a baix i no es mouen mentre la imatge sí, com en pel·lícules gastades.",
   "flickerLabel": "Parpelleig",
   "flickerHelp": "Iguala la brillantor que puja i baixa d'un fotograma a l'altre.",
   "flickerDetail": "Iguala la brillantor",
@@ -268,6 +270,7 @@
 
   "progressAnalyzing": "S'està analitzant el moviment de la càmera",
   "progressMeasuringColors": "S'estan mesurant els colors",
+  "progressFindingScratches": "S’estan cercant ratlles",
   "progressMeasuringSound": "S'està mesurant el so",
   "progressPreparing": "S'estan preparant els fotogrames",
   "progressEnhancing": "S'està millorant",

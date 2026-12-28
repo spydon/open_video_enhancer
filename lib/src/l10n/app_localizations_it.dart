@@ -172,6 +172,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Ripara i puntini che compaiono in un solo fotogramma. Può rimuovere anche piccoli dettagli che si muovono velocemente.';
 
   @override
+  String get scratchesLabel => 'Graffi verticali';
+
+  @override
+  String get scratchesHelp =>
+      'Rimuove le linee sottili che vanno dall’alto in basso e restano ferme mentre l’immagine si muove, come sulle pellicole usurate.';
+
+  @override
   String get flickerLabel => 'Sfarfallio';
 
   @override
@@ -819,6 +826,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Misurazione dei colori';
+
+  @override
+  String get progressFindingScratches => 'Ricerca dei graffi';
 
   @override
   String get progressMeasuringSound => 'Misurazione dell\'audio';

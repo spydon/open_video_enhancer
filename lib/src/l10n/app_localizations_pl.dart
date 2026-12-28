@@ -170,6 +170,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Naprawia plamki, które pojawiają się tylko na jednej klatce. Może też usunąć drobne, szybko poruszające się szczegóły.';
 
   @override
+  String get scratchesLabel => 'Pionowe rysy';
+
+  @override
+  String get scratchesHelp =>
+      'Usuwa cienkie linie, które biegną z góry na dół i pozostają w miejscu, gdy obraz się porusza, jak na zużytej taśmie filmowej.';
+
+  @override
   String get flickerLabel => 'Migotanie';
 
   @override
@@ -815,6 +822,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get progressMeasuringColors => 'Mierzenie kolorów';
+
+  @override
+  String get progressFindingScratches => 'Wyszukiwanie rys';
 
   @override
   String get progressMeasuringSound => 'Mierzenie dźwięku';
