@@ -15,7 +15,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
-  material_ui: ^1.1.0
+  material_ui: ^1.14.0
   file_selector: ^1.1.0
   video_player: ^2.14.1
   desktop_drop: ^0.8.4
@@ -23,7 +23,7 @@ dependencies:
   args: ^2.7.0
   video_player_win: ^3.3.2
   package_info_plus: ^10.2.2
-  http: ^1.6.0
+  http: ^1.7.0
   pub_semver: ^2.2.1
   dbus: ^0.7.15
   ffi: ^2.2.0
@@ -33,7 +33,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   test: ^1.32.0
-  melos: ^8.10.2
+  melos: ^8.11.1
   msix: ^3.18.0
 
 msix_config:
